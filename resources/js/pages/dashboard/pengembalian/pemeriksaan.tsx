@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import DashboardLayout from '@/components/layouts/DashboardLayout';
 import Icon from '@/components/Icon';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
+import StatusBadge from '@/components/dashboard/StatusBadge';
 import {
     managementErrorMessage,
     managementRequest,
@@ -25,6 +26,7 @@ type ReturnAsset = {
     inspectionNotes?: string;
     inspectedAt?: string;
     inspectedBy?: string;
+    availableAt?: string;
 };
 
 type ReturnRequest = {
@@ -128,6 +130,12 @@ export default function PemeriksaanPengembalian() {
             item.assets.filter((asset) => !asset.inspectedAt).length,
         0,
     );
+    const pendingAvailabilityAssets = returns.reduce(
+        (total, item) =>
+            total +
+            item.assets.filter((asset) => !asset.availableAt).length,
+        0,
+    );
     const filteredReturns = useMemo(() => {
         const query = search.trim().toLowerCase();
         return returns.filter((item) => {
@@ -209,7 +217,7 @@ export default function PemeriksaanPengembalian() {
             );
             setSelectedAsset(null);
             setNotice(
-                'Kondisi aset berhasil diperbarui. Status ketersediaan aset tidak diubah.',
+                'Kondisi tersimpan. Status tetap Diproses Pengembalian; tandai Tersedia nanti melalui RFID & IoT > Ubah manual.',
             );
             setReloadKey((value) => value + 1);
         } catch (error) {
@@ -224,13 +232,17 @@ export default function PemeriksaanPengembalian() {
             <div className="space-y-6 p-4 md:p-6">
                 <AssetManagementBanner
                     title="Pemeriksaan Aset."
-                    description="Periksa aset satu per satu dari setiap data pengembalian. Pemeriksaan hanya memperbarui kondisi aset, bukan status ketersediaannya."
+                    description="Catat kondisi aset yang dikembalikan. Setelah disimpan, status tetap Diproses Pengembalian; perubahan menjadi Tersedia dilakukan melalui RFID & IoT > Ubah manual."
                     contextLabel="Pemeriksaan pengembalian"
                     icon="clipboard-check"
                     statusLabel="Data berasal dari pengembalian"
                     metrics={[
                         { label: 'Data pengembalian', value: returns.length },
                         { label: 'Aset menunggu pemeriksaan', value: pendingAssets },
+                        {
+                            label: 'Aset belum tersedia',
+                            value: pendingAvailabilityAssets,
+                        },
                     ]}
                 />
 
@@ -364,15 +376,19 @@ export default function PemeriksaanPengembalian() {
                                                 {formatDate(item.returnDate)}
                                             </td>
                                             <td className="px-5 py-4">
-                                                <span
-                                                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                                                <StatusBadge
+                                                    status={
                                                         isInspectionComplete(item)
-                                                            ? 'bg-emerald-50 text-emerald-800'
-                                                            : 'bg-amber-50 text-amber-800'
-                                                    }`}
+                                                            ? 'Selesai Diperiksa'
+                                                            : 'Menunggu Pemeriksaan'
+                                                    }
+                                                    className="rounded-full py-1"
                                                 >
-                                                    {getInspectionLabel(item)}
-                                                </span>
+                                                    {getInspectionLabel(item)} ·{' '}
+                                                    {isInspectionComplete(item)
+                                                        ? 'Selesai Diperiksa'
+                                                        : 'Menunggu Pemeriksaan'}
+                                                </StatusBadge>
                                             </td>
                                             <td className="px-5 py-4 text-right">
                                                 <button
@@ -380,7 +396,7 @@ export default function PemeriksaanPengembalian() {
                                                     onClick={() =>
                                                         setSelectedReturn(item)
                                                     }
-                                                    className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
+                                                    className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
                                                 >
                                                     Periksa aset
                                                 </button>
@@ -475,8 +491,9 @@ export default function PemeriksaanPengembalian() {
                                         aset untuk mencatat kondisinya.
                                     </p>
                                     <p className="text-xs text-neutral-500">
-                                        Status ketersediaan aset tidak diubah
-                                        oleh pemeriksaan ini.
+                                        Setelah kondisi disimpan, status tetap
+                                        Diproses Pengembalian. Tandai Tersedia
+                                        melalui RFID & IoT &gt; Ubah manual.
                                     </p>
                                 </div>
                                 <div className="space-y-3">
@@ -510,20 +527,45 @@ export default function PemeriksaanPengembalian() {
                                                     </p>
                                                 )}
                                             </div>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    openInspection(
-                                                        selectedReturn,
-                                                        asset,
-                                                    )
-                                                }
-                                                className="shrink-0 rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white hover:bg-neutral-700"
-                                            >
-                                                {asset.inspectedAt
-                                                    ? 'Ubah pemeriksaan'
-                                                    : 'Periksa aset'}
-                                            </button>
+                                            <div className="flex w-full flex-col gap-2 sm:w-auto sm:min-w-56">
+                                                <StatusBadge
+                                                    status={
+                                                        asset.availableAt
+                                                            ? 'Tersedia'
+                                                            : 'Diproses Pengembalian'
+                                                    }
+                                                />
+                                                <button
+                                                    type="button"
+                                                    disabled={Boolean(
+                                                        asset.availableAt,
+                                                    )}
+                                                    onClick={() =>
+                                                        openInspection(
+                                                            selectedReturn,
+                                                            asset,
+                                                        )
+                                                    }
+                                                    className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
+                                                >
+                                                    {asset.availableAt
+                                                        ? 'Sudah tersedia'
+                                                        : asset.inspectedAt
+                                                        ? 'Ubah pemeriksaan'
+                                                        : 'Periksa aset'}
+                                                </button>
+                                                {!asset.availableAt &&
+                                                    asset.inspectedAt &&
+                                                    asset.inspectionCondition !==
+                                                        'Baik' && (
+                                                        <p className="text-xs leading-5 text-amber-700">
+                                                            Kondisi rusak:
+                                                            aset tidak dapat
+                                                            ditandai tersedia
+                                                            sampai diperbaiki.
+                                                        </p>
+                                                    )}
+                                            </div>
                                         </div>
                                     ))}
                                 </div>
@@ -628,8 +670,10 @@ export default function PemeriksaanPengembalian() {
                                     />
                                 </label>
                                 <p className="text-xs leading-5 text-neutral-500">
-                                    Tindakan ini hanya memperbarui kondisi aset.
-                                    Status ketersediaannya tidak berubah.
+                                    Menyimpan kondisi tidak mengubah status
+                                    ketersediaan. Jika kondisi Baik, ubah status
+                                    menjadi Tersedia nanti melalui menu RFID &
+                                    IoT pada tab Ubah manual.
                                 </p>
                                 {formError && (
                                     <p

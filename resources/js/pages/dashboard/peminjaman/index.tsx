@@ -9,6 +9,9 @@ import { createPortal } from 'react-dom';
 import DashboardLayout from '@/components/layouts/DashboardLayout';
 import Icon, { type IconName } from '@/components/Icon';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
+import AccountScopeSelect from '@/components/dashboard/AccountScopeSelect';
+import StatusBadge from '@/components/dashboard/StatusBadge';
+import StatusFilterSelect from '@/components/dashboard/StatusFilterSelect';
 import {
     managementErrorMessage,
     managementRequest,
@@ -58,6 +61,7 @@ type Borrowing = {
     responsiblePerson: string;
     responsiblePhone: string;
     documents: Record<string, string>;
+    isCurrentUser?: boolean;
 };
 
 type BorrowingAsset = {
@@ -220,21 +224,7 @@ function ApprovalStatusBadge({
 }: {
     status: BorrowingApprovalStatus;
 }) {
-    const styles: Record<BorrowingApprovalStatus, string> = {
-        'Menunggu Persetujuan':
-            'bg-amber-50 text-amber-700 border-amber-200',
-        Disetujui: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        'Tidak Disetujui': 'bg-red-50 text-red-700 border-red-200',
-        Dibatalkan: 'bg-gray-50 text-gray-500 border-gray-200',
-    };
-
-    return (
-        <span
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium ${styles[status]}`}
-        >
-            {status}
-        </span>
-    );
+    return <StatusBadge status={status} className="rounded-full px-3 py-1" />;
 }
 
 function AssetTypeBadge({ type }: { type: BorrowingAssetType }) {
@@ -493,6 +483,7 @@ export default function PeminjamanIndex() {
     const [search, setSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState('Semua Status');
     const [typeFilter, setTypeFilter] = useState('Semua Tipe Aset');
+    const [dataScope, setDataScope] = useState<'mine' | 'all'>('mine');
     const [currentPage, setCurrentPage] = useState(1);
 
     const [modalOpen, setModalOpen] = useState(false);
@@ -512,7 +503,7 @@ export default function PeminjamanIndex() {
             profile: BorrowerProfile;
             borrowings: Borrowing[];
             borrowableAssets: Omit<BorrowingAsset, 'quantity'>[];
-        }>('/api/borrowings')
+        }>(`/api/borrowings${dataScope === 'all' ? '?scope=all' : ''}`)
             .then((response) => {
                 if (
                     !Array.isArray(response.borrowings) ||
@@ -537,7 +528,7 @@ export default function PeminjamanIndex() {
         return () => {
             active = false;
         };
-    }, [reloadKey]);
+    }, [reloadKey, dataScope]);
 
     const filteredItems = useMemo(() => {
         return borrowings.filter((item) => {
@@ -662,10 +653,16 @@ export default function PeminjamanIndex() {
         key: K,
         value: BorrowingForm[K],
     ) => {
-        setForm((previous) => ({
-            ...previous,
-            [key]: value,
-        }));
+        setForm((previous) => {
+            const next = {
+                ...previous,
+                [key]: value,
+            };
+            if (key === 'endDate' && typeof value === 'string') {
+                next.returnDate = value;
+            }
+            return next;
+        });
     };
 
     const updateSelectedAssets = (selectedAssets: BorrowingAsset[]) => {
@@ -835,12 +832,6 @@ export default function PeminjamanIndex() {
                 form.endTime <= form.startTime
             ) {
                 message = 'Jam selesai harus setelah jam mulai.';
-            } else if (hasSelectedItems && !form.returnDate) {
-                message =
-                    'Tanggal rencana pengembalian wajib diisi.';
-            } else if (hasSelectedItems && form.returnDate < form.endDate) {
-                message =
-                    'Tanggal pengembalian tidak boleh sebelum jadwal selesai.';
             }
         }
 
@@ -940,7 +931,7 @@ export default function PeminjamanIndex() {
         }
         requestData.set(
             'returnDate',
-            hasSelectedItems ? form.returnDate : form.endDate,
+            form.endDate,
         );
         requestData.append(
             'assets',
@@ -974,7 +965,7 @@ export default function PeminjamanIndex() {
                 body: requestData,
             });
             setBorrowings((previous) => [
-                response.borrowing,
+                { ...response.borrowing, isCurrentUser: true },
                 ...previous,
             ]);
             setCurrentPage(1);
@@ -988,6 +979,7 @@ export default function PeminjamanIndex() {
     };
 
     const cancelBorrowing = async (item: Borrowing) => {
+        if (item.isCurrentUser === false) return;
         if (
             !window.confirm(
                 `Batalkan pengajuan peminjaman ${item.code}?`,
@@ -1006,7 +998,7 @@ export default function PeminjamanIndex() {
             setBorrowings((previous) =>
                 previous.map((borrowing) =>
                     borrowing.id === item.id
-                        ? response.borrowing
+                        ? { ...response.borrowing, isCurrentUser: true }
                         : borrowing,
                 ),
             );
@@ -1829,32 +1821,6 @@ export default function PeminjamanIndex() {
                                 />
                             </Field>
 
-                            {hasSelectedItems && (
-                                <div className="sm:col-span-2">
-                                    <Field
-                                        label="Rencana Tanggal Pengembalian Barang"
-                                        required
-                                    >
-                                        <input
-                                            type="date"
-                                            min={
-                                                form.endDate ||
-                                                form.borrowDate ||
-                                                undefined
-                                            }
-                                            value={form.returnDate}
-                                            onChange={(e) =>
-                                                updateForm(
-                                                    'returnDate',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            className={inputClass}
-                                        />
-                                    </Field>
-                                </div>
-                            )}
-
                             <div className="sm:col-span-2">
                                 <Field label="Catatan Tambahan">
                                     <textarea
@@ -2151,15 +2117,6 @@ export default function PeminjamanIndex() {
                                         label="Jam Selesai"
                                         value={form.endTime}
                                     />
-
-                                    {hasSelectedItems && (
-                                        <DetailItem
-                                            label="Rencana Pengembalian"
-                                            value={formatDate(
-                                                form.returnDate,
-                                            )}
-                                        />
-                                    )}
                                     {hasSelectedRooms && (
                                         <DetailItem
                                             label="Perkiraan Jumlah Peserta"
@@ -2317,11 +2274,23 @@ export default function PeminjamanIndex() {
                     </div>
                 )}
                 <AssetManagementBanner
-                    title="Peminjaman Saya."
-                    description="Ajukan peminjaman barang atau ruangan dan pantau status permohonan dari akun Anda."
+                    title={
+                        dataScope === 'all'
+                            ? 'Peminjaman Semua Pengguna.'
+                            : 'Peminjaman Saya.'
+                    }
+                    description={
+                        dataScope === 'all'
+                            ? 'Lihat pengajuan peminjaman seluruh pengguna; pengajuan baru tetap dibuat atas nama akun Anda.'
+                            : 'Ajukan peminjaman barang atau ruangan dan pantau status permohonan dari akun Anda.'
+                    }
                     contextLabel="Data peminjaman"
                     icon="clipboard-list"
-                    statusLabel="Pengajuan dipantau"
+                    statusLabel={
+                        dataScope === 'all'
+                            ? 'Semua akun'
+                            : 'Akun saya'
+                    }
                     metrics={[
                         { label: 'Total peminjaman', value: borrowings.length },
                         {
@@ -2396,10 +2365,14 @@ export default function PeminjamanIndex() {
                     <div className="flex flex-col gap-4 border-b border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h2 className="text-base font-semibold text-gray-900">
-                                Data Peminjaman Saya
+                                {dataScope === 'all'
+                                    ? 'Data Peminjaman Semua Pengguna'
+                                    : 'Data Peminjaman Saya'}
                             </h2>
                             <p className="mt-1 text-xs text-gray-400">
-                                Seluruh pengajuan peminjaman dari akun Anda.
+                                {dataScope === 'all'
+                                    ? 'Pengajuan peminjaman dari semua akun.'
+                                    : 'Seluruh pengajuan peminjaman dari akun Anda.'}
                             </p>
                         </div>
 
@@ -2415,6 +2388,14 @@ export default function PeminjamanIndex() {
                     </div>
 
                     <div className="flex flex-col gap-3 border-b border-gray-100 p-5 lg:flex-row">
+                        <AccountScopeSelect
+                            value={dataScope}
+                            onChange={(value) => {
+                                setDataScope(value);
+                                setCurrentPage(1);
+                            }}
+                        />
+
                         <div className="relative flex-1">
                             <Icon
                                 name="search"
@@ -2445,20 +2426,21 @@ export default function PeminjamanIndex() {
                             <option>Ruangan</option>
                         </select>
 
-                        <select
+                        <StatusFilterSelect
                             value={statusFilter}
-                            onChange={(event) => {
-                                setStatusFilter(event.target.value);
+                            onChange={(value) => {
+                                setStatusFilter(value);
                                 setCurrentPage(1);
                             }}
                             className={`${inputClass} lg:w-48`}
+                            allValue="Semua Status"
                         >
                             <option>Semua Status</option>
                             <option>Menunggu Persetujuan</option>
                             <option>Disetujui</option>
                             <option>Tidak Disetujui</option>
                             <option>Dibatalkan</option>
-                        </select>
+                        </StatusFilterSelect>
 
                         <button
                             onClick={resetFilters}
@@ -2512,6 +2494,16 @@ export default function PeminjamanIndex() {
                                                     <p className="mt-1 text-xs text-gray-400">
                                                         {item.code}
                                                     </p>
+                                                    {dataScope === 'all' &&
+                                                        item.isCurrentUser && (
+                                                            <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-neutral-500">
+                                                                <Icon
+                                                                    name="user"
+                                                                    size={12}
+                                                                />
+                                                                Akun saya
+                                                            </span>
+                                                        )}
                                                 </div>
                                             </div>
                                         </td>
@@ -2573,7 +2565,8 @@ export default function PeminjamanIndex() {
                                                     />
                                                 </button>
 
-                                                {item.approvalStatus ===
+                                                {item.isCurrentUser !== false &&
+                                                    item.approvalStatus ===
                                                     'Menunggu Persetujuan' && (
                                                     <button
                                                         type="button"
@@ -3128,13 +3121,6 @@ export default function PeminjamanIndex() {
                                         />
 
                                         <DetailItem
-                                            label="Rencana Pengembalian"
-                                            value={formatDate(
-                                                detailItem.returnDate,
-                                            )}
-                                        />
-
-                                        <DetailItem
                                             label="Kategori Peminjaman"
                                             value={detailItem.borrowingCategory}
                                         />
@@ -3204,7 +3190,8 @@ export default function PeminjamanIndex() {
                                 )}
 
                                 {detailItem.approvalStatus ===
-                                    'Menunggu Persetujuan' && (
+                                    'Menunggu Persetujuan' &&
+                                    detailItem.isCurrentUser !== false && (
                                     <div className="border-t border-gray-100 pt-5">
                                         <button
                                             type="button"

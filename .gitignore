@@ -36,3 +36,6 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+
+# Internal progress report - do not publish or push
+/README2.md

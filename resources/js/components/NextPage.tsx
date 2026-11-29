@@ -3,6 +3,8 @@
 import type { ComponentType } from 'react';
 import { LegacyPageContext } from '../lib/next-compat';
 import Welcome from '../pages/welcome';
+import InclusiveDesign from '../pages/inclusive-design';
+import ResponsiveDesign from '../pages/responsive-design';
 import Splash from '../pages/auth/splash';
 import Login from '../pages/auth/login';
 import Register from '../pages/auth/register';
@@ -21,8 +23,12 @@ import Borrowing from '../pages/dashboard/peminjaman/index';
 import BorrowingApproval from '../pages/dashboard/peminjaman/persetujuan';
 import Returns from '../pages/dashboard/pengembalian/index';
 import ReturnInspection from '../pages/dashboard/pengembalian/pemeriksaan';
+import RfidManagement from '../pages/dashboard/rfid';
+import RfidHistory from '../pages/dashboard/rfid/history';
 import Complaints from '../pages/dashboard/pengaduan/index';
 import ComplaintHistory from '../pages/dashboard/pengaduan/riwayat';
+import Maintenance from '../pages/dashboard/pemeliharaan/index';
+import MaintenanceSchedule from '../pages/dashboard/pemeliharaan/jadwal';
 import Users from '../pages/dashboard/pengguna/index';
 import Organizations from '../pages/dashboard/pengguna/organisasi/index';
 
@@ -42,6 +48,8 @@ type PageProps = {
 
 const pages: Record<string, ComponentType<PageProps>> = {
     '/': Welcome,
+    '/inclusive-design': InclusiveDesign,
+    '/responsive-design': ResponsiveDesign,
     '/splash-login': Splash,
     '/login': Login,
     '/register': Register,
@@ -59,22 +67,14 @@ const pages: Record<string, ComponentType<PageProps>> = {
     '/dashboard/peminjaman/persetujuan': BorrowingApproval,
     '/dashboard/pengembalian': Returns,
     '/dashboard/pengembalian/pemeriksaan': ReturnInspection,
+    '/dashboard/rfid': RfidManagement,
+    '/dashboard/rfid/pemindaian': RfidHistory,
     '/dashboard/pengaduan': Complaints,
     '/dashboard/pengaduan/riwayat': ComplaintHistory,
     '/dashboard/pengguna': () => <Users />,
     '/dashboard/pengguna/organisasi': () => <Organizations />,
-    '/dashboard/pemeliharaan': ({ title }) => (
-        <Placeholder title={title ?? 'Data Pemeliharaan'} />
-    ),
-    '/dashboard/pemeliharaan/jadwal': ({ title }) => (
-        <Placeholder title={title ?? 'Jadwal Pemeliharaan'} />
-    ),
-    '/dashboard/rfid': ({ title }) => (
-        <Placeholder title={title ?? 'Perangkat RFID'} />
-    ),
-    '/dashboard/rfid/pemindaian': ({ title }) => (
-        <Placeholder title={title ?? 'Riwayat Pemindaian'} />
-    ),
+    '/dashboard/pemeliharaan': Maintenance,
+    '/dashboard/pemeliharaan/jadwal': MaintenanceSchedule,
     '/dashboard/laporan/aset': ({ title }) => (
         <Placeholder title={title ?? 'Laporan Aset'} />
     ),

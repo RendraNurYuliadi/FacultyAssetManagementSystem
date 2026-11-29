@@ -6,6 +6,9 @@ import Icon from '../../../../components/Icon';
 import type { IconName } from '../../../../components/Icon';
 import AssetManagementBanner from '../../../../components/dashboard/AssetManagementBanner';
 import DashboardMetricCard from '../../../../components/dashboard/DashboardMetricCard';
+import StatusBadge from '../../../../components/dashboard/StatusBadge';
+import StatusFilterSelect from '../../../../components/dashboard/StatusFilterSelect';
+import StatusSelect from '../../../../components/dashboard/StatusSelect';
 import ImagePreviewModal from '../../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../../components/dashboard/ImagePreviewModal';
 import {
@@ -65,11 +68,6 @@ const emptyForm: OrganizationForm = {
 
 const inputClass =
     'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-500 focus:ring-2 focus:ring-neutral-100';
-
-const statusStyles: Record<OrganizationStatus, string> = {
-    Aktif: 'bg-neutral-100 text-neutral-800 ring-1 ring-neutral-200',
-    'Tidak Aktif': 'bg-neutral-200 text-neutral-700 ring-1 ring-neutral-300',
-};
 
 function Field({
     label,
@@ -535,18 +533,19 @@ export default function DataOrganisasi() {
                                 ))}
                             </select>
 
-                            <select
+                            <StatusFilterSelect
                                 value={statusFilter}
-                                onChange={(event) => {
-                                    setStatusFilter(event.target.value);
+                                onChange={(value) => {
+                                    setStatusFilter(value);
                                     setCurrentPage(1);
                                 }}
                                 className={inputClass}
+                                allValue="Semua"
                             >
                                 <option value="Semua">Semua Status</option>
                                 <option value="Aktif">Aktif</option>
                                 <option value="Tidak Aktif">Tidak Aktif</option>
-                            </select>
+                            </StatusFilterSelect>
                         </div>
                     </div>
 
@@ -627,9 +626,7 @@ export default function DataOrganisasi() {
                                         </td>
 
                                         <td className="px-5 py-4">
-                                            <span className={`inline-flex rounded-lg px-2.5 py-1.5 text-xs font-medium ${statusStyles[organization.status]}`}>
-                                                {organization.status}
-                                            </span>
+                                            <StatusBadge status={organization.status} />
                                         </td>
 
                                         <td className="px-5 py-4">
@@ -969,14 +966,14 @@ export default function DataOrganisasi() {
                                 </h3>
 
                                 <Field label="Status">
-                                    <select
+                                    <StatusSelect
                                         value={form.status}
-                                        onChange={(event) => updateForm('status', event.target.value as OrganizationStatus)}
+                                        onChange={(value) => updateForm('status', value as OrganizationStatus)}
                                         className={inputClass}
                                     >
                                         <option value="Aktif">Aktif</option>
                                         <option value="Tidak Aktif">Tidak Aktif</option>
-                                    </select>
+                                    </StatusSelect>
                                 </Field>
 
                                 <p className="text-[11px] leading-5 text-neutral-400">
@@ -1047,9 +1044,7 @@ export default function DataOrganisasi() {
                                     <span className="rounded-lg bg-neutral-100 px-2.5 py-1.5 text-[11px] font-semibold text-neutral-700">
                                         {detailOrganization.type}
                                     </span>
-                                    <span className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${statusStyles[detailOrganization.status]}`}>
-                                        {detailOrganization.status}
-                                    </span>
+                                    <StatusBadge status={detailOrganization.status} />
                                 </div>
 
                                 <h3 className="mt-3 flex items-center gap-3 text-xl font-bold text-neutral-950">
@@ -1094,7 +1089,10 @@ export default function DataOrganisasi() {
                                     <DetailBox label="Jumlah Anggota" value={`${detailOrganization.memberCount} orang`} />
                                     <DetailBox label="Email" value={detailOrganization.email || '-'} />
                                     <DetailBox label="Nomor Kontak" value={detailOrganization.phone || '-'} />
-                                    <DetailBox label="Status" value={detailOrganization.status} />
+                                    <DetailBox
+                                        label="Status"
+                                        value={<StatusBadge status={detailOrganization.status} />}
+                                    />
                                     <DetailBox label="Tanggal Terdaftar" value={formatDate(detailOrganization.createdAt)} />
                                 </div>
                             </section>
@@ -1184,7 +1182,7 @@ function DetailBox({
     value,
 }: {
     label: string;
-    value: string;
+    value: ReactNode;
 }) {
     return (
         <div className="rounded-xl bg-neutral-50 p-3">

@@ -1,0 +1,305 @@
+import { NextResponse } from 'next/server';
+import { ObjectId } from 'mongodb';
+import { getDb } from '@/lib/server/db';
+import {
+    ensureAssetDataModel,
+    type AssetCondition,
+    type AssetDocument,
+    type AssetStatus,
+} from '@/lib/server/assets';
+import {
+    reportManagementError,
+    requireBorrowingManager,
+} from '@/lib/server/management';
+import type { ManagedUserDocument } from '@/lib/server/user-management';
+import type { ComplaintDocument } from '../route';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+type RouteContext = { params: Promise<{ id: string }> };
+type ComplaintStatus = 'Menunggu' | 'Diproses' | 'Selesai' | 'Ditolak';
+type ComplaintDecision = Exclude<ComplaintStatus, 'Menunggu'>;
+type ComplaintHistoryEvent = ComplaintDocument['history'][number];
+
+function isComplaintDecision(value: string): value is ComplaintDecision {
+    return (
+        value === 'Diproses' ||
+        value === 'Ditolak' ||
+        value === 'Selesai'
+    );
+}
+
+function errorResponse(message: string, status = 422) {
+    return NextResponse.json({ message }, { status });
+}
+
+function displayComplaint(complaint: ComplaintDocument) {
+    return {
+        id: complaint._id.toString(),
+        code: complaint.code,
+        reporter: complaint.reporter,
+        reporterId: complaint.reporterId,
+        assetId: complaint.assetId,
+        assetCode: complaint.assetCode,
+        assetName: complaint.assetName,
+        category: complaint.category,
+        location: complaint.location,
+        conditionAtReport: complaint.conditionAtReport,
+        priority: complaint.priority,
+        status: complaint.status,
+        title: complaint.title,
+        description: complaint.description,
+        reportedAt: complaint.reportedAt.toISOString(),
+        updatedAt: complaint.updatedAt.toISOString(),
+        handler: complaint.handler,
+        followUp: complaint.followUp,
+        maintenanceSchedule: complaint.maintenanceSchedule
+            ? {
+                  date: complaint.maintenanceSchedule.date,
+                  startTime: complaint.maintenanceSchedule.startTime,
+                  endTime: complaint.maintenanceSchedule.endTime,
+                  technician: complaint.maintenanceSchedule.technician,
+                  notes: complaint.maintenanceSchedule.notes,
+                  updatedAt:
+                      complaint.maintenanceSchedule.updatedAt.toISOString(),
+              }
+            : null,
+        history: (complaint.history ?? []).map((event) => ({
+            status: event.status,
+            action: event.action,
+            note: event.note,
+            actor: event.actorName,
+            date: event.createdAt.toISOString(),
+        })),
+    };
+}
+
+export async function PATCH(request: Request, { params }: RouteContext) {
+    try {
+        const access = await requireBorrowingManager();
+        if (access.response) return access.response;
+
+        const { id } = await params;
+        if (!ObjectId.isValid(id) || !ObjectId.isValid(access.user.id)) {
+            return errorResponse('ID pengaduan tidak valid.', 400);
+        }
+
+        let payload: unknown;
+        try {
+            payload = await request.json();
+        } catch {
+            return errorResponse('Keputusan pengaduan tidak valid.', 400);
+        }
+        const status =
+            typeof payload === 'object' &&
+            payload !== null &&
+            'status' in payload &&
+            typeof payload.status === 'string'
+                ? payload.status
+                : '';
+        const followUp =
+            typeof payload === 'object' &&
+            payload !== null &&
+            'followUp' in payload &&
+            typeof payload.followUp === 'string'
+                ? payload.followUp.trim()
+                : '';
+        const condition =
+            typeof payload === 'object' &&
+            payload !== null &&
+            'condition' in payload
+                ? payload.condition
+                : undefined;
+        if (
+            !isComplaintDecision(status) ||
+            followUp.length < 5 ||
+            followUp.length > 2000 ||
+            (status === 'Selesai' && condition !== 'Baik')
+        ) {
+            return errorResponse(
+                'Lengkapi keputusan dan catatan tindak lanjut. Penyelesaian wajib mengonfirmasi kondisi Baik.',
+            );
+        }
+
+        const db = await getDb();
+        await ensureAssetDataModel(db);
+        const complaints =
+            db.collection<ComplaintDocument>('complaints');
+        const complaintId = new ObjectId(id);
+        const complaint = await complaints.findOne({ _id: complaintId });
+        if (!complaint) {
+            return errorResponse('Pengaduan tidak ditemukan.', 404);
+        }
+
+        const allowedTransition =
+            (complaint.status === 'Menunggu' &&
+                (status === 'Diproses' || status === 'Ditolak')) ||
+            (complaint.status === 'Diproses' &&
+                (status === 'Diproses' || status === 'Selesai'));
+        if (!allowedTransition) {
+            return errorResponse(
+                'Perubahan status pengaduan tidak sesuai alur.',
+                409,
+            );
+        }
+
+        const assets = db.collection<AssetDocument>('assets');
+        const assetId = new ObjectId(complaint.assetId);
+        const asset = await assets.findOne({ _id: assetId });
+        if (!asset) {
+            return errorResponse('Aset terkait tidak ditemukan.', 404);
+        }
+
+        let nextAssetStatus: AssetStatus | null = null;
+        let nextAssetCondition: AssetCondition = asset.condition;
+        const approvingMaintenance =
+            complaint.status === 'Menunggu' && status === 'Diproses';
+        const updatingProgress =
+            complaint.status === 'Diproses' && status === 'Diproses';
+        if (approvingMaintenance) {
+            if (
+                (asset.condition !== 'Rusak Ringan' &&
+                    asset.condition !== 'Rusak Berat') ||
+                asset.status === 'Maintenance' ||
+                asset.status === 'Tidak Aktif'
+            ) {
+                return errorResponse(
+                    'Aset sudah berubah atau tidak lagi memenuhi syarat untuk maintenance.',
+                    409,
+                );
+            }
+            nextAssetStatus = 'Maintenance';
+        } else if (updatingProgress && asset.status !== 'Maintenance') {
+            return errorResponse(
+                'Aset tidak lagi berstatus Maintenance. Muat ulang data sebelum memperbarui progres.',
+                409,
+            );
+        } else if (status === 'Selesai') {
+            if (
+                asset.status !== 'Maintenance' ||
+                (asset.condition !== 'Rusak Ringan' &&
+                    asset.condition !== 'Rusak Berat')
+            ) {
+                return errorResponse(
+                    'Aset harus berstatus Maintenance dan masih dalam kondisi rusak sebelum perbaikan diselesaikan.',
+                    409,
+                );
+            }
+            nextAssetStatus = 'Tersedia';
+            nextAssetCondition = 'Baik';
+        }
+
+        const now = new Date();
+        const user = await db
+            .collection<ManagedUserDocument>('users')
+            .findOne(
+                { _id: new ObjectId(access.user.id) },
+                { projection: { name: 1 } },
+            );
+        const actorName = user?.name || access.user.name;
+        const action =
+            status === 'Diproses'
+                ? approvingMaintenance
+                    ? 'Disetujui untuk maintenance'
+                    : 'Progres maintenance diperbarui'
+                : status === 'Ditolak'
+                  ? 'Laporan ditolak'
+                  : 'Perbaikan selesai dan aset tersedia';
+        const event: ComplaintHistoryEvent = {
+            status,
+            action,
+            note: followUp,
+            actorId: new ObjectId(access.user.id),
+            actorName,
+            createdAt: now,
+        };
+
+        let assetChanged = false;
+        if (nextAssetStatus) {
+            const result = await assets.updateOne(
+                {
+                    _id: assetId,
+                    status: asset.status,
+                    condition: asset.condition,
+                },
+                {
+                    $set: {
+                        status: nextAssetStatus,
+                        condition: nextAssetCondition,
+                        updatedAt: now,
+                    },
+                },
+            );
+            if (result.modifiedCount !== 1) {
+                return errorResponse(
+                    'Kondisi atau status aset berubah. Muat ulang data sebelum mencoba lagi.',
+                    409,
+                );
+            }
+            assetChanged = true;
+        }
+
+        const rollbackAsset = async () => {
+            if (!assetChanged || !nextAssetStatus) return;
+            const rollback = await assets.updateOne(
+                {
+                    _id: assetId,
+                    status: nextAssetStatus,
+                    condition: nextAssetCondition,
+                    updatedAt: now,
+                },
+                {
+                    $set: {
+                        status: asset.status,
+                        condition: asset.condition,
+                        updatedAt: new Date(),
+                    },
+                },
+            );
+            if (rollback.modifiedCount !== 1) {
+                throw new Error(
+                    'Pengaduan gagal diperbarui dan status aset tidak dapat dipulihkan.',
+                );
+            }
+        };
+        let result;
+        try {
+            result = await complaints.updateOne(
+                { _id: complaintId, status: complaint.status },
+                {
+                    $set: {
+                        status,
+                        handler: actorName,
+                        followUp,
+                        updatedAt: now,
+                    },
+                    $push: { history: event },
+                },
+            );
+        } catch (error) {
+            await rollbackAsset();
+            throw error;
+        }
+        if (result.modifiedCount !== 1) {
+            await rollbackAsset();
+            return errorResponse(
+                'Pengaduan sudah berubah. Muat ulang data sebelum mencoba lagi.',
+                409,
+            );
+        }
+
+        return NextResponse.json({
+            complaint: displayComplaint({
+                ...complaint,
+                status,
+                handler: actorName,
+                followUp,
+                updatedAt: now,
+                history: [...(complaint.history ?? []), event],
+            }),
+        });
+    } catch (error) {
+        return reportManagementError('complaint decision', error);
+    }
+}

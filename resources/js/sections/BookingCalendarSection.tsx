@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import Icon from '../components/Icon';
+import { getStatusIconName } from '../lib/status-colors';
 
 type Booking = {
     id: number;
@@ -623,6 +624,11 @@ export default function BookingCalendarSection() {
                                                                       : '#15803D',
                                                         }}
                                                     >
+                                                        <Icon
+                                                            name={getStatusIconName(booking.status)}
+                                                            size={12}
+                                                            className="mr-1 inline-block"
+                                                        />
                                                         {booking.status}
                                                     </span>
 

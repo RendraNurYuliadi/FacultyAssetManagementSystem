@@ -2,6 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import SectionHeading from '../components/SectionHeading';
 import Icon, { type IconName } from '../components/Icon';
 import { assets, type Asset } from '../data/landing';
+import {
+    getStatusColorClass,
+    getStatusIconName,
+} from '../lib/status-colors';
 
 const PAGE_SIZE = 6;
 
@@ -53,35 +57,16 @@ function getAssetImage(asset: Asset): string | null {
 // =====================================================
 
 function getStatusStyle(status: string) {
-    switch (status) {
-        case 'Tersedia':
-            return {
-                badge: 'bg-green-50 text-green-700 border-green-200',
-                dot: 'bg-green-500',
-                label: 'Siap digunakan',
-            };
+    const labels: Record<string, string> = {
+        Tersedia: 'Siap digunakan',
+        'Perlu Pemeriksaan': 'Perlu pengecekan',
+        Maintenance: 'Dalam perawatan',
+    };
 
-        case 'Perlu Pemeriksaan':
-            return {
-                badge: 'bg-yellow-50 text-yellow-700 border-yellow-200',
-                dot: 'bg-yellow-500',
-                label: 'Perlu pengecekan',
-            };
-
-        case 'Maintenance':
-            return {
-                badge: 'bg-red-50 text-red-700 border-red-200',
-                dot: 'bg-red-500',
-                label: 'Dalam perawatan',
-            };
-
-        default:
-            return {
-                badge: 'bg-gray-50 text-gray-600 border-gray-200',
-                dot: 'bg-gray-400',
-                label: 'Status aset',
-            };
-    }
+    return {
+        badge: getStatusColorClass(status),
+        label: labels[status] ?? 'Status aset',
+    };
 }
 
 // =====================================================
@@ -156,9 +141,7 @@ function AssetCard({
                     <span
                         className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] font-semibold ${statusStyle.badge}`}
                     >
-                        <span
-                            className={`size-1.5 rounded-full ${statusStyle.dot}`}
-                        />
+                        <Icon name={getStatusIconName(asset.status)} size={12} />
                         {asset.status}
                     </span>
                 </div>
@@ -315,9 +298,7 @@ function AssetDetailModal({
                             <span
                                 className={`mt-4 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-semibold ${statusStyle.badge}`}
                             >
-                                <span
-                                    className={`size-1.5 rounded-full ${statusStyle.dot}`}
-                                />
+                                <Icon name={getStatusIconName(asset.status)} size={14} />
                                 {asset.status}
                             </span>
                         </div>

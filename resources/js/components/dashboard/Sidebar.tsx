@@ -37,7 +37,10 @@ export default function Sidebar({
                                 '/dashboard/pengembalian',
                                 '/dashboard/pengaduan',
                             ].some((section) => {
-                                if (section === '/dashboard/peminjaman') {
+                                if (
+                                    section === '/dashboard/peminjaman' ||
+                                    section === '/dashboard/pengembalian'
+                                ) {
                                     return href === section;
                                 }
                                 return (

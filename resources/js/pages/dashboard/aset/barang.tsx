@@ -1,12 +1,16 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
+import type { ReactNode } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import Icon from '../../../components/Icon';
 import type { IconName } from '../../../components/Icon';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import ClearManagementDataButton from '../../../components/dashboard/ClearManagementDataButton';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
+import StatusBadge from '../../../components/dashboard/StatusBadge';
+import StatusFilterSelect from '../../../components/dashboard/StatusFilterSelect';
+import StatusSelect from '../../../components/dashboard/StatusSelect';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
 import {
@@ -112,11 +116,6 @@ const emptyForm: ItemForm = {
 
 const inputClass =
     'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-500 focus:ring-2 focus:ring-neutral-100';
-
-const statusStyles: Record<ItemStatus, string> = {
-    Aktif: 'bg-neutral-100 text-neutral-800 ring-1 ring-neutral-200',
-    'Tidak Aktif': 'bg-neutral-200 text-neutral-700 ring-1 ring-neutral-300',
-};
 
 function Field({
     label,
@@ -705,18 +704,19 @@ export default function DataBarang() {
                                 ))}
                             </select>
 
-                            <select
+                            <StatusFilterSelect
                                 value={statusFilter}
-                                onChange={(event) => {
-                                    setStatusFilter(event.target.value);
+                                onChange={(value) => {
+                                    setStatusFilter(value);
                                     setCurrentPage(1);
                                 }}
                                 className={inputClass}
+                                allValue="Semua"
                             >
                                 <option value="Semua">Semua Status</option>
                                 <option value="Aktif">Aktif</option>
                                 <option value="Tidak Aktif">Tidak Aktif</option>
-                            </select>
+                            </StatusFilterSelect>
 
                             <select
                                 value={locationFilter}
@@ -875,9 +875,7 @@ export default function DataBarang() {
                                         </td>
 
                                         <td className="px-5 py-4">
-                                            <span className={`inline-flex rounded-lg px-2.5 py-1.5 text-xs font-medium ${statusStyles[item.status]}`}>
-                                                {item.status}
-                                            </span>
+                                            <StatusBadge status={item.status} />
                                         </td>
 
                                         <td className="whitespace-nowrap px-5 py-4 text-xs text-neutral-600">
@@ -1407,19 +1405,14 @@ export default function DataBarang() {
                                 </h3>
 
                                 <Field label="Status Barang">
-                                    <select
+                                    <StatusSelect
                                         value={form.status}
-                                        onChange={(event) =>
-                                            updateForm(
-                                                'status',
-                                                event.target.value as ItemStatus,
-                                            )
-                                        }
+                                        onChange={(value) => updateForm('status', value as ItemStatus)}
                                         className={inputClass}
                                     >
                                         <option value="Aktif">Aktif</option>
                                         <option value="Tidak Aktif">Tidak Aktif</option>
-                                    </select>
+                                    </StatusSelect>
                                 </Field>
 
                                 <p className="text-[11px] leading-5 text-neutral-400">
@@ -1537,9 +1530,7 @@ export default function DataBarang() {
                                     <span className="rounded-lg bg-neutral-100 px-2.5 py-1.5 text-[11px] font-semibold text-neutral-700">
                                         {detailItem.category}
                                     </span>
-                                    <span className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${statusStyles[detailItem.status]}`}>
-                                        {detailItem.status}
-                                    </span>
+                                    <StatusBadge status={detailItem.status} />
                                 </div>
 
                                 <h3 className="mt-3 text-xl font-bold text-neutral-950">
@@ -1566,7 +1557,10 @@ export default function DataBarang() {
                                     <DetailBox label="Merek" value={detailItem.brand || '-'} />
                                     <DetailBox label="Model / Tipe" value={detailItem.model || '-'} />
                                     <DetailBox label="Penanggung Jawab" value={detailItem.responsiblePerson} />
-                                    <DetailBox label="Status" value={detailItem.status} />
+                                    <DetailBox
+                                        label="Status"
+                                        value={<StatusBadge status={detailItem.status} />}
+                                    />
                                     <DetailBox label="Tanggal Dibuat" value={formatDate(detailItem.createdAt)} />
                                 </div>
                             </section>
@@ -1676,7 +1670,7 @@ function DetailBox({
     value,
 }: {
     label: string;
-    value: string;
+    value: ReactNode;
 }) {
     return (
         <div className="rounded-xl bg-neutral-50 p-3">

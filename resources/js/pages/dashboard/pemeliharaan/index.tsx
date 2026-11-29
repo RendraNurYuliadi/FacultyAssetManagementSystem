@@ -1,0 +1,493 @@
+import { useEffect, useMemo, useState } from 'react';
+import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
+import StatusBadge from '../../../components/dashboard/StatusBadge';
+import Icon from '../../../components/Icon';
+import {
+    managementErrorMessage,
+    managementRequest,
+} from '../../../lib/management-client';
+
+type ComplaintStatus = 'Menunggu' | 'Diproses' | 'Selesai' | 'Ditolak';
+type ComplaintPriority = 'Rendah' | 'Sedang' | 'Tinggi' | 'Darurat';
+
+type MaintenanceSchedule = {
+    date: string;
+    startTime: string;
+    endTime: string;
+    technician: string;
+    notes: string;
+    updatedAt: string;
+};
+
+type Complaint = {
+    id: string;
+    code: string;
+    status: ComplaintStatus;
+    title: string;
+    description: string;
+    priority: ComplaintPriority;
+    reporter: string;
+    assetId: string;
+    assetCode: string;
+    assetName: string;
+    location: string;
+    conditionAtReport: string;
+    reportedAt: string;
+    followUp: string;
+    maintenanceSchedule?: MaintenanceSchedule | null;
+};
+
+type ComplaintResponse = {
+    complaints: Complaint[];
+    canManage: boolean;
+};
+
+const inputClass =
+    'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-500 focus:ring-2 focus:ring-neutral-100';
+
+function formatDate(value: string) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value || '-';
+    return date.toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+    });
+}
+
+export default function DataPemeliharaan() {
+    const [complaints, setComplaints] = useState<Complaint[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState('');
+    const [canManage, setCanManage] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
+    const [search, setSearch] = useState('');
+    const [selected, setSelected] = useState<Complaint | null>(null);
+    const [progressNote, setProgressNote] = useState('');
+    const [confirmRepair, setConfirmRepair] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
+    const [notice, setNotice] = useState('');
+
+    useEffect(() => {
+        let active = true;
+        setLoading(true);
+        setLoadError('');
+        managementRequest<ComplaintResponse>('/api/complaints')
+            .then((result) => {
+                if (!active) return;
+                setComplaints(result.complaints);
+                setCanManage(result.canManage);
+            })
+            .catch((cause: unknown) => {
+                if (active) setLoadError(managementErrorMessage(cause));
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [reloadKey]);
+
+    const activeCases = useMemo(() => {
+        const keyword = search.trim().toLowerCase();
+        return complaints.filter(
+            (complaint) =>
+                complaint.status === 'Diproses' &&
+                [
+                    complaint.code,
+                    complaint.title,
+                    complaint.assetName,
+                    complaint.assetCode,
+                    complaint.reporter,
+                    complaint.location,
+                    complaint.maintenanceSchedule?.technician ?? '',
+                ]
+                    .join(' ')
+                    .toLowerCase()
+                    .includes(keyword),
+        );
+    }, [complaints, search]);
+
+    function openCase(complaint: Complaint) {
+        setSelected(complaint);
+        setProgressNote('');
+        setConfirmRepair(false);
+        setError('');
+    }
+
+    async function updateCase(status: 'Diproses' | 'Selesai') {
+        if (!selected) return;
+        if (progressNote.trim().length < 5) {
+            setError('Catatan progres minimal 5 karakter.');
+            return;
+        }
+        if (status === 'Selesai' && !confirmRepair) {
+            setError('Konfirmasikan kondisi aset sudah Baik.');
+            return;
+        }
+        setSaving(true);
+        setError('');
+        try {
+            const result = await managementRequest<{
+                complaint: Complaint;
+            }>(`/api/complaints/${encodeURIComponent(selected.id)}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    status,
+                    followUp: progressNote,
+                    ...(status === 'Selesai' ? { condition: 'Baik' } : {}),
+                }),
+            });
+            setComplaints((previous) =>
+                previous.map((complaint) =>
+                    complaint.id === result.complaint.id
+                        ? result.complaint
+                        : complaint,
+                ),
+            );
+            setNotice(
+                status === 'Selesai'
+                    ? `${result.complaint.assetName} selesai diperbaiki dan kembali tersedia.`
+                    : `Progres ${result.complaint.code} berhasil diperbarui.`,
+            );
+            if (status === 'Selesai') {
+                setSelected(null);
+            } else {
+                setSelected(result.complaint);
+                setProgressNote('');
+            }
+            setConfirmRepair(false);
+        } catch (cause) {
+            setError(managementErrorMessage(cause));
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    const metrics = [
+        {
+            label: 'Dalam Maintenance',
+            value: complaints.filter((item) => item.status === 'Diproses')
+                .length,
+            icon: 'wrench' as const,
+        },
+        {
+            label: 'Belum Dijadwalkan',
+            value: complaints.filter(
+                (item) =>
+                    item.status === 'Diproses' &&
+                    !item.maintenanceSchedule,
+            ).length,
+            icon: 'calendar' as const,
+        },
+        {
+            label: 'Prioritas Tinggi',
+            value: complaints.filter(
+                (item) =>
+                    item.status === 'Diproses' &&
+                    (item.priority === 'Tinggi' ||
+                        item.priority === 'Darurat'),
+            ).length,
+            icon: 'alert-circle' as const,
+        },
+    ];
+
+    return (
+        <DashboardLayout>
+            <div className="space-y-6 p-4 md:p-6">
+                <AssetManagementBanner
+                    title="Data Pemeliharaan."
+                    description="Pantau aset yang sedang diperbaiki setelah laporan kerusakannya disetujui."
+                    contextLabel="Tindak lanjut maintenance"
+                    icon="wrench"
+                    statusLabel="Aset dalam pemeliharaan"
+                    metrics={metrics}
+                />
+
+                {notice && (
+                    <div
+                        role="status"
+                        className="flex items-start justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
+                    >
+                        <p>{notice}</p>
+                        <button
+                            type="button"
+                            onClick={() => setNotice('')}
+                            className="font-semibold"
+                            aria-label="Tutup notifikasi"
+                        >
+                            Tutup
+                        </button>
+                    </div>
+                )}
+                {loadError && (
+                    <div
+                        role="alert"
+                        className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                    >
+                        <p>{loadError}</p>
+                        <button
+                            type="button"
+                            onClick={() => setReloadKey((value) => value + 1)}
+                            className="mt-2 font-semibold underline"
+                        >
+                            Coba lagi
+                        </button>
+                    </div>
+                )}
+
+                <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h2 className="text-base font-semibold text-neutral-900">
+                                Daftar pekerjaan pemeliharaan
+                            </h2>
+                            <p className="mt-1 text-sm text-neutral-500">
+                                Kasus masuk ke sini setelah laporan disetujui
+                                dan status aset berubah menjadi Maintenance.
+                            </p>
+                        </div>
+                        <input
+                            type="search"
+                            value={search}
+                            onChange={(event) =>
+                                setSearch(event.target.value)
+                            }
+                            placeholder="Cari laporan, aset, teknisi"
+                            className={`${inputClass} sm:w-72`}
+                        />
+                    </div>
+
+                    {!canManage && !loading && (
+                        <p
+                            role="alert"
+                            className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"
+                        >
+                            Halaman pemeliharaan hanya dapat diakses pengelola
+                            atau administrator.
+                        </p>
+                    )}
+                    {loading ? (
+                        <p className="py-12 text-center text-sm text-neutral-500">
+                            Memuat pekerjaan pemeliharaan...
+                        </p>
+                    ) : canManage && activeCases.length ? (
+                        <div className="mt-5 grid gap-4 xl:grid-cols-2">
+                            {activeCases.map((item) => (
+                                <article
+                                    key={item.id}
+                                    className="rounded-xl border border-neutral-200 p-4"
+                                >
+                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                                        <div>
+                                            <h3 className="font-semibold text-neutral-900">
+                                                {item.assetName}
+                                            </h3>
+                                            <p className="mt-1 text-xs text-neutral-500">
+                                                {item.assetCode} · {item.code} ·{' '}
+                                                {item.location || 'Lokasi belum ada'}
+                                            </p>
+                                        </div>
+                                        <div className="flex flex-wrap gap-2">
+                                            <StatusBadge status="Maintenance" />
+                                            <StatusBadge status={item.priority} />
+                                        </div>
+                                    </div>
+                                    <p className="mt-4 text-sm font-medium text-neutral-800">
+                                        {item.title}
+                                    </p>
+                                    <p className="mt-1 line-clamp-2 text-sm text-neutral-600">
+                                        {item.description}
+                                    </p>
+                                    <div className="mt-4 grid gap-2 rounded-lg bg-neutral-50 p-3 text-sm sm:grid-cols-2">
+                                        <p className="text-neutral-600">
+                                            Kondisi awal:{' '}
+                                            <span className="font-semibold text-neutral-800">
+                                                {item.conditionAtReport}
+                                            </span>
+                                        </p>
+                                        <p className="text-neutral-600">
+                                            Dilaporkan:{' '}
+                                            <span className="font-semibold text-neutral-800">
+                                                {formatDate(item.reportedAt)}
+                                            </span>
+                                        </p>
+                                        <p className="text-neutral-600">
+                                            Pelapor:{' '}
+                                            <span className="font-semibold text-neutral-800">
+                                                {item.reporter}
+                                            </span>
+                                        </p>
+                                        <p className="text-neutral-600">
+                                            Teknisi:{' '}
+                                            <span className="font-semibold text-neutral-800">
+                                                {item.maintenanceSchedule
+                                                    ?.technician ?? 'Belum ditentukan'}
+                                            </span>
+                                        </p>
+                                    </div>
+                                    {item.followUp && (
+                                        <p className="mt-3 text-sm text-neutral-600">
+                                            Progres terakhir: {item.followUp}
+                                        </p>
+                                    )}
+                                    <div className="mt-4 flex flex-wrap justify-end gap-2">
+                                        <a
+                                            href="/dashboard/pemeliharaan/jadwal"
+                                            className="rounded-lg border border-neutral-200 px-3 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
+                                        >
+                                            Atur jadwal
+                                        </a>
+                                        <button
+                                            type="button"
+                                            onClick={() => openCase(item)}
+                                            className="rounded-lg bg-neutral-900 px-3 py-2 text-sm font-semibold text-white hover:bg-neutral-700"
+                                        >
+                                            Perbarui progres
+                                        </button>
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
+                    ) : !loading && canManage ? (
+                        <div className="py-14 text-center">
+                            <Icon
+                                name="wrench"
+                                size={28}
+                                className="mx-auto text-neutral-400"
+                            />
+                            <p className="mt-3 text-sm font-semibold text-neutral-800">
+                                Tidak ada pekerjaan maintenance aktif
+                            </p>
+                            <p className="mt-1 text-sm text-neutral-500">
+                                Setujui laporan kerusakan untuk memulai
+                                pemeliharaan aset.
+                            </p>
+                        </div>
+                    ) : null}
+                </section>
+
+                {selected && (
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-6">
+                        <section
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="maintenance-progress-title"
+                            className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+                        >
+                            <div className="flex items-start justify-between border-b border-neutral-100 px-5 py-4">
+                                <div>
+                                    <h2
+                                        id="maintenance-progress-title"
+                                        className="text-lg font-bold text-neutral-900"
+                                    >
+                                        Perbarui Pemeliharaan
+                                    </h2>
+                                    <p className="mt-1 text-xs text-neutral-500">
+                                        {selected.code} · {selected.assetName}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setSelected(null)}
+                                    className="rounded-lg px-3 py-2 text-sm text-neutral-500 hover:bg-neutral-100"
+                                >
+                                    Tutup
+                                </button>
+                            </div>
+                            <div className="space-y-4 p-5">
+                                {selected.maintenanceSchedule && (
+                                    <div className="rounded-xl bg-neutral-50 p-3 text-sm">
+                                        <p className="font-semibold text-neutral-800">
+                                            Jadwal{' '}
+                                            {formatDate(
+                                                selected.maintenanceSchedule.date,
+                                            )}{' '}
+                                            ·{' '}
+                                            {selected.maintenanceSchedule.startTime}
+                                            -
+                                            {selected.maintenanceSchedule.endTime}
+                                        </p>
+                                        <p className="mt-1 text-neutral-600">
+                                            Teknisi:{' '}
+                                            {selected.maintenanceSchedule.technician}
+                                        </p>
+                                    </div>
+                                )}
+                                <label className="block space-y-2">
+                                    <span className="text-sm font-medium text-neutral-700">
+                                        Catatan progres/perbaikan
+                                    </span>
+                                    <textarea
+                                        required
+                                        minLength={5}
+                                        maxLength={2000}
+                                        rows={4}
+                                        value={progressNote}
+                                        onChange={(event) =>
+                                            setProgressNote(event.target.value)
+                                        }
+                                        className={inputClass}
+                                        placeholder="Tuliskan pekerjaan yang dilakukan atau hasil perbaikan"
+                                    />
+                                </label>
+                                <label className="flex items-start gap-2 text-sm text-neutral-700">
+                                    <input
+                                        type="checkbox"
+                                        checked={confirmRepair}
+                                        onChange={(event) =>
+                                            setConfirmRepair(
+                                                event.target.checked,
+                                            )
+                                        }
+                                        className="mt-1"
+                                    />
+                                    <span>
+                                        Saya mengonfirmasi aset sudah
+                                        diperbaiki dan kondisinya Baik.
+                                    </span>
+                                </label>
+                                {error && (
+                                    <p
+                                        role="alert"
+                                        className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                                    >
+                                        {error}
+                                    </p>
+                                )}
+                            </div>
+                            <div className="flex flex-col-reverse gap-2 border-t border-neutral-100 p-5 sm:flex-row sm:justify-end">
+                                <button
+                                    type="button"
+                                    onClick={() => void updateCase('Diproses')}
+                                    disabled={
+                                        saving || progressNote.trim().length < 5
+                                    }
+                                    className="rounded-xl border border-neutral-200 px-4 py-3 text-sm font-semibold text-neutral-700 disabled:opacity-50"
+                                >
+                                    {saving ? 'Menyimpan...' : 'Simpan Progres'}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => void updateCase('Selesai')}
+                                    disabled={
+                                        saving ||
+                                        progressNote.trim().length < 5 ||
+                                        !confirmRepair
+                                    }
+                                    className="rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                                >
+                                    Selesaikan &amp; Tersedia
+                                </button>
+                            </div>
+                        </section>
+                    </div>
+                )}
+            </div>
+        </DashboardLayout>
+    );
+}

@@ -1,0 +1,54 @@
+import { NextResponse } from 'next/server';
+import { ObjectId } from 'mongodb';
+import {
+    reportManagementError,
+    requireBorrowingManager,
+} from '@/lib/server/management';
+import { getDb } from '@/lib/server/db';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+type RfidScanDocument = {
+    _id: ObjectId;
+    assetId: string;
+    assetCode: string;
+    assetName: string;
+    rfidCode: string;
+    method: 'rfid' | 'manual';
+    previousStatus: string;
+    newStatus: string;
+    actorId: ObjectId;
+    scannedAt: Date;
+};
+
+export async function GET() {
+    try {
+        const access = await requireBorrowingManager();
+        if (access.response) return access.response;
+
+        const db = await getDb();
+        const scans = await db
+            .collection<RfidScanDocument>('rfid_scans')
+            .find({})
+            .sort({ scannedAt: -1 })
+            .limit(100)
+            .toArray();
+        return NextResponse.json({
+            scans: scans.map((scan) => ({
+                id: scan._id.toString(),
+                assetId: scan.assetId,
+                assetCode: scan.assetCode,
+                assetName: scan.assetName,
+                rfidCode: scan.rfidCode,
+                method: scan.method,
+                previousStatus: scan.previousStatus,
+                newStatus: scan.newStatus,
+                actorId: scan.actorId.toString(),
+                scannedAt: scan.scannedAt.toISOString(),
+            })),
+        });
+    } catch (error) {
+        return reportManagementError('RFID scan history', error);
+    }
+}

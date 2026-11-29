@@ -8,6 +8,9 @@ export type ReturnAssetSnapshot = BorrowingAssetSnapshot & {
     inspectionNotes?: string;
     inspectedAt?: Date | string;
     inspectedBy?: ObjectId;
+    availableAt?: Date | string;
+    availableBy?: ObjectId;
+    availabilityMethod?: 'rfid' | 'manual';
 };
 
 export type ReturnDocument = {
@@ -80,6 +83,11 @@ export function displayReturn(returnRequest: ReturnDocument) {
             inspectedBy:
                 asset.inspectedBy instanceof ObjectId
                     ? asset.inspectedBy.toString()
+                    : '',
+            availableAt: dateOnly(asset.availableAt),
+            availableBy:
+                asset.availableBy instanceof ObjectId
+                    ? asset.availableBy.toString()
                     : '',
         })),
         photos: Array.isArray(returnRequest.photos)

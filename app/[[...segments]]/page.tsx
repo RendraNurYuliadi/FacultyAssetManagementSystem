@@ -34,6 +34,8 @@ const dashboardPaths = [
 const guestOnlyPaths = ['/login', '/register'];
 const publicPaths = [
     '/',
+    '/inclusive-design',
+    '/responsive-design',
     '/splash-login',
     '/login',
     '/register',

@@ -1,5 +1,6 @@
 import type { Asset } from '../data/landing';
 import Icon from './Icon';
+import { getStatusIconName } from '../lib/status-colors';
 
 type Props = {
     asset: Asset;
@@ -80,8 +81,9 @@ export default function AssetCard({ asset, onSelect }: Props) {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/10 opacity-70 transition-opacity group-hover:opacity-90" />
                 <span
-                    className={`absolute top-4 left-4 rounded-pill px-space-md py-1.5 text-micro font-semibold shadow-sm backdrop-blur-md ${tone.badge}`}
+                    className={`absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-pill px-space-md py-1.5 text-micro font-semibold shadow-sm backdrop-blur-md ${tone.badge}`}
                 >
+                    <Icon name={getStatusIconName(asset.status)} size={12} />
                     {asset.status}
                 </span>
                 <span className="absolute right-4 bottom-4 flex h-9 w-9 items-center justify-center rounded-pill border border-white/60 bg-white/90 text-gray-950 shadow-sm backdrop-blur-md transition group-hover:scale-105 group-hover:bg-gray-950 group-hover:text-white">

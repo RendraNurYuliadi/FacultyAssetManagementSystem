@@ -7,6 +7,9 @@ import type { IconName } from '../../../components/Icon';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import ClearManagementDataButton from '../../../components/dashboard/ClearManagementDataButton';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
+import StatusBadge from '../../../components/dashboard/StatusBadge';
+import StatusFilterSelect from '../../../components/dashboard/StatusFilterSelect';
+import StatusSelect from '../../../components/dashboard/StatusSelect';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
 import {
@@ -153,17 +156,6 @@ const formatDate = (value: string) => {
         month: 'short',
         year: 'numeric',
     });
-};
-
-const statusStyles: Record<AssetStatus, string> = {
-    Tersedia: 'bg-neutral-100 text-neutral-800 ring-1 ring-neutral-200',
-    'Diproses Peminjam':
-        'bg-amber-50 text-amber-800 ring-1 ring-amber-200',
-    Dipinjam: 'bg-neutral-900 text-white ring-1 ring-neutral-800',
-    'Diproses Pengembalian':
-        'bg-blue-50 text-blue-800 ring-1 ring-blue-200',
-    Maintenance: 'bg-neutral-200 text-neutral-800 ring-1 ring-neutral-300',
-    'Tidak Aktif': 'bg-neutral-300 text-neutral-700 ring-1 ring-neutral-400',
 };
 
 const conditionStyles: Record<AssetCondition, string> = {
@@ -652,13 +644,14 @@ export default function DataAset() {
                                 <option value="Ruangan">Ruangan</option>
                             </select>
 
-                            <select
+                            <StatusFilterSelect
                                 value={statusFilter}
-                                onChange={(event) => {
-                                    setStatusFilter(event.target.value);
+                                onChange={(value) => {
+                                    setStatusFilter(value);
                                     setCurrentPage(1);
                                 }}
                                 className={inputClass}
+                                allValue="Semua"
                             >
                                 <option value="Semua">Semua Status Ketersediaan</option>
                                 <option value="Tersedia">Tersedia</option>
@@ -671,7 +664,7 @@ export default function DataAset() {
                                 </option>
                                 <option value="Maintenance">Maintenance</option>
                                 <option value="Tidak Aktif">Tidak Aktif</option>
-                            </select>
+                            </StatusFilterSelect>
 
                             <select
                                 value={locationFilter}
@@ -899,11 +892,7 @@ export default function DataAset() {
                                         </td>
 
                                         <td className="px-5 py-4">
-                                            <span
-                                                className={`inline-flex rounded-lg px-2.5 py-1.5 text-xs font-medium ${statusStyles[asset.status]}`}
-                                            >
-                                                {asset.status}
-                                            </span>
+                                            <StatusBadge status={asset.status} />
                                         </td>
 
                                         <td className="whitespace-nowrap px-5 py-4 text-xs text-neutral-600">
@@ -1403,14 +1392,9 @@ export default function DataAset() {
                                     </Field>
 
                                     <Field label="Status Ketersediaan">
-                                        <select
+                                        <StatusSelect
                                             value={form.status}
-                                            onChange={(event) =>
-                                                updateForm(
-                                                    'status',
-                                                    event.target.value as AssetStatus,
-                                                )
-                                            }
+                                            onChange={(value) => updateForm('status', value as AssetStatus)}
                                             className={inputClass}
                                         >
                                             <option>Tersedia</option>
@@ -1419,7 +1403,7 @@ export default function DataAset() {
                                             <option>Diproses Pengembalian</option>
                                             <option>Maintenance</option>
                                             <option>Tidak Aktif</option>
-                                        </select>
+                                        </StatusSelect>
                                     </Field>
 
                                     <Field label="Harga Perolehan (Rp)">

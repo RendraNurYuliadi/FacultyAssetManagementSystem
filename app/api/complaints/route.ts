@@ -1,0 +1,325 @@
+import { randomBytes } from 'node:crypto';
+import { NextResponse } from 'next/server';
+import { ObjectId } from 'mongodb';
+import { getSessionUser } from '@/lib/server/auth';
+import {
+    ensureAssetDataModel,
+    listAssetDisplays,
+    type AssetCondition,
+    type AssetDocument,
+} from '@/lib/server/assets';
+import { getDb } from '@/lib/server/db';
+import { reportManagementError } from '@/lib/server/management';
+import type { ManagedUserDocument } from '@/lib/server/user-management';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+type ComplaintStatus = 'Menunggu' | 'Diproses' | 'Selesai' | 'Ditolak';
+type ComplaintPriority = 'Rendah' | 'Sedang' | 'Tinggi' | 'Darurat';
+
+type ComplaintHistoryEvent = {
+    status: ComplaintStatus;
+    action: string;
+    note: string;
+    actorId: ObjectId;
+    actorName: string;
+    createdAt: Date;
+};
+
+export type MaintenanceScheduleDocument = {
+    date: string;
+    startTime: string;
+    endTime: string;
+    technician: string;
+    notes: string;
+    scheduledBy: ObjectId;
+    updatedAt: Date;
+};
+
+export type ComplaintDocument = {
+    _id: ObjectId;
+    code: string;
+    userId: ObjectId;
+    reporter: string;
+    reporterId: string;
+    assetId: string;
+    assetCode: string;
+    assetName: string;
+    category: string;
+    location: string;
+    conditionAtReport: AssetCondition;
+    priority: ComplaintPriority;
+    status: ComplaintStatus;
+    title: string;
+    description: string;
+    reportedAt: Date;
+    updatedAt: Date;
+    handler: string;
+    followUp: string;
+    maintenanceSchedule?: MaintenanceScheduleDocument;
+    history: ComplaintHistoryEvent[];
+};
+
+function isComplaintPriority(value: string): value is ComplaintPriority {
+    return (
+        value === 'Rendah' ||
+        value === 'Sedang' ||
+        value === 'Tinggi' ||
+        value === 'Darurat'
+    );
+}
+
+function errorResponse(message: string, status = 422) {
+    return NextResponse.json({ message }, { status });
+}
+
+function isManager(role: string) {
+    return role === 'admin' || role === 'pengelola';
+}
+
+function toIso(value: Date | string) {
+    const date = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(date.getTime()) ? String(value) : date.toISOString();
+}
+
+function displayComplaint(complaint: ComplaintDocument) {
+    return {
+        id: complaint._id.toString(),
+        code: complaint.code,
+        reporter: complaint.reporter,
+        reporterId: complaint.reporterId,
+        assetId: complaint.assetId,
+        assetCode: complaint.assetCode,
+        assetName: complaint.assetName,
+        category: complaint.category,
+        location: complaint.location,
+        conditionAtReport: complaint.conditionAtReport,
+        priority: complaint.priority,
+        status: complaint.status,
+        title: complaint.title,
+        description: complaint.description,
+        reportedAt: toIso(complaint.reportedAt),
+        updatedAt: toIso(complaint.updatedAt),
+        handler: complaint.handler,
+        followUp: complaint.followUp,
+        maintenanceSchedule: complaint.maintenanceSchedule
+            ? {
+                  date: complaint.maintenanceSchedule.date,
+                  startTime: complaint.maintenanceSchedule.startTime,
+                  endTime: complaint.maintenanceSchedule.endTime,
+                  technician: complaint.maintenanceSchedule.technician,
+                  notes: complaint.maintenanceSchedule.notes,
+                  updatedAt: toIso(
+                      complaint.maintenanceSchedule.updatedAt,
+                  ),
+              }
+            : null,
+        history: (complaint.history ?? []).map((event) => ({
+            status: event.status,
+            action: event.action,
+            note: event.note,
+            actor: event.actorName,
+            date: toIso(event.createdAt),
+        })),
+    };
+}
+
+function complaintCode() {
+    return `ADU-${new Date().getFullYear()}-${randomBytes(3)
+        .toString('hex')
+        .toUpperCase()}`;
+}
+
+export async function GET() {
+    try {
+        const user = await getSessionUser();
+        if (!user || !ObjectId.isValid(user.id)) {
+            return errorResponse(
+                'Sesi tidak valid. Silakan masuk kembali.',
+                401,
+            );
+        }
+
+        const db = await getDb();
+        await ensureAssetDataModel(db);
+        const manager = isManager(user.role);
+        const userId = new ObjectId(user.id);
+        const [complaints, assetDocuments] = await Promise.all([
+            db
+                .collection<ComplaintDocument>('complaints')
+                .find(manager ? {} : { userId })
+                .sort({ reportedAt: -1 })
+                .toArray(),
+            db.collection<AssetDocument>('assets').find({}).toArray(),
+        ]);
+        const assetDisplays = await listAssetDisplays(db, assetDocuments);
+
+        return NextResponse.json({
+            canManage: manager,
+            complaints: complaints.map(displayComplaint),
+            reportableAssets: assetDisplays
+                .filter(
+                    (asset) =>
+                        (asset.condition === 'Rusak Ringan' ||
+                            asset.condition === 'Rusak Berat') &&
+                        asset.status !== 'Maintenance' &&
+                        asset.status !== 'Tidak Aktif',
+                )
+                .map((asset) => ({
+                    id: asset.id,
+                    code: asset.code,
+                    name: asset.name,
+                    category: asset.category,
+                    condition: asset.condition,
+                })),
+        });
+    } catch (error) {
+        return reportManagementError('complaint listing', error);
+    }
+}
+
+export async function POST(request: Request) {
+    try {
+        const user = await getSessionUser();
+        if (!user || !ObjectId.isValid(user.id)) {
+            return errorResponse(
+                'Sesi tidak valid. Silakan masuk kembali.',
+                401,
+            );
+        }
+
+        let payload: unknown;
+        try {
+            payload = await request.json();
+        } catch {
+            return errorResponse('Data laporan kerusakan tidak valid.', 400);
+        }
+        const assetId =
+            typeof payload === 'object' &&
+            payload !== null &&
+            'assetId' in payload &&
+            typeof payload.assetId === 'string'
+                ? payload.assetId
+                : '';
+        const title =
+            typeof payload === 'object' &&
+            payload !== null &&
+            'title' in payload &&
+            typeof payload.title === 'string'
+                ? payload.title.trim()
+                : '';
+        const description =
+            typeof payload === 'object' &&
+            payload !== null &&
+            'description' in payload &&
+            typeof payload.description === 'string'
+                ? payload.description.trim()
+                : '';
+        const priority =
+            typeof payload === 'object' &&
+            payload !== null &&
+            'priority' in payload &&
+            typeof payload.priority === 'string'
+                ? payload.priority
+                : '';
+
+        if (
+            !ObjectId.isValid(assetId) ||
+            title.length < 3 ||
+            title.length > 150 ||
+            description.length < 5 ||
+            description.length > 2000 ||
+            !isComplaintPriority(priority)
+        ) {
+            return errorResponse(
+                'Pilih aset dan lengkapi judul, prioritas, serta deskripsi laporan.',
+            );
+        }
+
+        const db = await getDb();
+        await ensureAssetDataModel(db);
+        const [asset, reporter] = await Promise.all([
+            db.collection<AssetDocument>('assets').findOne({
+                _id: new ObjectId(assetId),
+            }),
+            db.collection<ManagedUserDocument>('users').findOne(
+                { _id: new ObjectId(user.id) },
+                {
+                    projection: {
+                        name: 1,
+                        identity_number: 1,
+                    },
+                },
+            ),
+        ]);
+        if (!asset) {
+            return errorResponse('Aset yang dipilih tidak ditemukan.', 404);
+        }
+        if (!reporter) {
+            return errorResponse('Data akun pelapor tidak ditemukan.', 404);
+        }
+        if (
+            (asset.condition !== 'Rusak Ringan' &&
+                asset.condition !== 'Rusak Berat') ||
+            asset.status === 'Maintenance' ||
+            asset.status === 'Tidak Aktif'
+        ) {
+            return errorResponse(
+                'Laporan hanya dapat dibuat untuk aset rusak ringan atau rusak berat yang belum dalam maintenance.',
+                409,
+            );
+        }
+
+        const [displayAsset] = await listAssetDisplays(db, [asset]);
+        const now = new Date();
+        const collection =
+            db.collection<ComplaintDocument>('complaints');
+        await collection.createIndex({ code: 1 }, { unique: true });
+        let code = complaintCode();
+        while (
+            await collection.findOne({ code }, { projection: { _id: 1 } })
+        ) {
+            code = complaintCode();
+        }
+        const complaint: ComplaintDocument = {
+            _id: new ObjectId(),
+            code,
+            userId: new ObjectId(user.id),
+            reporter: reporter.name || user.name,
+            reporterId: reporter.identity_number || user.id,
+            assetId: asset._id.toString(),
+            assetCode: asset.code,
+            assetName: displayAsset.name,
+            category: displayAsset.source?.kind || asset.category,
+            location: displayAsset.location?.name || '',
+            conditionAtReport: asset.condition,
+            priority,
+            status: 'Menunggu',
+            title,
+            description,
+            reportedAt: now,
+            updatedAt: now,
+            handler: '',
+            followUp: '',
+            history: [
+                {
+                    status: 'Menunggu',
+                    action: 'Laporan dibuat',
+                    note: 'Laporan kerusakan diterima dan menunggu pemeriksaan pengelola.',
+                    actorId: new ObjectId(user.id),
+                    actorName: reporter.name || user.name,
+                    createdAt: now,
+                },
+            ],
+        };
+        await collection.insertOne(complaint);
+
+        return NextResponse.json(
+            { complaint: displayComplaint(complaint) },
+            { status: 201 },
+        );
+    } catch (error) {
+        return reportManagementError('complaint submission', error);
+    }
+}

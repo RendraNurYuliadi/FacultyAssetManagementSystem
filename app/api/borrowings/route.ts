@@ -244,7 +244,8 @@ function validateRequest(form: FormData): ValidatedRequest {
     const startTime = readText(form, 'startTime');
     const endDate = readText(form, 'endDate');
     const endTime = readText(form, 'endTime');
-    const returnDate = readText(form, 'returnDate');
+    const submittedReturnDate = readText(form, 'returnDate');
+    const returnDate = submittedReturnDate || endDate;
     const participantCount = readText(form, 'participantCount');
     const usageLocation = readText(form, 'usageLocation');
     const assets = parseSelectedAssets(form);
@@ -349,7 +350,7 @@ function codeForToday() {
         .toUpperCase()}`;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
     try {
         const user = await getSessionUser();
         if (!user) {
@@ -365,6 +366,7 @@ export async function GET() {
             db.collection<BorrowingDocument>('borrowings');
         await ensureBorrowingApprovalStatuses(borrowingCollection);
         const userId = new ObjectId(user.id);
+        const showAll = new URL(request.url).searchParams.get('scope') === 'all';
         const [profile, borrowings, borrowableAssets] = await Promise.all([
             db
                 .collection<ManagedUserDocument>('users')
@@ -387,7 +389,7 @@ export async function GET() {
                     },
                 ),
             borrowingCollection
-                .find({ userId })
+                .find(showAll ? {} : { userId })
                 .sort({ createdAt: -1 })
                 .toArray(),
             getBorrowableAssets(db),
@@ -411,7 +413,10 @@ export async function GET() {
                 borrowingContext: profile.borrowing_context ?? '',
                 address: profile.address ?? '',
             },
-            borrowings: borrowings.map(displayBorrowing),
+            borrowings: borrowings.map((borrowing) => ({
+                ...displayBorrowing(borrowing),
+                isCurrentUser: borrowing.userId.equals(userId),
+            })),
             borrowableAssets,
         });
     } catch (error) {
@@ -435,7 +440,7 @@ export async function POST(request: Request) {
         if (!validated.ok) return errorResponse(validated.error);
 
         const rangeEnd =
-            validated.returnDate || validated.endDate;
+            validated.endDate;
         const db = await getDb();
         const availableAssets = await getBorrowableAssets(db, {
             start: validated.borrowDate,
@@ -448,8 +453,26 @@ export async function POST(request: Request) {
                 (asset) => asset.id === selection.id,
             );
             if (!availableAsset) {
+                const currentAsset = await db
+                    .collection<AssetDocument>('assets')
+                    .findOne(
+                        { _id: new ObjectId(selection.id) },
+                        { projection: { code: 1, status: 1 } },
+                    );
+                if (!currentAsset) {
+                    return errorResponse(
+                        'Aset yang dipilih tidak lagi ditemukan. Muat ulang daftar aset.',
+                        409,
+                    );
+                }
+                if (currentAsset.status !== 'Tersedia') {
+                    return errorResponse(
+                        `Status aset ${currentAsset.code} sekarang ${currentAsset.status}. Muat ulang daftar aset dan pilih aset yang tersedia.`,
+                        409,
+                    );
+                }
                 return errorResponse(
-                    'Salah satu aset tidak tersedia untuk jadwal yang dipilih.',
+                    `Aset ${currentAsset.code} berstatus Tersedia, tetapi stoknya sudah terpakai untuk jadwal yang dipilih. Periksa peminjaman lain yang waktunya bertumpang tindih atau pilih jadwal lain.`,
                     409,
                 );
             }
@@ -561,7 +584,12 @@ export async function POST(request: Request) {
         await borrowings.insertOne(document);
         storedUploads.length = 0;
         return NextResponse.json(
-            { borrowing: displayBorrowing(document) },
+            {
+                borrowing: {
+                    ...displayBorrowing(document),
+                    isCurrentUser: true,
+                },
+            },
             { status: 201 },
         );
     } catch (error) {

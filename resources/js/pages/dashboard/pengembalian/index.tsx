@@ -7,7 +7,10 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import DashboardLayout from '@/components/layouts/DashboardLayout';
+import Icon from '@/components/Icon';
+import AccountScopeSelect from '@/components/dashboard/AccountScopeSelect';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
+import StatusBadge from '@/components/dashboard/StatusBadge';
 import {
     managementErrorMessage,
     managementRequest,
@@ -31,6 +34,8 @@ type ReturnAsset = BorrowingAsset & {
     inspectionNotes?: string;
     inspectedAt?: string;
     inspectedBy?: string;
+    availableAt?: string;
+    availabilityMethod?: 'rfid' | 'manual';
 };
 
 type OngoingBorrowing = {
@@ -56,6 +61,7 @@ type ReturnRequest = {
     returnDate: string;
     notes: string;
     submittedAt: string;
+    isCurrentUser?: boolean;
 };
 
 const pageSize = 8;
@@ -102,6 +108,7 @@ export default function PengembalianPage() {
     const [submitting, setSubmitting] = useState(false);
     const [notice, setNotice] = useState('');
     const [search, setSearch] = useState('');
+    const [dataScope, setDataScope] = useState<'mine' | 'all'>('mine');
     const [page, setPage] = useState(1);
     const [selectedReturn, setSelectedReturn] =
         useState<ReturnRequest | null>(null);
@@ -114,7 +121,7 @@ export default function PengembalianPage() {
         managementRequest<{
             borrowings: OngoingBorrowing[];
             returns: ReturnRequest[];
-        }>('/api/returns')
+        }>(`/api/returns${dataScope === 'all' ? '?scope=all' : ''}`)
             .then((result) => {
                 if (!active) return;
                 setBorrowings(result.borrowings);
@@ -131,7 +138,7 @@ export default function PengembalianPage() {
         return () => {
             active = false;
         };
-    }, [reloadKey]);
+    }, [reloadKey, dataScope]);
 
     const selectedBorrowing = borrowings.find(
         (borrowing) => borrowing.id === borrowingId,
@@ -212,7 +219,7 @@ export default function PengembalianPage() {
             );
             setFormOpen(false);
             setNotice(
-                'Pengajuan tersimpan. Aset kini berstatus Diproses Pengembalian; status tersebut hanya ada pada data aset.',
+                'Pengajuan tersimpan. Status aset tetap Diproses Pengembalian sampai pengelola memeriksa dan menandainya tersedia atau memindai RFID.',
             );
             setReloadKey((value) => value + 1);
         } catch (error) {
@@ -227,10 +234,18 @@ export default function PengembalianPage() {
             <div className="space-y-6 p-4 md:p-6">
                 <AssetManagementBanner
                     title="Pengembalian Aset."
-                    description="Ajukan pengembalian untuk aset yang sedang dipinjam. Pengajuan disimpan di data pengembalian, sedangkan status ketersediaan hanya diperbarui pada data aset."
+                    description={
+                        dataScope === 'all'
+                            ? 'Lihat pengembalian semua pengguna. Pengajuan baru tetap dapat dibuat untuk peminjaman akun Anda sendiri.'
+                            : 'Ajukan pengembalian untuk aset yang sedang dipinjam. Aset tetap diproses sampai pengelola memeriksa dan menandainya tersedia.'
+                    }
                     contextLabel="Data pengembalian"
                     icon="clipboard-check"
-                    statusLabel="Data pengembalian milik akun Anda"
+                    statusLabel={
+                        dataScope === 'all'
+                            ? 'Data pengembalian semua pengguna'
+                            : 'Data pengembalian akun saya'
+                    }
                     metrics={[
                         {
                             label: 'Pengajuan pengembalian',
@@ -271,7 +286,9 @@ export default function PengembalianPage() {
                                 Riwayat Pengembalian
                             </h2>
                             <p className="mt-1 text-sm text-neutral-500">
-                                Data pengembalian yang diajukan dari akun Anda.
+                                {dataScope === 'all'
+                                    ? 'Data pengembalian dari semua akun.'
+                                    : 'Data pengembalian dari akun Anda.'}
                             </p>
                         </div>
                         <button
@@ -535,6 +552,13 @@ export default function PengembalianPage() {
                         )}
 
                     <div className="flex flex-col gap-3 p-5 sm:flex-row">
+                        <AccountScopeSelect
+                            value={dataScope}
+                            onChange={(value) => {
+                                setDataScope(value);
+                                setPage(1);
+                            }}
+                        />
                         <input
                             type="search"
                             value={search}
@@ -605,6 +629,16 @@ export default function PengembalianPage() {
                                                 <p className="mt-1 text-xs text-neutral-500">
                                                     {item.identity}
                                                 </p>
+                                                {dataScope === 'all' &&
+                                                    item.isCurrentUser && (
+                                                        <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-neutral-500">
+                                                            <Icon
+                                                                name="user"
+                                                                size={12}
+                                                            />
+                                                            Akun saya
+                                                        </span>
+                                                    )}
                                             </td>
                                             <td className="max-w-sm px-5 py-4 text-sm text-neutral-700">
                                                 {assetSummary(item.assets)}
@@ -740,7 +774,7 @@ export default function PengembalianPage() {
                                                 key={asset.id}
                                                 className="flex flex-wrap items-center justify-between gap-3 py-3"
                                             >
-                                                <div>
+                                                <div className="min-w-0 flex-1">
                                                     <p className="text-sm font-medium text-neutral-900">
                                                         {asset.name}
                                                     </p>
@@ -764,10 +798,32 @@ export default function PengembalianPage() {
                                                             {asset.inspectionNotes}
                                                         </p>
                                                     )}
+                                                    {asset.availableAt && (
+                                                        <p className="mt-1 text-xs text-neutral-500">
+                                                            Ditandai tersedia{' '}
+                                                            {formatDate(
+                                                                asset.availableAt,
+                                                            )}{' '}
+                                                            melalui{' '}
+                                                            {asset.availabilityMethod ===
+                                                            'rfid'
+                                                                ? 'RFID'
+                                                                : 'aksi manual'}
+                                                        </p>
+                                                    )}
                                                 </div>
-                                                <span className="text-xs text-neutral-600">
-                                                    Jumlah {asset.quantity}
-                                                </span>
+                                                <div className="flex flex-col items-start gap-2 sm:items-end">
+                                                    <StatusBadge
+                                                        status={
+                                                            asset.availableAt
+                                                                ? 'Tersedia'
+                                                                : 'Diproses Pengembalian'
+                                                        }
+                                                    />
+                                                    <span className="text-xs text-neutral-600">
+                                                        Jumlah {asset.quantity}
+                                                    </span>
+                                                </div>
                                             </li>
                                         ))}
                                     </ul>

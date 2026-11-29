@@ -3,6 +3,8 @@ import DashboardLayout from '@/components/layouts/DashboardLayout';
 import Icon from '@/components/Icon';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
 import DashboardMetricCard from '@/components/dashboard/DashboardMetricCard';
+import StatusBadge from '@/components/dashboard/StatusBadge';
+import StatusFilterSelect from '@/components/dashboard/StatusFilterSelect';
 import {
     managementErrorMessage,
     managementRequest,
@@ -76,22 +78,8 @@ const formatDate = (value: string) =>
           })
         : '-';
 
-function StatusBadge({ status }: { status: LoanRequest['approvalStatus'] }) {
-    return (
-        <span
-            className={`inline-flex whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium ring-1 ${
-                status === 'Menunggu Persetujuan'
-                    ? 'bg-amber-50 text-amber-700 ring-amber-200'
-                    : status === 'Disetujui'
-                      ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
-                      : status === 'Tidak Disetujui'
-                        ? 'bg-red-50 text-red-700 ring-red-200'
-                        : 'bg-gray-50 text-gray-600 ring-gray-200'
-            }`}
-        >
-            {status}
-        </span>
-    );
+function LoanStatusBadge({ status }: { status: LoanRequest['approvalStatus'] }) {
+    return <StatusBadge status={status} />;
 }
 
 function Field({
@@ -376,20 +364,21 @@ export default function PersetujuanPeminjaman() {
                                     className={`${inputClass} pl-9 sm:w-80`}
                                 />
                             </div>
-                            <select
+                            <StatusFilterSelect
                                 value={statusFilter}
-                                onChange={(event) => {
-                                    setStatusFilter(event.target.value);
+                                onChange={(value) => {
+                                    setStatusFilter(value);
                                     setCurrentPage(1);
                                 }}
                                 className={`${inputClass} sm:w-56`}
+                                allValue="Semua Status"
                             >
                                 <option>Semua Status</option>
                                 <option>Menunggu Persetujuan</option>
                                 <option>Disetujui</option>
                                 <option>Tidak Disetujui</option>
                                 <option>Dibatalkan</option>
-                            </select>
+                            </StatusFilterSelect>
                         </div>
                     </div>
 
@@ -458,7 +447,7 @@ export default function PersetujuanPeminjaman() {
                                             {formatDate(request.returnDate)}
                                         </td>
                                         <td className="px-5 py-4">
-                                            <StatusBadge
+                                            <LoanStatusBadge
                                                 status={request.approvalStatus}
                                             />
                                         </td>
@@ -637,7 +626,7 @@ export default function PersetujuanPeminjaman() {
                                         Status pengajuan
                                     </p>
                                     <div className="mt-2">
-                                        <StatusBadge
+                                        <LoanStatusBadge
                                             status={selectedRequest.approvalStatus}
                                         />
                                     </div>
@@ -784,9 +773,6 @@ export default function PersetujuanPeminjaman() {
                                     </Field>
                                     <Field label="Jumlah peserta">
                                         {selectedRequest.participantCount}
-                                    </Field>
-                                    <Field label="Rencana pengembalian">
-                                        {formatDate(selectedRequest.returnDate)}
                                     </Field>
                                     <Field label="Lokasi penggunaan">
                                         {selectedRequest.usageLocation}

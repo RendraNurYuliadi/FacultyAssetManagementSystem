@@ -1,0 +1,497 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import DashboardLayout from '@/components/layouts/DashboardLayout';
+import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
+import StatusBadge from '@/components/dashboard/StatusBadge';
+import Icon from '@/components/Icon';
+import {
+    managementErrorMessage,
+    managementRequest,
+} from '@/lib/management-client';
+
+type RfidAsset = {
+    id: string;
+    code: string;
+    name: string;
+    category: 'Barang' | 'Ruangan';
+    rfidCode: string;
+    location: { name: string } | null;
+    status: string;
+};
+
+type ReturnAsset = {
+    id: string;
+    inspectedAt?: string;
+    inspectionCondition?: string;
+    availableAt?: string;
+};
+
+type ReturnRequest = {
+    id: string;
+    assets: ReturnAsset[];
+};
+
+type ManualAsset = RfidAsset & {
+    returnRequestId?: string;
+    returnAsset?: ReturnAsset;
+};
+
+const inputClass =
+    'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-500 focus:ring-2 focus:ring-neutral-100';
+
+function normalizeRfid(value: string) {
+    return value.trim().replace(/\s/g, '').toUpperCase();
+}
+
+export default function RfidManagementPage() {
+    const [assets, setAssets] = useState<RfidAsset[]>([]);
+    const [returns, setReturns] = useState<ReturnRequest[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState('');
+    const [reloadKey, setReloadKey] = useState(0);
+    const [mode, setMode] = useState<'rfid' | 'manual'>('rfid');
+    const [rfidCode, setRfidCode] = useState('');
+    const [search, setSearch] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const [updatingAssetId, setUpdatingAssetId] = useState('');
+    const [error, setError] = useState('');
+    const [notice, setNotice] = useState('');
+
+    useEffect(() => {
+        let active = true;
+        setLoading(true);
+        setLoadError('');
+
+        Promise.all([
+            managementRequest<{ assets: RfidAsset[] }>('/api/rfid/assets'),
+            managementRequest<{ returns: ReturnRequest[] }>(
+                '/api/returns/inspection',
+            ),
+        ])
+            .then(([assetResult, returnResult]) => {
+                if (!active) return;
+                setAssets(assetResult.assets);
+                setReturns(returnResult.returns);
+            })
+            .catch((cause: unknown) => {
+                if (active) setLoadError(managementErrorMessage(cause));
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [reloadKey]);
+
+    const manualAssets = useMemo(() => {
+        const query = search.trim().toLowerCase();
+        return assets
+            .filter(
+                (asset) =>
+                    asset.status === 'Diproses Peminjam' ||
+                    asset.status === 'Dipinjam' ||
+                    asset.status === 'Diproses Pengembalian',
+            )
+            .map((asset): ManualAsset => {
+                if (asset.status !== 'Diproses Pengembalian') return asset;
+                const returnRequest = returns.find((item) =>
+                    item.assets.some(
+                        (returnAsset) =>
+                            returnAsset.id === asset.id &&
+                            !returnAsset.availableAt,
+                    ),
+                );
+                return {
+                    ...asset,
+                    returnRequestId: returnRequest?.id,
+                    returnAsset: returnRequest?.assets.find(
+                        (returnAsset) => returnAsset.id === asset.id,
+                    ),
+                };
+            })
+            .filter(
+                (asset) =>
+                    !query ||
+                    `${asset.code} ${asset.name} ${asset.location?.name ?? ''}`
+                        .toLowerCase()
+                        .includes(query),
+            );
+    }, [assets, returns, search]);
+
+    async function scanRfid(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        setError('');
+        setNotice('');
+        const scannedCode = rfidCode.trim();
+        if (!scannedCode) {
+            setError('Pindai atau masukkan kode RFID terlebih dahulu.');
+            return;
+        }
+
+        const asset = assets.find(
+            (item) => normalizeRfid(item.rfidCode) === normalizeRfid(scannedCode),
+        );
+        if (!asset) {
+            setError('Kode RFID tidak cocok dengan aset mana pun.');
+            return;
+        }
+
+        setSubmitting(true);
+        try {
+            if (asset.status === 'Diproses Peminjam') {
+                const result = await managementRequest<{
+                    asset: { status: string };
+                }>('/api/rfid/assets', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        method: 'rfid',
+                        rfidCode: scannedCode,
+                    }),
+                });
+                setNotice(
+                    `${asset.name}: status berubah dari Diproses Peminjam menjadi ${result.asset.status}.`,
+                );
+            } else if (asset.status === 'Diproses Pengembalian') {
+                throw new Error(
+                    'Untuk pengembalian, simpan pemeriksaan kondisi lalu ubah status menjadi Tersedia melalui tab Ubah manual.',
+                );
+            } else {
+                throw new Error(
+                    asset.status === 'Dipinjam'
+                        ? 'Ajukan pengembalian terlebih dahulu. Setelah aset berstatus Diproses Pengembalian, pindai RFID untuk mengubahnya menjadi Tersedia.'
+                        : `Aset berstatus ${asset.status}; tidak ada perubahan yang diperlukan.`,
+                );
+            }
+
+            setRfidCode('');
+            setReloadKey((value) => value + 1);
+        } catch (cause) {
+            setError(managementErrorMessage(cause));
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    async function updateManually(asset: ManualAsset) {
+        let returnRequestId: string | undefined;
+        if (asset.status === 'Diproses Pengembalian') {
+            if (!asset.returnRequestId || !asset.returnAsset) {
+                setError(
+                    'Data pengajuan pengembalian untuk aset ini tidak ditemukan.',
+                );
+                return;
+            }
+            returnRequestId = asset.returnRequestId;
+            if (!asset.returnAsset.inspectedAt) {
+                setError(
+                    'Periksa kondisi aset terlebih dahulu sebelum menandainya tersedia.',
+                );
+                return;
+            }
+            if (asset.returnAsset.inspectionCondition !== 'Baik') {
+                setError(
+                    'Aset yang kondisinya rusak tidak dapat ditandai tersedia.',
+                );
+                return;
+            }
+        }
+
+        const nextStatus =
+            asset.status === 'Diproses Peminjam'
+                ? 'Dipinjam'
+                : asset.status === 'Dipinjam'
+                  ? 'Diproses Peminjam'
+                  : 'Tersedia';
+        setError('');
+        setNotice('');
+        setUpdatingAssetId(asset.id);
+        try {
+            if (asset.status === 'Diproses Pengembalian') {
+                if (!returnRequestId) {
+                    throw new Error(
+                        'Data pengajuan pengembalian untuk aset ini tidak ditemukan.',
+                    );
+                }
+                await managementRequest(
+                    `/api/returns/${encodeURIComponent(returnRequestId)}/release`,
+                    {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            assetId: asset.id,
+                            method: 'manual',
+                        }),
+                    },
+                );
+            } else {
+                await managementRequest('/api/rfid/assets', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        method: 'manual',
+                        assetId: asset.id,
+                    }),
+                });
+            }
+            setNotice(
+                `${asset.name}: status berhasil diubah menjadi ${nextStatus}.`,
+            );
+            setReloadKey((value) => value + 1);
+        } catch (cause) {
+            setError(managementErrorMessage(cause));
+        } finally {
+            setUpdatingAssetId('');
+        }
+    }
+
+    return (
+        <DashboardLayout>
+            <div className="space-y-6 p-4 md:p-6">
+                <AssetManagementBanner
+                    title="RFID & IoT."
+                    description="Kelola perubahan status aset dengan kode RFID atau aksi manual. Pembaca RFID dapat digunakan sebagai input keyboard; integrasi ESP32 belum diaktifkan."
+                    contextLabel="Kontrol status aset"
+                    icon="rfid"
+                    statusLabel="Mode simulasi RFID"
+                    metrics={[
+                        { label: 'Total aset', value: assets.length },
+                        {
+                            label: 'Menunggu diambil',
+                            value: assets.filter(
+                                (asset) =>
+                                    asset.status === 'Diproses Peminjam',
+                            ).length,
+                        },
+                        {
+                            label: 'Menunggu dipindai saat kembali',
+                            value: assets.filter(
+                                (asset) =>
+                                    asset.status === 'Diproses Pengembalian',
+                            ).length,
+                        },
+                    ]}
+                />
+
+                {loadError && (
+                    <div
+                        role="alert"
+                        className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                    >
+                        {loadError}
+                        <button
+                            type="button"
+                            onClick={() => setReloadKey((value) => value + 1)}
+                            className="ml-3 font-semibold underline"
+                        >
+                            Coba lagi
+                        </button>
+                    </div>
+                )}
+                {error && (
+                    <p
+                        role="alert"
+                        className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                    >
+                        {error}
+                    </p>
+                )}
+                {notice && (
+                    <p
+                        role="status"
+                        className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+                    >
+                        {notice}
+                    </p>
+                )}
+
+                <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+                    <div className="flex flex-wrap gap-2 border-b border-neutral-100 p-5">
+                        <button
+                            type="button"
+                            onClick={() => setMode('rfid')}
+                            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                                mode === 'rfid'
+                                    ? 'bg-neutral-900 text-white'
+                                    : 'border border-neutral-200 text-neutral-700 hover:bg-neutral-50'
+                            }`}
+                        >
+                            <Icon name="rfid" size={16} />
+                            Pindai RFID
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setMode('manual')}
+                            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                                mode === 'manual'
+                                    ? 'bg-neutral-900 text-white'
+                                    : 'border border-neutral-200 text-neutral-700 hover:bg-neutral-50'
+                            }`}
+                        >
+                            <Icon name="mouse-pointer-click" size={16} />
+                            Ubah manual
+                        </button>
+                    </div>
+
+                    {mode === 'rfid' ? (
+                        <form
+                            onSubmit={scanRfid}
+                            className="mx-auto max-w-2xl space-y-5 p-5 sm:p-8"
+                        >
+                            <div className="text-center">
+                                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-800">
+                                    <Icon name="rfid" size={28} />
+                                </span>
+                                <h2 className="mt-4 text-lg font-semibold text-neutral-900">
+                                    Pindai kode RFID aset
+                                </h2>
+                                <p className="mt-2 text-sm leading-6 text-neutral-500">
+                                    Hubungkan RFID reader yang berfungsi sebagai
+                                    keyboard, lalu pindai kode. Untuk pengambilan
+                                    yang disetujui status berubah menjadi
+                                    Dipinjam. Untuk pengembalian, simpan
+                                    pemeriksaan kondisi lalu ubah status menjadi
+                                    Tersedia melalui tab Ubah manual.
+                                </p>
+                            </div>
+                            <label className="block space-y-2">
+                                <span className="text-sm font-medium text-neutral-700">
+                                    Kode RFID
+                                </span>
+                                <input
+                                    autoFocus
+                                    value={rfidCode}
+                                    onChange={(event) =>
+                                        setRfidCode(event.target.value)
+                                    }
+                                    maxLength={200}
+                                    placeholder="Pindai atau ketik kode RFID"
+                                    className={inputClass}
+                                />
+                            </label>
+                            <button
+                                type="submit"
+                                disabled={submitting || loading}
+                                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <Icon name="search" size={16} />
+                                {submitting ? 'Memproses...' : 'Pindai RFID'}
+                            </button>
+                        </form>
+                    ) : (
+                        <div className="space-y-4 p-5">
+                            <div>
+                                <h2 className="text-base font-semibold text-neutral-900">
+                                    Perubahan status manual
+                                </h2>
+                                <p className="mt-1 text-sm text-neutral-500">
+                                    Ubah Diproses Peminjam menjadi Dipinjam,
+                                    kembalikan Dipinjam ke Diproses Peminjam,
+                                    atau tandai Diproses Pengembalian menjadi
+                                    Tersedia setelah pemeriksaan kondisi.
+                                </p>
+                            </div>
+                            <input
+                                type="search"
+                                value={search}
+                                onChange={(event) =>
+                                    setSearch(event.target.value)
+                                }
+                                placeholder="Cari nama, kode, atau lokasi aset"
+                                className={inputClass}
+                            />
+                            {loading ? (
+                                <p className="py-8 text-center text-sm text-neutral-500">
+                                    Memuat aset...
+                                </p>
+                            ) : manualAssets.length ? (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full min-w-[700px] text-left">
+                                        <thead className="bg-neutral-50 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                                            <tr>
+                                                <th className="px-4 py-3">Aset</th>
+                                                <th className="px-4 py-3">Lokasi</th>
+                                                <th className="px-4 py-3">Status</th>
+                                                <th className="px-4 py-3 text-right">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-neutral-100">
+                                            {manualAssets.map((asset) => (
+                                                <tr key={asset.id}>
+                                                    <td className="px-4 py-4">
+                                                        <p className="text-sm font-semibold text-neutral-900">
+                                                            {asset.name}
+                                                        </p>
+                                                        <p className="mt-1 text-xs text-neutral-500">
+                                                            {asset.code} ·{' '}
+                                                            {asset.category}
+                                                        </p>
+                                                    </td>
+                                                    <td className="px-4 py-4 text-sm text-neutral-600">
+                                                        {asset.location?.name || '—'}
+                                                    </td>
+                                                    <td className="px-4 py-4">
+                                                        <StatusBadge status={asset.status} />
+                                                    </td>
+                                                    <td className="px-4 py-4 text-right">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                void updateManually(
+                                                                    asset,
+                                                                )
+                                                            }
+                                                            disabled={
+                                                                updatingAssetId ===
+                                                                    asset.id ||
+                                                                (asset.status ===
+                                                                    'Diproses Pengembalian' &&
+                                                                    (!asset.returnAsset
+                                                                        ?.inspectedAt ||
+                                                                        asset
+                                                                            .returnAsset
+                                                                            .inspectionCondition !==
+                                                                            'Baik'))
+                                                            }
+                                                            className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+                                                        >
+                                                            {updatingAssetId ===
+                                                            asset.id
+                                                                ? 'Menyimpan...'
+                                                                : asset.status ===
+                                                                    'Diproses Peminjam'
+                                                                  ? 'Tandai Dipinjam'
+                                                                  : asset.status ===
+                                                                      'Dipinjam'
+                                                                    ? 'Kembalikan ke Diproses Peminjam'
+                                                                    : !asset
+                                                                          .returnAsset
+                                                                          ?.inspectedAt
+                                                                      ? 'Periksa kondisi dahulu'
+                                                                      : asset
+                                                                            .returnAsset
+                                                                            .inspectionCondition !==
+                                                                          'Baik'
+                                                                        ? 'Aset perlu perbaikan'
+                                                                        : 'Tandai Tersedia'}
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            ) : (
+                                <p className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-8 text-center text-sm text-neutral-500">
+                                    Tidak ada aset dengan status yang perlu
+                                    diubah.
+                                </p>
+                            )}
+                        </div>
+                    )}
+                </section>
+            </div>
+        </DashboardLayout>
+    );
+}

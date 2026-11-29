@@ -74,9 +74,9 @@ export const dashboardMenu: DashboardMenuItem[] = [
         ],
     },
     {
-        title: 'Pengaduan',
+        title: 'Pengaduan Pemeliharaan',
         href: '/dashboard/pengaduan',
-        icon: 'message',
+        icon: 'wrench',
         children: [
             {
                 title: 'Laporan Kerusakan',
@@ -88,13 +88,6 @@ export const dashboardMenu: DashboardMenuItem[] = [
                 href: '/dashboard/pengaduan/riwayat',
                 icon: 'clock',
             },
-        ],
-    },
-    {
-        title: 'Pemeliharaan',
-        href: '/dashboard/pemeliharaan',
-        icon: 'wrench',
-        children: [
             {
                 title: 'Data Pemeliharaan',
                 href: '/dashboard/pemeliharaan',

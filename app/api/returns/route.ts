@@ -92,7 +92,7 @@ async function removeStoredPhotos(paths: string[]) {
     paths.length = 0;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
     try {
         const user = await getSessionUser();
         if (!user) {
@@ -109,6 +109,7 @@ export async function GET() {
         await ensureAssetDataModel(db);
         await ensureReturnDataModel(db);
         const userId = new ObjectId(user.id);
+        const showAll = new URL(request.url).searchParams.get('scope') === 'all';
         const borrowings =
             db.collection<BorrowingDocument>('borrowings');
         await ensureBorrowingApprovalStatuses(borrowings);
@@ -132,7 +133,7 @@ export async function GET() {
                 .toArray(),
             db
                 .collection<ReturnDocument>('returns')
-                .find({ userId })
+                .find(showAll ? {} : { userId })
                 .sort({ submittedAt: -1 })
                 .toArray(),
         ]);
@@ -181,7 +182,10 @@ export async function GET() {
 
         return NextResponse.json({
             borrowings: ongoingBorrowings,
-            returns: returnRequests.map(displayReturn),
+            returns: returnRequests.map((returnRequest) => ({
+                ...displayReturn(returnRequest),
+                isCurrentUser: returnRequest.userId.equals(userId),
+            })),
         });
     } catch (error) {
         return reportManagementError('return listing', error);
@@ -303,7 +307,7 @@ export async function POST(request: Request) {
         );
         if (!returnAssets.length) {
             return errorResponse(
-                'Tidak ada aset pada peminjaman ini yang berstatus Dipinjam.',
+                'Tidak ada aset pada peminjaman ini yang dapat dikembalikan.',
                 409,
             );
         }

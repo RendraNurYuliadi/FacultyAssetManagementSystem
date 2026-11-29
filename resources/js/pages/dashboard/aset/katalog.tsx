@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import Icon from '../../../components/Icon';
 import type { IconName } from '../../../components/Icon';
@@ -7,6 +8,8 @@ import Pagination from '../../../components/Pagination';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import ClearManagementDataButton from '../../../components/dashboard/ClearManagementDataButton';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
+import StatusBadge from '../../../components/dashboard/StatusBadge';
+import StatusFilterSelect from '../../../components/dashboard/StatusFilterSelect';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
 import {
@@ -91,7 +94,7 @@ type Asset = {
     location: AssetLocation | null;
 };
 
-const PAGE_SIZE = 4;
+const PAGE_SIZE = 10;
 
 const formatCurrency = (value: number) =>
     new Intl.NumberFormat('id-ID', {
@@ -117,23 +120,6 @@ function getLocationName(asset: Asset) {
 function getAssetTypeName(asset: Asset) {
     return asset.source?.name || asset.name;
 }
-
-const getStatusStyle = (status: AssetStatus) => {
-    switch (status) {
-        case 'Tersedia':
-            return 'bg-neutral-100 text-neutral-800 border-neutral-200';
-        case 'Diproses Peminjam':
-            return 'bg-amber-50 text-amber-800 border-amber-200';
-        case 'Dipinjam':
-            return 'bg-neutral-900 text-white border-neutral-800';
-        case 'Diproses Pengembalian':
-            return 'bg-blue-50 text-blue-800 border-blue-200';
-        case 'Maintenance':
-            return 'bg-neutral-200 text-neutral-800 border-neutral-300';
-        case 'Tidak Aktif':
-            return 'bg-neutral-300 text-neutral-700 border-neutral-400';
-    }
-};
 
 const getConditionStyle = (condition: AssetCondition) => {
     switch (condition) {
@@ -414,13 +400,14 @@ export default function KatalogAset() {
                             <option value="Ruangan">Ruangan</option>
                         </select>
 
-                        <select
+                        <StatusFilterSelect
                             value={statusFilter}
-                            onChange={(event) => {
-                                setStatusFilter(event.target.value);
+                            onChange={(value) => {
+                                setStatusFilter(value);
                                 setPage(1);
                             }}
                             className="rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
+                            allValue="Semua"
                         >
                             <option value="Semua">Semua Status Ketersediaan</option>
                             <option value="Tersedia">Tersedia</option>
@@ -433,7 +420,7 @@ export default function KatalogAset() {
                             </option>
                             <option value="Maintenance">Maintenance</option>
                             <option value="Tidak Aktif">Tidak Aktif</option>
-                        </select>
+                        </StatusFilterSelect>
 
                         <button
                             type="button"
@@ -487,7 +474,7 @@ export default function KatalogAset() {
                         </button>
                     </div>
                 ) : filteredAssets.length > 0 ? (
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                         {paginatedAssets.map((asset) => (
                             <button
                                 type="button"
@@ -520,9 +507,7 @@ export default function KatalogAset() {
                                     </div>
 
                                     <div className="absolute right-3 top-3">
-                                        <span className={`rounded-lg border px-3 py-1.5 text-[11px] font-semibold ${getStatusStyle(asset.status)}`}>
-                                            {asset.status}
-                                        </span>
+                                        <StatusBadge status={asset.status} />
                                     </div>
 
                                     {asset.images.length > 1 && (
@@ -731,9 +716,7 @@ export default function KatalogAset() {
                                             <span className="rounded-lg bg-neutral-100 px-2.5 py-1 text-[11px] font-semibold text-neutral-700">
                                                 {selectedAsset.category}
                                             </span>
-                                            <span className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${getStatusStyle(selectedAsset.status)}`}>
-                                                {selectedAsset.status}
-                                            </span>
+                                            <StatusBadge status={selectedAsset.status} />
                                         </div>
 
                                         <h3 className="mt-3 text-xl font-bold leading-snug text-neutral-900">
@@ -773,7 +756,10 @@ export default function KatalogAset() {
                                             <DetailRow label="Nama Aset" value={selectedAsset.name} />
                                             <DetailRow label="Kategori" value={selectedAsset.category} />
                                             <DetailRow label="Jenis Aset" value={getAssetTypeName(selectedAsset)} />
-                                            <DetailRow label="Status" value={selectedAsset.status} />
+                                            <DetailRow
+                                                label="Status"
+                                                value={<StatusBadge status={selectedAsset.status} />}
+                                            />
                                             <DetailRow label="Kondisi" value={selectedAsset.condition} />
                                             <DetailRow
                                                 label={selectedAsset.category === 'Barang' ? 'Jumlah Barang' : 'Jumlah Ruangan'}
@@ -1028,7 +1014,7 @@ export default function KatalogAset() {
     );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function DetailRow({ label, value }: { label: string; value: ReactNode }) {
     return (
         <div className="flex items-start justify-between gap-4 text-xs">
             <span className="shrink-0 text-neutral-400">{label}</span>

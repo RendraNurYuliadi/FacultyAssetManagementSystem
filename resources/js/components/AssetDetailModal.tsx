@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { Asset } from '../data/landing';
 import Icon from './Icon';
+import StatusBadge from './dashboard/StatusBadge';
 
 type Props = {
     asset: Asset | null;
@@ -82,9 +83,9 @@ export default function AssetDetailModal({ asset, onClose }: Props) {
                             <p className="text-caption text-gray-500">
                                 Status simulasi
                             </p>
-                            <p className="mt-space-sm text-body font-medium">
-                                {asset.status}
-                            </p>
+                            <div className="mt-space-sm">
+                                <StatusBadge status={asset.status} />
+                            </div>
                         </div>
                     </div>
 

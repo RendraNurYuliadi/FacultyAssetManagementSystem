@@ -3,6 +3,7 @@ import { Head } from '@/lib/next-compat';
 import { useMemo, useState } from 'react';
 import DashboardLayout from '../../components/layouts/DashboardLayout';
 import DashboardMetricCard from '../../components/dashboard/DashboardMetricCard';
+import StatusBadge from '../../components/dashboard/StatusBadge';
 import Icon from '../../components/Icon';
 import type { IconName } from '../../components/Icon';
 
@@ -578,15 +579,7 @@ function BookingCalendarSection() {
                                 >
                                     <div className="border-b border-neutral-100 p-3">
                                         <div className="mb-2 flex items-center justify-between gap-2">
-                                            <span
-                                                className="rounded-md px-2 py-1 text-[9px] font-semibold"
-                                                style={{
-                                                    backgroundColor: booking.colorLight,
-                                                    color: booking.color,
-                                                }}
-                                            >
-                                                {booking.status}
-                                            </span>
+                                            <StatusBadge status={booking.status} className="px-2 py-1 text-[9px]" />
                                             <span className="text-[9px] font-medium text-neutral-400">
                                                 #{String(booking.id).padStart(3, '0')}
                                             </span>
@@ -1153,15 +1146,7 @@ function RecentActivities() {
                             <span className="text-[10px] text-neutral-400">
                                 {activity.time}
                             </span>
-                            <span
-                                className="rounded-full px-3 py-1 text-[9px] font-medium"
-                                style={{
-                                    backgroundColor: activity.light,
-                                    color: activity.color,
-                                }}
-                            >
-                                {activity.status}
-                            </span>
+                            <StatusBadge status={activity.status} className="rounded-full px-3 py-1 text-[9px]" />
                         </div>
                     </div>
                 ))}

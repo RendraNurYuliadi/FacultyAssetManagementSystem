@@ -97,14 +97,19 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         if (!returnRequest) {
             return errorResponse('Data pengembalian tidak ditemukan.', 404);
         }
-        if (
-            !returnRequest.assets.some(
-                (asset) => asset.id === assetIdString,
-            )
-        ) {
+        const returnAsset = returnRequest.assets.find(
+            (asset) => asset.id === assetIdString,
+        );
+        if (!returnAsset) {
             return errorResponse(
                 'Aset tersebut tidak tercatat pada pengembalian ini.',
                 404,
+            );
+        }
+        if (returnAsset.availableAt) {
+            return errorResponse(
+                'Pemeriksaan tidak dapat diubah setelah aset ditandai tersedia.',
+                409,
             );
         }
 
@@ -116,7 +121,11 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
         const now = new Date();
         const assetUpdate = await assetCollection.updateOne(
-            { _id: assetId, condition: asset.condition },
+            {
+                _id: assetId,
+                condition: asset.condition,
+                status: 'Diproses Pengembalian',
+            },
             {
                 $set: {
                     condition: inspectionCondition,
@@ -158,7 +167,12 @@ export async function PATCH(request: Request, { params }: RouteContext) {
             returnUpdate = await returnCollection.updateOne(
                 {
                     _id: returnId,
-                    assets: { $elemMatch: { id: assetIdString } },
+                    assets: {
+                        $elemMatch: {
+                            id: assetIdString,
+                            availableAt: { $exists: false },
+                        },
+                    },
                 },
                 {
                     $set: {
