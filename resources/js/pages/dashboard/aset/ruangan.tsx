@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import AssetImagePlaceholder from '../../../components/AssetImagePlaceholder';
 import Icon from '../../../components/Icon';
 import type { IconName } from '../../../components/Icon';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
@@ -9,6 +10,7 @@ import ClearManagementDataButton from '../../../components/dashboard/ClearManage
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
+import ModalImageGallery from '../../../components/ModalImageGallery';
 import {
     managementErrorMessage,
     managementRequest,
@@ -65,10 +67,7 @@ type RoomFormImage = {
     file?: File;
 };
 
-type LocationOption = {
-    id: string;
-    name: string;
-};
+type LocationOption = LocationSnapshot;
 
 type RoomForm = {
     code: string;
@@ -269,6 +268,10 @@ export default function DataRuangan() {
             locations.find((location) => location.id === id)?.name ?? '-'
         );
     }
+
+    const selectedLocation = locations.find(
+        (location) => location.id === form.locationId,
+    );
 
     function openCreateModal() {
         setEditingId(null);
@@ -592,28 +595,7 @@ export default function DataRuangan() {
                     ]}
                 />
 
-                {/* PAGE HEADING */}
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                    <div>
-                        <div className="mb-2 flex items-center gap-2 text-xs text-neutral-400">
-                            <span>Manajemen Aset</span>
-                            <Icon name="chevron-right" size={13} />
-                            <span className="font-semibold text-neutral-700">
-                                Data Ruangan
-                            </span>
-                        </div>
-
-                        <h1 className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
-                            Data Ruangan
-                        </h1>
-
-                        <p className="mt-2 max-w-xl text-sm leading-6 text-neutral-500">
-                            Kelola data master ruangan, informasi gedung,
-                            kapasitas, fasilitas, dan dokumentasi ruangan
-                            fakultas.
-                        </p>
-                    </div>
-
+                <div className="flex justify-end">
                     <div className="flex flex-col gap-2 sm:flex-row">
                         <ClearManagementDataButton
                             endpoint="/api/admin/rooms/clear"
@@ -790,11 +772,7 @@ export default function DataRuangan() {
                                                             className="h-full w-full object-cover"
                                                         />
                                                     ) : (
-                                                        <Icon
-                                                            name="building"
-                                                            size={18}
-                                                            className="text-neutral-400"
-                                                        />
+                                                        <AssetImagePlaceholder compact />
                                                     )}
                                                 </button>
 
@@ -1159,6 +1137,46 @@ export default function DataRuangan() {
                                             ))}
                                         </select>
                                     </Field>
+                                    {selectedLocation && (
+                                        <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-xs text-neutral-600 sm:col-span-2">
+                                            <div className="grid gap-2 sm:grid-cols-2">
+                                                <p><span className="font-semibold text-neutral-800">Kode / nama:</span> {selectedLocation.code} · {selectedLocation.name}</p>
+                                                <p><span className="font-semibold text-neutral-800">Jenis:</span> {selectedLocation.type}</p>
+                                                <p><span className="font-semibold text-neutral-800">Area:</span> {selectedLocation.area || '-'}</p>
+                                                <p><span className="font-semibold text-neutral-800">Alamat:</span> {selectedLocation.address}</p>
+                                                <p><span className="font-semibold text-neutral-800">Penanggung jawab:</span> {selectedLocation.responsible || '-'}</p>
+                                                <p><span className="font-semibold text-neutral-800">Telepon:</span> {selectedLocation.phone || '-'}</p>
+                                                <p><span className="font-semibold text-neutral-800">Deskripsi:</span> {selectedLocation.description || '-'}</p>
+                                                <p><span className="font-semibold text-neutral-800">Dibuat / diperbarui:</span> {selectedLocation.createdAt || '-'} / {selectedLocation.updatedAt || '-'}</p>
+                                            </div>
+                                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                                                <span className="font-semibold text-neutral-800">
+                                                    {selectedLocation.images.length} foto lokasi
+                                                </span>
+                                                {selectedLocation.images.map((image, index) => (
+                                                    <button
+                                                        key={`${image}-${index}`}
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setImagePreview({
+                                                                images: selectedLocation.images,
+                                                                index,
+                                                                entityName: selectedLocation.name,
+                                                            })
+                                                        }
+                                                        className="h-12 w-12 overflow-hidden rounded-lg border border-neutral-200 bg-white"
+                                                        title={`Lihat foto lokasi ${index + 1}`}
+                                                    >
+                                                        <img
+                                                            src={image}
+                                                            alt={`Foto lokasi ${index + 1} ${selectedLocation.name}`}
+                                                            className="h-full w-full object-cover"
+                                                        />
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
 
                                     <Field label="Lantai" required>
                                         <input
@@ -1511,7 +1529,7 @@ export default function DataRuangan() {
                         }
                     }}
                 >
-                    <div className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+                    <div className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                         <div className="flex items-center justify-between border-b border-neutral-100 px-6 py-5">
                             <div>
                                 <h2 className="font-bold text-neutral-950">
@@ -1532,38 +1550,14 @@ export default function DataRuangan() {
                             </button>
                         </div>
 
-                        <div className="max-h-[75vh] space-y-5 overflow-y-auto p-6">
+                        <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto p-6 lg:grid-cols-2">
                             {/* DETAIL IMAGES */}
-                            {detailRoom.images.length > 0 && (
-                                <div className="space-y-2">
-                                    <p className="text-xs font-semibold text-neutral-700">
-                                        Foto Ruangan ({detailRoom.images.length})
-                                    </p>
-
-                                    <div className="grid grid-cols-3 gap-2">
-                                        {detailRoom.images.map((image, index) => (
-                                            <button
-                                                key={index}
-                                                type="button"
-                                                onClick={() =>
-                                                    setImagePreview({
-                                                        images: detailRoom.images,
-                                                        index,
-                                                        entityName: detailRoom.name,
-                                                    })
-                                                }
-                                                className="aspect-square overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100"
-                                            >
-                                                <img
-                                                    src={image}
-                                                    alt={`Foto ${index + 1} ${detailRoom.name}`}
-                                                    className="h-full w-full object-cover transition hover:scale-105"
-                                                />
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
+                            <ModalImageGallery
+                                key={`${detailRoom.id}-room`}
+                                images={detailRoom.images}
+                                label="Foto ruangan"
+                                altText={detailRoom.name}
+                            />
 
                             <div>
                                 <p className="text-xs text-neutral-500">

@@ -1,26 +1,36 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import {
+    useEffect,
+    useMemo,
+    useState,
+    type FormEvent,
+    type ReactNode,
+} from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import AssetImagePlaceholder from '../../../components/AssetImagePlaceholder';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
+import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
+import MaintenanceDetails from '../../../components/dashboard/MaintenanceDetails';
+import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
+import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
+import Pagination from '../../../components/Pagination';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
 import Icon from '../../../components/Icon';
 import {
     managementErrorMessage,
     managementRequest,
 } from '../../../lib/management-client';
+import {
+    getAdaptiveAssetCardClass,
+    getAdaptiveAssetGridClass,
+} from '../../../lib/asset-grid';
 
 type ComplaintStatus = 'Menunggu' | 'Diproses' | 'Selesai' | 'Ditolak';
 type ComplaintPriority = 'Rendah' | 'Sedang' | 'Tinggi' | 'Darurat';
-
-type ComplaintHistoryEvent = {
-    status: ComplaintStatus;
-    action: string;
-    note: string;
-    actor: string;
-    date: string;
-};
+type AssetCondition = 'Baik' | 'Rusak Ringan' | 'Rusak Berat';
 
 type MaintenanceSchedule = {
-    date: string;
+    startDate: string;
+    endDate: string;
     startTime: string;
     endTime: string;
     technician: string;
@@ -28,17 +38,25 @@ type MaintenanceSchedule = {
     updatedAt: string;
 };
 
+type ComplaintEvent = {
+    status: ComplaintStatus;
+    action: string;
+    note: string;
+    actor: string;
+    date: string;
+};
+
 type Complaint = {
     id: string;
     code: string;
     reporter: string;
-    reporterId: string;
+    reporterId?: string;
     assetId: string;
     assetCode: string;
     assetName: string;
     category: string;
     location: string;
-    conditionAtReport: 'Rusak Ringan' | 'Rusak Berat';
+    conditionAtReport: AssetCondition;
     priority: ComplaintPriority;
     status: ComplaintStatus;
     title: string;
@@ -48,43 +66,86 @@ type Complaint = {
     handler: string;
     followUp: string;
     maintenanceSchedule?: MaintenanceSchedule | null;
-    history: ComplaintHistoryEvent[];
+    history: ComplaintEvent[];
 };
 
-type ReportableAsset = {
+type CatalogAsset = {
     id: string;
     code: string;
     name: string;
-    category: string;
-    condition: 'Rusak Ringan' | 'Rusak Berat';
+    category: 'Barang' | 'Ruangan';
+    quantity: number;
+    condition: AssetCondition;
+    status: string;
+    acquisitionDate: string;
+    price: number;
+    fundingSource: string;
+    description: string;
+    createdAt: string;
+    images: string[];
+    source: {
+        kind: string;
+        code: string;
+        name: string;
+        type: string;
+        brand: string;
+        model: string;
+        specification: string;
+        unit: string;
+        floor: string;
+        roomNumber: string;
+        capacity: number;
+        area: number;
+        responsiblePerson: string;
+        facilities: string[];
+        status: string;
+        description: string;
+        createdAt: string;
+    } | null;
+    location: {
+        code: string;
+        name: string;
+        type: string;
+        address: string;
+        area: string;
+        responsible: string;
+        phone: string;
+        description: string;
+        images: string[];
+    } | null;
 };
 
 type ComplaintResponse = {
     complaints: Complaint[];
-    reportableAssets: ReportableAsset[];
     canManage: boolean;
 };
 
-type ReportForm = {
-    assetId: string;
-    title: string;
-    description: string;
-    priority: ComplaintPriority;
+type ScheduleForm = {
+    startDate: string;
+    endDate: string;
+    startTime: string;
+    endTime: string;
+    technician: string;
+    notes: string;
 };
 
-const pageSize = 8;
+type TabKey = 'laporkan' | 'menunggu' | 'maintenance' | 'tersedia';
+
+const PAGE_SIZE = 10;
 const inputClass =
     'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-500 focus:ring-2 focus:ring-neutral-100';
-const emptyForm: ReportForm = {
-    assetId: '',
-    title: '',
-    description: '',
-    priority: 'Sedang',
-};
+
+function localDateOffset(days: number) {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+        date.getDate(),
+    ).padStart(2, '0')}`;
+}
 
 function formatDate(value: string) {
     if (!value) return '-';
-    const date = new Date(value);
+    const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
     if (Number.isNaN(date.getTime())) return value;
     return date.toLocaleDateString('id-ID', {
         day: '2-digit',
@@ -94,9 +155,8 @@ function formatDate(value: string) {
 }
 
 function formatDateTime(value: string) {
-    if (!value) return '-';
     const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return value;
+    if (Number.isNaN(date.getTime())) return value || '-';
     return date.toLocaleString('id-ID', {
         day: '2-digit',
         month: 'short',
@@ -106,26 +166,151 @@ function formatDateTime(value: string) {
     });
 }
 
-export default function PengaduanIndex() {
-    const [complaints, setComplaints] = useState<Complaint[]>([]);
-    const [reportableAssets, setReportableAssets] = useState<ReportableAsset[]>(
-        [],
+function formatCurrency(value: number) {
+    return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        maximumFractionDigits: 0,
+    }).format(value);
+}
+
+function CatalogStyleCard({
+    asset,
+    label,
+    action,
+    onAction,
+    onViewDetails,
+    children,
+    className,
+}: {
+    asset: CatalogAsset;
+    label?: string;
+    action?: string;
+    onAction?: () => void;
+    onViewDetails?: () => void;
+    children?: ReactNode;
+    className?: string;
+}) {
+    return (
+        <article
+            className={`group overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left shadow-sm transition hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${className ?? ''}`}
+        >
+            <div className="relative h-56 overflow-hidden bg-neutral-100">
+                {asset.images.length ? (
+                    <img
+                        src={asset.images[0]}
+                        alt={asset.name}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    />
+                ) : (
+                    <AssetImagePlaceholder />
+                )}
+                <span className="absolute left-3 top-3 rounded-lg border border-white/60 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-neutral-800 backdrop-blur">
+                    {asset.category}
+                </span>
+                <span className="absolute right-3 top-3">
+                    <StatusBadge status={asset.status} />
+                </span>
+                {label && (
+                    <span className="absolute bottom-3 left-3">
+                        <StatusBadge status={label} />
+                    </span>
+                )}
+            </div>
+            <div className="space-y-4 p-5">
+                <div>
+                    <p className="text-[11px] font-medium tracking-wide text-neutral-400">
+                        {asset.code}
+                    </p>
+                    <h3 className="mt-1 line-clamp-1 text-base font-bold text-neutral-900">
+                        {asset.name}
+                    </h3>
+                    <p className="mt-1 line-clamp-1 text-xs text-neutral-500">
+                        {asset.source?.name || asset.source?.type || asset.category}
+                    </p>
+                </div>
+                <div className="grid grid-cols-2 gap-3 border-y border-neutral-100 py-3">
+                    <div>
+                        <p className="text-[11px] text-neutral-400">
+                            {asset.category === 'Barang' ? 'Jumlah' : 'Kategori'}
+                        </p>
+                        <p className="mt-1 text-sm font-semibold text-neutral-800">
+                            {asset.category === 'Barang'
+                                ? `${asset.quantity} unit`
+                                : 'Ruangan'}
+                        </p>
+                    </div>
+                    <div>
+                        <p className="text-[11px] text-neutral-400">Kondisi</p>
+                        <p className="mt-1 text-sm font-semibold text-neutral-800">
+                            {asset.condition}
+                        </p>
+                    </div>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                        <p className="text-[11px] text-neutral-400">Lokasi</p>
+                        <p className="mt-1 truncate text-xs font-medium text-neutral-700">
+                            {asset.location?.name || 'Lokasi tidak tersedia'}
+                        </p>
+                    </div>
+                    <div className="flex shrink-0 gap-2">
+                        {onViewDetails && (
+                            <button
+                                type="button"
+                                onClick={onViewDetails}
+                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
+                            >
+                                Detail
+                            </button>
+                        )}
+                        {action && onAction && (
+                            <button
+                                type="button"
+                                onClick={onAction}
+                                className="rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-neutral-700"
+                            >
+                                {action}
+                            </button>
+                        )}
+                    </div>
+                </div>
+            </div>
+            {children}
+        </article>
     );
+}
+
+export default function PengaduanIndex() {
+    const [assets, setAssets] = useState<CatalogAsset[]>([]);
+    const [complaints, setComplaints] = useState<Complaint[]>([]);
     const [canManage, setCanManage] = useState(false);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
+    const [activeTab, setActiveTab] = useState<TabKey>('laporkan');
     const [search, setSearch] = useState('');
-    const [statusFilter, setStatusFilter] = useState('Semua');
     const [page, setPage] = useState(1);
-    const [showReportForm, setShowReportForm] = useState(false);
-    const [reportForm, setReportForm] = useState<ReportForm>(emptyForm);
-    const [savingReport, setSavingReport] = useState(false);
+    const [reportAsset, setReportAsset] = useState<CatalogAsset | null>(null);
+    const [selectedAsset, setSelectedAsset] =
+        useState<CatalogAsset | null>(null);
+    const [reportTitle, setReportTitle] = useState('');
+    const [reportDescription, setReportDescription] = useState('');
+    const [reportPriority, setReportPriority] =
+        useState<ComplaintPriority>('Sedang');
     const [selectedComplaint, setSelectedComplaint] =
         useState<Complaint | null>(null);
     const [reviewNote, setReviewNote] = useState('');
-    const [confirmRepair, setConfirmRepair] = useState(false);
-    const [savingReview, setSavingReview] = useState(false);
+    const [schedule, setSchedule] = useState<ScheduleForm>({
+        startDate: localDateOffset(1),
+        endDate: localDateOffset(1),
+        startTime: '09:00',
+        endTime: '10:00',
+        technician: '',
+        notes: '',
+    });
+    const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
 
@@ -134,18 +319,23 @@ export default function PengaduanIndex() {
         setLoading(true);
         setLoadError('');
 
-        managementRequest<ComplaintResponse>('/api/complaints')
-            .then((result) => {
+        Promise.all([
+            managementRequest<ComplaintResponse>('/api/complaints'),
+            managementRequest<{ assets: CatalogAsset[] }>(
+                '/api/catalog/assets',
+            ),
+        ])
+            .then(([complaintResult, assetResult]) => {
                 if (!active) return;
                 if (
-                    !Array.isArray(result.complaints) ||
-                    !Array.isArray(result.reportableAssets)
+                    !Array.isArray(complaintResult.complaints) ||
+                    !Array.isArray(assetResult.assets)
                 ) {
-                    throw new Error('Data pengaduan tidak valid.');
+                    throw new Error('Data pengaduan atau katalog aset tidak valid.');
                 }
-                setComplaints(result.complaints);
-                setReportableAssets(result.reportableAssets);
-                setCanManage(result.canManage);
+                setComplaints(complaintResult.complaints);
+                setCanManage(complaintResult.canManage);
+                setAssets(assetResult.assets);
             })
             .catch((cause: unknown) => {
                 if (active) setLoadError(managementErrorMessage(cause));
@@ -159,102 +349,228 @@ export default function PengaduanIndex() {
         };
     }, [reloadKey]);
 
-    const filteredComplaints = useMemo(() => {
-        const keyword = search.trim().toLowerCase();
-        return complaints.filter((complaint) => {
-            const matchesSearch = [
-                complaint.code,
-                complaint.reporter,
-                complaint.assetName,
-                complaint.assetCode,
-                complaint.title,
-                complaint.location,
-            ]
-                .join(' ')
-                .toLowerCase()
-                .includes(keyword);
-            return (
-                matchesSearch &&
-                (statusFilter === 'Semua' ||
-                    complaint.status === statusFilter)
-            );
-        });
-    }, [complaints, search, statusFilter]);
-
-    const totalPages = Math.max(
-        1,
-        Math.ceil(filteredComplaints.length / pageSize),
+    const activeAssetIds = useMemo(
+        () =>
+            new Set(
+                complaints
+                    .filter(
+                        (complaint) =>
+                            complaint.status === 'Menunggu' ||
+                            complaint.status === 'Diproses',
+                    )
+                    .map((complaint) => complaint.assetId),
+            ),
+        [complaints],
     );
+    const reportableAssets = useMemo(
+        () =>
+            assets.filter(
+                (asset) =>
+                    (asset.condition === 'Rusak Ringan' ||
+                        asset.condition === 'Rusak Berat') &&
+                    asset.status !== 'Maintenance' &&
+                    asset.status !== 'Tidak Aktif' &&
+                    !activeAssetIds.has(asset.id),
+            ),
+        [assets, activeAssetIds],
+    );
+    const pendingComplaints = useMemo(
+        () => complaints.filter((complaint) => complaint.status === 'Menunggu'),
+        [complaints],
+    );
+    const maintenanceComplaints = useMemo(
+        () => complaints.filter((complaint) => complaint.status === 'Diproses'),
+        [complaints],
+    );
+    const keyword = search.trim().toLowerCase();
+    const matchesAsset = (asset: CatalogAsset) =>
+        [
+            asset.code,
+            asset.name,
+            asset.category,
+            asset.condition,
+            asset.status,
+            asset.location?.name ?? '',
+            asset.source?.name ?? '',
+        ]
+            .join(' ')
+            .toLowerCase()
+            .includes(keyword);
+    const matchesComplaint = (complaint: Complaint) =>
+        [
+            complaint.code,
+            complaint.title,
+            complaint.description,
+            complaint.reporter,
+            complaint.assetName,
+            complaint.assetCode,
+            complaint.location,
+        ]
+            .join(' ')
+            .toLowerCase()
+            .includes(keyword);
+    const filteredReportable = reportableAssets.filter(matchesAsset);
+    const filteredCatalog = assets.filter(matchesAsset);
+    const filteredPending = pendingComplaints.filter(matchesComplaint);
+    const filteredMaintenance = maintenanceComplaints.filter(
+        matchesComplaint,
+    );
+    const filteredCount =
+        activeTab === 'laporkan'
+            ? filteredReportable.length
+            : activeTab === 'menunggu'
+              ? filteredPending.length
+              : activeTab === 'maintenance'
+                ? filteredMaintenance.length
+                : filteredCatalog.length;
+    const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
     const currentPage = Math.min(page, totalPages);
-    const visibleComplaints = filteredComplaints.slice(
-        (currentPage - 1) * pageSize,
-        currentPage * pageSize,
+    const startIndex = (currentPage - 1) * PAGE_SIZE;
+    const visibleReportable = filteredReportable.slice(
+        startIndex,
+        startIndex + PAGE_SIZE,
     );
+    const visiblePending = filteredPending.slice(
+        startIndex,
+        startIndex + PAGE_SIZE,
+    );
+    const visibleMaintenance = filteredMaintenance.slice(
+        startIndex,
+        startIndex + PAGE_SIZE,
+    );
+    const visibleCatalog = filteredCatalog.slice(
+        startIndex,
+        startIndex + PAGE_SIZE,
+    );
+
+    const metrics = [
+        {
+            label: 'Total pengajuan',
+            value: complaints.length,
+            icon: 'clipboard-list' as const,
+            description: 'Seluruh laporan kerusakan',
+        },
+        {
+            label: 'Menunggu',
+            value: pendingComplaints.length,
+            icon: 'clock' as const,
+            description: 'Menunggu persetujuan',
+        },
+        {
+            label: 'Maintenance',
+            value: maintenanceComplaints.length,
+            icon: 'wrench' as const,
+            description: 'Sedang ditangani',
+        },
+        {
+            label: 'Aset rusak dapat dilaporkan',
+            value: reportableAssets.length,
+            icon: 'alert-circle' as const,
+            description: 'Rusak ringan atau berat',
+        },
+    ];
+
+    function openReportForm(asset: CatalogAsset) {
+        setReportAsset(asset);
+        setReportTitle('');
+        setReportDescription('');
+        setReportPriority('Sedang');
+        setError('');
+    }
 
     function closeReportForm() {
-        setShowReportForm(false);
-        setReportForm(emptyForm);
+        setReportAsset(null);
         setError('');
     }
 
     async function submitReport(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (!reportAsset) return;
+        setSaving(true);
         setError('');
         setNotice('');
-        setSavingReport(true);
         try {
-            const result = await managementRequest<{
-                complaint: Complaint;
-            }>('/api/complaints', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(reportForm),
-            });
+            const result = await managementRequest<{ complaint: Complaint }>(
+                '/api/complaints',
+                {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        assetId: reportAsset.id,
+                        title: reportTitle,
+                        description: reportDescription,
+                        priority: reportPriority,
+                    }),
+                },
+            );
             setComplaints((previous) => [
                 result.complaint,
                 ...previous,
             ]);
             closeReportForm();
+            setActiveTab('menunggu');
             setSearch('');
-            setStatusFilter('Semua');
             setPage(1);
             setNotice(
-                `Laporan ${result.complaint.code} berhasil dikirim dan menunggu pemeriksaan.`,
+                `Pengajuan ${result.complaint.code} berhasil dikirim dan menunggu persetujuan.`,
             );
         } catch (cause) {
             setError(managementErrorMessage(cause));
         } finally {
-            setSavingReport(false);
+            setSaving(false);
         }
     }
 
     function openComplaint(complaint: Complaint) {
         setSelectedComplaint(complaint);
         setReviewNote('');
-        setConfirmRepair(false);
+        setSchedule({
+            startDate:
+                complaint.maintenanceSchedule?.startDate ??
+                localDateOffset(1),
+            endDate:
+                complaint.maintenanceSchedule?.endDate ??
+                complaint.maintenanceSchedule?.startDate ??
+                localDateOffset(1),
+            startTime:
+                complaint.maintenanceSchedule?.startTime ?? '09:00',
+            endTime:
+                complaint.maintenanceSchedule?.endTime ?? '10:00',
+            technician:
+                complaint.maintenanceSchedule?.technician ?? '',
+            notes: complaint.maintenanceSchedule?.notes ?? '',
+        });
         setError('');
     }
 
-    async function saveDecision(
-        status: 'Diproses' | 'Ditolak' | 'Selesai',
-    ) {
+    async function decideComplaint(status: 'Diproses' | 'Ditolak') {
         if (!selectedComplaint) return;
-        const isApproval =
-            selectedComplaint.status === 'Menunggu' &&
-            status === 'Diproses';
-        if (status === 'Selesai' && !confirmRepair) {
+        if (reviewNote.trim().length < 5) {
+            setError('Catatan keputusan minimal 5 karakter.');
+            return;
+        }
+        if (
+            status === 'Diproses' &&
+            (!schedule.startDate ||
+                !schedule.endDate ||
+                schedule.startDate < localDateOffset(0) ||
+                schedule.endDate < schedule.startDate ||
+                !schedule.startTime ||
+                !schedule.endTime ||
+                schedule.technician.trim().length < 2 ||
+                (schedule.endDate === schedule.startDate &&
+                    schedule.endTime <= schedule.startTime))
+        ) {
             setError(
-                'Konfirmasikan bahwa aset sudah diperbaiki dan kondisinya Baik.',
+                'Lengkapi tanggal mulai dan akhir, teknisi, serta rentang waktu pemeliharaan yang valid.',
             );
             return;
         }
 
+        setSaving(true);
         setError('');
-        setSavingReview(true);
         try {
-            const result = await managementRequest<{
-                complaint: Complaint;
-            }>(
+            const result = await managementRequest<{ complaint: Complaint }>(
                 `/api/complaints/${encodeURIComponent(selectedComplaint.id)}`,
                 {
                     method: 'PATCH',
@@ -262,8 +578,8 @@ export default function PengaduanIndex() {
                     body: JSON.stringify({
                         status,
                         followUp: reviewNote,
-                        ...(status === 'Selesai'
-                            ? { condition: 'Baik' }
+                        ...(status === 'Diproses'
+                            ? { maintenanceSchedule: schedule }
                             : {}),
                     }),
                 },
@@ -275,48 +591,54 @@ export default function PengaduanIndex() {
                         : complaint,
                 ),
             );
-            setSelectedComplaint(result.complaint);
-            setReviewNote('');
-            setConfirmRepair(false);
-            setNotice(
-                isApproval
-                    ? 'Laporan disetujui. Status aset sekarang Maintenance.'
-                    : status === 'Diproses'
-                      ? 'Catatan progres pemeliharaan berhasil disimpan.'
-                    : status === 'Ditolak'
-                      ? 'Laporan ditolak; status aset tidak berubah.'
-                      : 'Perbaikan selesai. Kondisi aset Baik dan statusnya Tersedia.',
-            );
+            if (status === 'Diproses') {
+                setAssets((previous) =>
+                    previous.map((asset) =>
+                        asset.id === result.complaint.assetId
+                            ? { ...asset, status: 'Maintenance' }
+                            : asset,
+                    ),
+                );
+                setNotice(
+                    `${result.complaint.assetName} disetujui. Status aset menjadi Maintenance dan jadwal sudah tersimpan.`,
+                );
+            } else {
+                setNotice(
+                    `Pengajuan ${result.complaint.code} ditolak dengan catatan.`,
+                );
+            }
+            setSelectedComplaint(null);
         } catch (cause) {
             setError(managementErrorMessage(cause));
         } finally {
-            setSavingReview(false);
+            setSaving(false);
         }
     }
 
-    const metrics = [
+    const tabs: { key: TabKey; label: string; count: number; icon: 'alert-circle' | 'clock' | 'wrench' | 'layers' }[] = [
         {
-            label: 'Total laporan',
-            value: complaints.length,
-            icon: 'clipboard-list' as const,
+            key: 'laporkan',
+            label: 'Laporkan',
+            count: reportableAssets.length,
+            icon: 'alert-circle',
         },
         {
+            key: 'menunggu',
             label: 'Menunggu',
-            value: complaints.filter((item) => item.status === 'Menunggu')
-                .length,
-            icon: 'clock' as const,
+            count: pendingComplaints.length,
+            icon: 'clock',
         },
         {
+            key: 'maintenance',
             label: 'Maintenance',
-            value: complaints.filter((item) => item.status === 'Diproses')
-                .length,
-            icon: 'wrench' as const,
+            count: maintenanceComplaints.length,
+            icon: 'wrench',
         },
         {
-            label: 'Selesai',
-            value: complaints.filter((item) => item.status === 'Selesai')
-                .length,
-            icon: 'check-circle' as const,
+            key: 'tersedia',
+            label: 'Tersedia',
+            count: assets.length,
+            icon: 'layers',
         },
     ];
 
@@ -325,51 +647,13 @@ export default function PengaduanIndex() {
             <div className="space-y-6 p-4 md:p-6">
                 <AssetManagementBanner
                     title="Laporan Kerusakan."
-                    description="Laporkan aset yang mengalami kerusakan dan pantau tindak lanjut pengelola."
-                    contextLabel="Pengaduan aset"
-                    icon="clipboard-list"
-                    statusLabel="Alur laporan kerusakan"
-                    metrics={metrics}
+                    description="Ajukan kerusakan aset dan ikuti proses persetujuan, pemeliharaan, hingga status aset terkini."
+                    contextLabel="Alur pengajuan aset"
+                    icon="wrench"
+                    statusLabel="Pengajuan dan tindak lanjut"
+                    metrics={[]}
                 />
-
-                <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-                    <h2 className="text-sm font-semibold text-neutral-900">
-                        Alur Pengaduan
-                    </h2>
-                    <ol className="mt-4 grid gap-3 md:grid-cols-4">
-                        {[
-                            ['1', 'Laporkan', 'Pilih aset Rusak Ringan/Berat.'],
-                            ['2', 'Menunggu', 'Pengelola memeriksa laporan.'],
-                            [
-                                '3',
-                                'Maintenance',
-                                'Jika disetujui, aset masuk perawatan.',
-                            ],
-                            [
-                                '4',
-                                'Tersedia',
-                                'Setelah diperbaiki dan kondisi Baik dikonfirmasi.',
-                            ],
-                        ].map(([step, title, description]) => (
-                            <li
-                                key={step}
-                                className="flex gap-3 rounded-xl bg-neutral-50 p-3"
-                            >
-                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-xs font-bold text-white">
-                                    {step}
-                                </span>
-                                <span>
-                                    <span className="block text-sm font-semibold text-neutral-800">
-                                        {title}
-                                    </span>
-                                    <span className="mt-1 block text-xs leading-5 text-neutral-500">
-                                        {description}
-                                    </span>
-                                </span>
-                            </li>
-                        ))}
-                    </ol>
-                </section>
+                <DashboardMetricGrid metrics={metrics} />
 
                 {notice && (
                     <div
@@ -381,646 +665,1249 @@ export default function PengaduanIndex() {
                             type="button"
                             onClick={() => setNotice('')}
                             className="font-semibold"
-                            aria-label="Tutup notifikasi"
                         >
                             Tutup
                         </button>
                     </div>
                 )}
-                {error && !showReportForm && (
-                    <p
+                {loadError && (
+                    <div
                         role="alert"
                         className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
                     >
-                        {error}
-                    </p>
+                        <p>{loadError}</p>
+                        <button
+                            type="button"
+                            onClick={() => setReloadKey((value) => value + 1)}
+                            className="mt-2 font-semibold underline"
+                        >
+                            Coba lagi
+                        </button>
+                    </div>
                 )}
 
                 <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-                    <div className="flex flex-col gap-4 border-b border-neutral-100 p-5 lg:flex-row lg:items-center lg:justify-between">
-                        <div>
-                            <h2 className="text-base font-semibold text-neutral-900">
-                                {canManage
-                                    ? 'Daftar laporan kerusakan'
-                                    : 'Laporan saya'}
-                            </h2>
-                            <p className="mt-1 text-sm text-neutral-500">
-                                {canManage
-                                    ? 'Setujui laporan untuk memulai maintenance, atau tolak dengan alasan.'
-                                    : 'Laporan yang dikirim dari akun Anda.'}
-                            </p>
-                        </div>
-                        <div className="flex flex-col gap-3 sm:flex-row">
-                            <input
-                                type="search"
-                                value={search}
-                                onChange={(event) => {
-                                    setSearch(event.target.value);
-                                    setPage(1);
-                                }}
-                                placeholder="Cari laporan, aset, atau pelapor"
-                                className={`${inputClass} sm:w-72`}
-                            />
-                            <select
-                                value={statusFilter}
-                                onChange={(event) => {
-                                    setStatusFilter(event.target.value);
-                                    setPage(1);
-                                }}
-                                className={`${inputClass} sm:w-48`}
-                            >
-                                <option>Semua</option>
-                                <option>Menunggu</option>
-                                <option>Diproses</option>
-                                <option>Selesai</option>
-                                <option>Ditolak</option>
-                            </select>
+                    <div
+                        role="tablist"
+                        aria-label="Alur pengaduan kerusakan"
+                        className="flex gap-1 overflow-x-auto border-b border-neutral-200 p-2"
+                    >
+                        {tabs.map((tab) => (
                             <button
+                                key={tab.key}
                                 type="button"
+                                role="tab"
+                                aria-selected={activeTab === tab.key}
                                 onClick={() => {
-                                    setError('');
-                                    setShowReportForm(true);
+                                    setActiveTab(tab.key);
+                                    setSearch('');
+                                    setPage(1);
                                 }}
-                                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-700"
+                                className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${
+                                    activeTab === tab.key
+                                        ? 'bg-neutral-900 text-white'
+                                        : 'text-neutral-600 hover:bg-neutral-100'
+                                }`}
                             >
-                                <Icon name="plus" size={16} />
-                                Buat Laporan
+                                <Icon name={tab.icon} size={16} />
+                                {tab.label}
+                                <span
+                                    className={`rounded-full px-2 py-0.5 text-xs ${
+                                        activeTab === tab.key
+                                            ? 'bg-white/15 text-white'
+                                            : 'bg-neutral-100 text-neutral-600'
+                                    }`}
+                                >
+                                    {tab.count}
+                                </span>
                             </button>
-                        </div>
+                        ))}
                     </div>
 
-                    {loadError && (
-                        <div
-                            role="alert"
-                            className="m-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-                        >
-                            <p>{loadError}</p>
-                            <button
-                                type="button"
-                                onClick={() => setReloadKey((value) => value + 1)}
-                                className="mt-2 font-semibold underline"
-                            >
-                                Coba lagi
-                            </button>
+                    <div className="flex flex-col gap-3 border-b border-neutral-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h2 className="text-base font-semibold text-neutral-900">
+                                {activeTab === 'laporkan'
+                                    ? 'Pilih aset yang rusak'
+                                    : activeTab === 'menunggu'
+                                      ? 'Pengajuan menunggu persetujuan'
+                                      : activeTab === 'maintenance'
+                                        ? 'Aset dalam pemeliharaan'
+                                        : 'Seluruh katalog aset'}
+                            </h2>
+                            <p className="mt-1 text-sm text-neutral-500">
+                                {activeTab === 'laporkan'
+                                    ? 'Aset dengan kondisi Rusak Ringan atau Rusak Berat dapat diajukan.'
+                                    : activeTab === 'menunggu'
+                                      ? canManage
+                                          ? 'Periksa detail dan jadwal sebelum menyetujui pengajuan.'
+                                          : 'Pengajuan yang sudah dikirim dan menunggu tindak lanjut.'
+                                      : activeTab === 'maintenance'
+                                        ? 'Aset yang pengajuannya disetujui dan sedang diperbaiki.'
+                                        : 'Semua aset katalog ditampilkan, termasuk status dan kondisinya.'}
+                            </p>
                         </div>
-                    )}
+                        <input
+                            type="search"
+                            value={search}
+                            onChange={(event) => {
+                                setSearch(event.target.value);
+                                setPage(1);
+                            }}
+                            placeholder="Cari nama, kode aset, lokasi..."
+                            aria-label="Cari aset dan pengajuan"
+                            className={`${inputClass} sm:max-w-sm`}
+                        />
+                    </div>
 
                     {loading ? (
-                        <p className="px-5 py-12 text-center text-sm text-neutral-500">
-                            Memuat laporan kerusakan...
+                        <p className="px-5 py-14 text-center text-sm text-neutral-500">
+                            Memuat aset dan pengajuan...
                         </p>
-                    ) : visibleComplaints.length ? (
-                        <div className="divide-y divide-neutral-100">
-                            {visibleComplaints.map((complaint) => (
-                                <article
-                                    key={complaint.id}
-                                    className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between"
-                                >
-                                    <div className="min-w-0">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <h3 className="font-semibold text-neutral-900">
-                                                {complaint.title}
-                                            </h3>
-                                            <StatusBadge
-                                                status={complaint.status}
-                                            />
-                                        </div>
-                                        <p className="mt-1 text-xs text-neutral-500">
-                                            {complaint.code} ·{' '}
-                                            {complaint.assetName} (
-                                            {complaint.assetCode})
-                                        </p>
-                                        <p className="mt-2 line-clamp-2 text-sm text-neutral-600">
-                                            {complaint.description}
-                                        </p>
-                                        <p className="mt-2 text-xs text-neutral-500">
-                                            {canManage
-                                                ? `${complaint.reporter} · `
-                                                : ''}
-                                            {formatDate(complaint.reportedAt)} ·
-                                            Kondisi saat laporan:{' '}
-                                            {complaint.conditionAtReport}
-                                        </p>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => openComplaint(complaint)}
-                                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
-                                    >
-                                        <Icon name="eye" size={16} />
-                                        {canManage &&
-                                        (complaint.status === 'Menunggu' ||
-                                            complaint.status === 'Diproses')
-                                            ? 'Tinjau'
-                                            : 'Detail'}
-                                    </button>
-                                </article>
+                    ) : activeTab === 'laporkan' ? (
+                        filteredReportable.length ? (
+                            <div
+                                className={`grid gap-5 p-5 ${getAdaptiveAssetGridClass(visibleReportable.length)}`}
+                            >
+                                {visibleReportable.map((asset) => (
+                                    <CatalogStyleCard
+                                        key={asset.id}
+                                        asset={asset}
+                                        label={asset.condition}
+                                        action="Buat pengajuan"
+                                        className={getAdaptiveAssetCardClass(
+                                            visibleReportable.length,
+                                        )}
+                                        onAction={() => openReportForm(asset)}
+                                        onViewDetails={() =>
+                                            setSelectedAsset(asset)
+                                        }
+                                    />
+                                ))}
+                            </div>
+                        ) : (
+                            <EmptyState
+                                icon="check-circle"
+                                title="Tidak ada aset rusak yang dapat diajukan"
+                                description="Aset yang sudah menunggu persetujuan atau sedang Maintenance tidak ditampilkan di tab ini."
+                            />
+                        )
+                    ) : activeTab === 'menunggu' ? (
+                        filteredPending.length ? (
+                            <div
+                                className={`grid gap-5 p-5 ${getAdaptiveAssetGridClass(visiblePending.length)}`}
+                            >
+                                {visiblePending.map((complaint) => {
+                                    const asset = assets.find(
+                                        (item) =>
+                                            item.id === complaint.assetId,
+                                    );
+                                    return (
+                                        <ComplaintCard
+                                            key={complaint.id}
+                                            complaint={complaint}
+                                            asset={asset}
+                                            canManage={canManage}
+                                            className={getAdaptiveAssetCardClass(
+                                                visiblePending.length,
+                                            )}
+                                            onOpen={() =>
+                                                openComplaint(complaint)
+                                            }
+                                            onViewAsset={() =>
+                                                asset &&
+                                                setSelectedAsset(asset)
+                                            }
+                                        />
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <EmptyState
+                                icon="clock"
+                                title="Tidak ada pengajuan yang menunggu"
+                                description="Pengajuan baru akan muncul di sini setelah dikirim."
+                            />
+                        )
+                    ) : activeTab === 'maintenance' ? (
+                        filteredMaintenance.length ? (
+                            <div
+                                className={`grid gap-5 p-5 ${getAdaptiveAssetGridClass(visibleMaintenance.length)}`}
+                            >
+                                {visibleMaintenance.map((complaint) => {
+                                    const asset = assets.find(
+                                        (item) =>
+                                            item.id === complaint.assetId,
+                                    );
+                                    return (
+                                        <ComplaintCard
+                                            key={complaint.id}
+                                            complaint={complaint}
+                                            asset={asset}
+                                            canManage={canManage}
+                                            className={getAdaptiveAssetCardClass(
+                                                visibleMaintenance.length,
+                                            )}
+                                            onOpen={() =>
+                                                openComplaint(complaint)
+                                            }
+                                            onViewAsset={() =>
+                                                asset &&
+                                                setSelectedAsset(asset)
+                                            }
+                                        />
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <EmptyState
+                                icon="wrench"
+                                title="Belum ada aset dalam Maintenance"
+                                description="Aset akan muncul di sini setelah pengajuannya disetujui."
+                            />
+                        )
+                    ) : filteredCatalog.length ? (
+                        <div
+                            className={`grid gap-5 p-5 ${getAdaptiveAssetGridClass(visibleCatalog.length)}`}
+                        >
+                            {visibleCatalog.map((asset) => (
+                                <CatalogStyleCard
+                                    key={asset.id}
+                                    asset={asset}
+                                    className={getAdaptiveAssetCardClass(
+                                        visibleCatalog.length,
+                                    )}
+                                    onViewDetails={() =>
+                                        setSelectedAsset(asset)
+                                    }
+                                />
                             ))}
                         </div>
                     ) : (
-                        <div className="px-5 py-14 text-center">
-                            <Icon
-                                name="clipboard-list"
-                                size={28}
-                                className="mx-auto text-neutral-400"
-                            />
-                            <p className="mt-3 text-sm font-semibold text-neutral-800">
-                                Belum ada laporan kerusakan
-                            </p>
-                            <p className="mt-1 text-sm text-neutral-500">
-                                {canManage
-                                    ? 'Laporan dari pengguna akan muncul di sini.'
-                                    : 'Buat laporan jika menemukan aset dalam kondisi rusak.'}
-                            </p>
-                        </div>
+                        <EmptyState
+                            icon="layers"
+                            title="Katalog aset masih kosong"
+                            description="Aset yang tersedia di katalog akan muncul di sini."
+                        />
                     )}
-
-                    {!loading && totalPages > 1 && (
-                        <div className="flex items-center justify-between border-t border-neutral-100 px-5 py-4 text-sm">
-                            <span className="text-neutral-500">
-                                Halaman {currentPage} dari {totalPages}
-                            </span>
-                            <div className="flex gap-2">
-                                <button
-                                    type="button"
-                                    disabled={currentPage === 1}
-                                    onClick={() =>
-                                        setPage((value) => Math.max(1, value - 1))
-                                    }
-                                    className="rounded-lg border border-neutral-200 px-3 py-2 font-medium text-neutral-700 disabled:opacity-40"
-                                >
-                                    Sebelumnya
-                                </button>
-                                <button
-                                    type="button"
-                                    disabled={currentPage === totalPages}
-                                    onClick={() =>
-                                        setPage((value) =>
-                                            Math.min(totalPages, value + 1),
-                                        )
-                                    }
-                                    className="rounded-lg border border-neutral-200 px-3 py-2 font-medium text-neutral-700 disabled:opacity-40"
-                                >
-                                    Berikutnya
-                                </button>
-                            </div>
+                    {!loading && filteredCount > 0 && (
+                        <div className="border-t border-neutral-100 px-5 pb-5 pt-4">
+                            <p className="text-center text-xs text-neutral-500">
+                                Menampilkan {startIndex + 1}–
+                                {Math.min(
+                                    startIndex + PAGE_SIZE,
+                                    filteredCount,
+                                )}{' '}
+                                dari {filteredCount}
+                            </p>
+                            <Pagination
+                                page={currentPage}
+                                totalPages={totalPages}
+                                onChange={setPage}
+                            />
                         </div>
                     )}
                 </section>
+            </div>
 
-                {showReportForm && (
-                    <div
-                        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-6"
-                        onMouseDown={(event) => {
-                            if (event.target === event.currentTarget) {
-                                closeReportForm();
-                            }
-                        }}
+            {reportAsset && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-6">
+                    <form
+                        onSubmit={submitReport}
+                        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+                        aria-labelledby="create-complaint-title"
                     >
-                        <form
-                            onSubmit={submitReport}
-                            className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
-                            aria-labelledby="create-complaint-title"
-                        >
-                            <div className="flex items-start justify-between border-b border-neutral-100 px-5 py-4">
-                                <div>
-                                    <h2
-                                        id="create-complaint-title"
-                                        className="text-lg font-bold text-neutral-900"
-                                    >
-                                        Buat Laporan Kerusakan
-                                    </h2>
-                                    <p className="mt-1 text-sm text-neutral-500">
-                                        Pelapor diambil dari akun yang sedang masuk.
-                                    </p>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={closeReportForm}
-                                    className="rounded-lg px-3 py-2 text-sm text-neutral-500 hover:bg-neutral-100"
-                                    aria-label="Tutup formulir"
+                        <div className="flex items-start justify-between border-b border-neutral-100 px-5 py-4">
+                            <div>
+                                <h2
+                                    id="create-complaint-title"
+                                    className="text-lg font-bold text-neutral-900"
                                 >
-                                    Tutup
-                                </button>
+                                    Ajukan Kerusakan Aset
+                                </h2>
+                                <p className="mt-1 text-sm text-neutral-500">
+                                    {reportAsset.name} · {reportAsset.code}
+                                </p>
                             </div>
-                            <div className="space-y-4 p-5">
-                                <label className="block space-y-2">
-                                    <span className="text-sm font-medium text-neutral-700">
-                                        Aset rusak
-                                    </span>
-                                    <select
-                                        required
-                                        value={reportForm.assetId}
-                                        onChange={(event) =>
-                                            setReportForm((previous) => ({
-                                                ...previous,
-                                                assetId: event.target.value,
-                                            }))
-                                        }
-                                        className={inputClass}
-                                    >
-                                        <option value="">Pilih aset</option>
-                                        {reportableAssets.map((asset) => (
-                                            <option
-                                                key={asset.id}
-                                                value={asset.id}
-                                            >
-                                                {asset.name} ({asset.code}) ·{' '}
-                                                {asset.condition}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <span className="block text-xs text-neutral-500">
-                                        Hanya aset Rusak Ringan atau Rusak Berat
-                                        yang dapat dipilih.
-                                    </span>
-                                </label>
-                                {reportableAssets.length === 0 && (
-                                    <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                                        Saat ini tidak ada aset rusak yang dapat
-                                        dilaporkan.
-                                    </p>
-                                )}
-                                <label className="block space-y-2">
-                                    <span className="text-sm font-medium text-neutral-700">
-                                        Judul kerusakan
-                                    </span>
-                                    <input
-                                        required
-                                        minLength={3}
-                                        maxLength={150}
-                                        value={reportForm.title}
-                                        onChange={(event) =>
-                                            setReportForm((previous) => ({
-                                                ...previous,
-                                                title: event.target.value,
-                                            }))
-                                        }
-                                        placeholder="Contoh: Layar proyektor tidak menyala"
-                                        className={inputClass}
-                                    />
-                                </label>
-                                <label className="block space-y-2">
-                                    <span className="text-sm font-medium text-neutral-700">
-                                        Prioritas
-                                    </span>
-                                    <select
-                                        value={reportForm.priority}
-                                        onChange={(event) =>
-                                            setReportForm((previous) => ({
-                                                ...previous,
-                                                priority: event.target
-                                                    .value as ComplaintPriority,
-                                            }))
-                                        }
-                                        className={inputClass}
-                                    >
-                                        <option>Rendah</option>
-                                        <option>Sedang</option>
-                                        <option>Tinggi</option>
-                                        <option>Darurat</option>
-                                    </select>
-                                </label>
-                                <label className="block space-y-2">
-                                    <span className="text-sm font-medium text-neutral-700">
-                                        Deskripsi kerusakan
-                                    </span>
-                                    <textarea
-                                        required
-                                        minLength={5}
-                                        maxLength={2000}
-                                        rows={4}
-                                        value={reportForm.description}
-                                        onChange={(event) =>
-                                            setReportForm((previous) => ({
-                                                ...previous,
-                                                description: event.target.value,
-                                            }))
-                                        }
-                                        placeholder="Jelaskan kerusakan dan kapan mulai terjadi"
-                                        className={inputClass}
-                                    />
-                                </label>
-                                {error && (
-                                    <p
-                                        role="alert"
-                                        className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-                                    >
-                                        {error}
-                                    </p>
-                                )}
-                            </div>
-                            <div className="flex flex-col-reverse gap-2 border-t border-neutral-100 p-5 sm:flex-row sm:justify-end">
-                                <button
-                                    type="button"
-                                    onClick={closeReportForm}
-                                    disabled={savingReport}
-                                    className="rounded-xl border border-neutral-200 px-4 py-3 text-sm font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
-                                >
-                                    Batal
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={
-                                        savingReport ||
-                                        reportableAssets.length === 0
+                            <button
+                                type="button"
+                                onClick={closeReportForm}
+                                className="rounded-lg px-3 py-2 text-sm text-neutral-500 hover:bg-neutral-100"
+                            >
+                                Tutup
+                            </button>
+                        </div>
+                        <div className="space-y-4 p-5">
+                            <label className="block space-y-2">
+                                <span className="text-sm font-medium text-neutral-700">
+                                    Judul kerusakan
+                                </span>
+                                <input
+                                    required
+                                    minLength={3}
+                                    maxLength={150}
+                                    value={reportTitle}
+                                    onChange={(event) =>
+                                        setReportTitle(event.target.value)
                                     }
-                                    className="rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
+                                    placeholder="Contoh: Layar proyektor tidak menyala"
+                                    className={inputClass}
+                                />
+                            </label>
+                            <label className="block space-y-2">
+                                <span className="text-sm font-medium text-neutral-700">
+                                    Prioritas
+                                </span>
+                                <select
+                                    value={reportPriority}
+                                    onChange={(event) =>
+                                        setReportPriority(
+                                            event.target.value as ComplaintPriority,
+                                        )
+                                    }
+                                    className={inputClass}
                                 >
-                                    {savingReport
-                                        ? 'Mengirim...'
-                                        : 'Kirim Laporan'}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                )}
+                                    <option>Rendah</option>
+                                    <option>Sedang</option>
+                                    <option>Tinggi</option>
+                                    <option>Darurat</option>
+                                </select>
+                            </label>
+                            <label className="block space-y-2">
+                                <span className="text-sm font-medium text-neutral-700">
+                                    Deskripsi kerusakan
+                                </span>
+                                <textarea
+                                    required
+                                    minLength={5}
+                                    maxLength={2000}
+                                    rows={4}
+                                    value={reportDescription}
+                                    onChange={(event) =>
+                                        setReportDescription(
+                                            event.target.value,
+                                        )
+                                    }
+                                    placeholder="Jelaskan kerusakan dan kapan mulai terjadi"
+                                    className={inputClass}
+                                />
+                            </label>
+                            {error && (
+                                <p
+                                    role="alert"
+                                    className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                                >
+                                    {error}
+                                </p>
+                            )}
+                        </div>
+                        <div className="flex flex-col-reverse gap-2 border-t border-neutral-100 p-5 sm:flex-row sm:justify-end">
+                            <button
+                                type="button"
+                                onClick={closeReportForm}
+                                disabled={saving}
+                                className="rounded-xl border border-neutral-200 px-4 py-3 text-sm font-semibold text-neutral-700 disabled:opacity-50"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={saving}
+                                className="rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                            >
+                                {saving ? 'Mengirim...' : 'Kirim Pengajuan'}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
 
-                {selectedComplaint && (
-                    <div
-                        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-6"
-                        onMouseDown={(event) => {
-                            if (event.target === event.currentTarget) {
-                                setSelectedComplaint(null);
-                                setError('');
-                            }
-                        }}
+            {selectedAsset && (
+                <CatalogAssetDetailModal
+                    asset={selectedAsset}
+                    maintenanceComplaint={complaints.find(
+                        (complaint) =>
+                            complaint.assetId === selectedAsset.id &&
+                            complaint.status === 'Diproses',
+                    )}
+                    onClose={() => setSelectedAsset(null)}
+                    onReport={
+                        reportableAssets.some(
+                            (asset) => asset.id === selectedAsset.id,
+                        )
+                            ? () => {
+                                  openReportForm(selectedAsset);
+                                  setSelectedAsset(null);
+                              }
+                            : undefined
+                    }
+                />
+            )}
+
+            {selectedComplaint && (
+                <div
+                    className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-6"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) {
+                            setSelectedComplaint(null);
+                            setError('');
+                        }
+                    }}
+                >
+                    <section
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="complaint-detail-title"
+                        className="max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
                     >
-                        <section
-                            className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
-                            aria-labelledby="complaint-detail-title"
-                        >
-                            <div className="flex items-start justify-between border-b border-neutral-100 px-5 py-4">
-                                <div>
-                                    <h2
-                                        id="complaint-detail-title"
-                                        className="text-lg font-bold text-neutral-900"
-                                    >
-                                        Detail Pengaduan
-                                    </h2>
-                                    <p className="mt-1 text-xs text-neutral-500">
-                                        {selectedComplaint.code} ·{' '}
-                                        {selectedComplaint.reporter}
-                                    </p>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setSelectedComplaint(null);
-                                        setError('');
-                                    }}
-                                    className="rounded-lg px-3 py-2 text-sm text-neutral-500 hover:bg-neutral-100"
+                        <div className="flex items-start justify-between border-b border-neutral-100 px-5 py-4">
+                            <div>
+                                <h2
+                                    id="complaint-detail-title"
+                                    className="text-lg font-bold text-neutral-900"
                                 >
-                                    Tutup
-                                </button>
+                                    Detail Pengajuan
+                                </h2>
+                                <p className="mt-1 text-xs text-neutral-500">
+                                    {selectedComplaint.code} ·{' '}
+                                    {selectedComplaint.reporter}
+                                </p>
                             </div>
-                            <div className="space-y-5 p-5">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <StatusBadge
-                                        status={selectedComplaint.status}
-                                    />
-                                    <StatusBadge
-                                        status={
-                                            selectedComplaint.conditionAtReport
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSelectedComplaint(null);
+                                    setError('');
+                                }}
+                                className="rounded-lg px-3 py-2 text-sm text-neutral-500 hover:bg-neutral-100"
+                            >
+                                Tutup
+                            </button>
+                        </div>
+                        <div className="space-y-5 p-5">
+                            <div className="flex flex-wrap gap-2">
+                                <StatusBadge
+                                    status={selectedComplaint.status}
+                                />
+                                <StatusBadge
+                                    status={
+                                        selectedComplaint.conditionAtReport
+                                    }
+                                />
+                                <StatusBadge
+                                    status={selectedComplaint.priority}
+                                />
+                            </div>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <Detail label="Aset">
+                                    {selectedComplaint.assetName}
+                                </Detail>
+                                <Detail label="Kode aset">
+                                    {selectedComplaint.assetCode}
+                                </Detail>
+                                <Detail label="Lokasi">
+                                    {selectedComplaint.location || '-'}
+                                </Detail>
+                                <Detail label="Tanggal pengajuan">
+                                    {formatDateTime(
+                                        selectedComplaint.reportedAt,
+                                    )}
+                                </Detail>
+                            </div>
+                            <div>
+                                <h3 className="font-semibold text-neutral-900">
+                                    {selectedComplaint.title}
+                                </h3>
+                                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-neutral-600">
+                                    {selectedComplaint.description}
+                                </p>
+                            </div>
+
+                            {selectedComplaint.maintenanceSchedule && (
+                                <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+                                    <h3 className="text-sm font-semibold text-neutral-900">
+                                        Jadwal pemeliharaan
+                                    </h3>
+                                    <p className="mt-2 text-sm text-neutral-700">
+                                        {formatDate(
+                                            selectedComplaint
+                                                .maintenanceSchedule.startDate,
+                                        )}{' '}
+                                        {
+                                            selectedComplaint
+                                                .maintenanceSchedule.startTime
                                         }
-                                    />
+                                        {' – '}
+                                        {formatDate(
+                                            selectedComplaint
+                                                .maintenanceSchedule.endDate,
+                                        )}{' '}
+                                        {
+                                            selectedComplaint
+                                                .maintenanceSchedule.endTime
+                                        }
+                                    </p>
+                                    <p className="mt-1 text-sm text-neutral-600">
+                                        Teknisi:{' '}
+                                        {
+                                            selectedComplaint
+                                                .maintenanceSchedule.technician
+                                        }
+                                    </p>
+                                    {selectedComplaint.maintenanceSchedule
+                                        .notes && (
+                                        <p className="mt-1 text-sm text-neutral-500">
+                                            {
+                                                selectedComplaint
+                                                    .maintenanceSchedule.notes
+                                            }
+                                        </p>
+                                    )}
                                 </div>
-                                <div className="grid gap-3 sm:grid-cols-2">
-                                    {[
-                                        ['Aset', selectedComplaint.assetName],
-                                        [
-                                            'Kode aset',
-                                            selectedComplaint.assetCode,
-                                        ],
-                                        ['Lokasi', selectedComplaint.location],
-                                        [
-                                            'Pelapor',
-                                            `${selectedComplaint.reporter} (${selectedComplaint.reporterId})`,
-                                        ],
-                                    ].map(([label, value]) => (
-                                        <div
-                                            key={label}
-                                            className="rounded-xl bg-neutral-50 p-3"
-                                        >
-                                            <p className="text-xs text-neutral-500">
-                                                {label}
-                                            </p>
-                                            <p className="mt-1 text-sm font-semibold text-neutral-800">
-                                                {value || '-'}
+                            )}
+
+                            {canManage &&
+                                selectedComplaint.status === 'Menunggu' && (
+                                    <div className="space-y-4 rounded-xl border border-neutral-200 p-4">
+                                        <div>
+                                            <h3 className="font-semibold text-neutral-900">
+                                                Persetujuan dan jadwal
+                                            </h3>
+                                            <p className="mt-1 text-xs leading-5 text-neutral-500">
+                                                Saat disetujui, aset otomatis
+                                                berstatus Maintenance dan
+                                                jadwal tersimpan.
                                             </p>
                                         </div>
-                                    ))}
-                                </div>
-                                <div>
-                                    <h3 className="text-sm font-semibold text-neutral-900">
-                                        {selectedComplaint.title}
-                                    </h3>
-                                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-neutral-600">
-                                        {selectedComplaint.description}
-                                    </p>
-                                </div>
-                                {selectedComplaint.followUp && (
-                                    <div className="rounded-xl border border-neutral-200 p-4">
-                                        <h3 className="text-sm font-semibold text-neutral-900">
-                                            Catatan pengelola
-                                        </h3>
-                                        <p className="mt-2 whitespace-pre-wrap text-sm text-neutral-600">
-                                            {selectedComplaint.followUp}
-                                        </p>
-                                    </div>
-                                )}
-                                {canManage &&
-                                    (selectedComplaint.status === 'Menunggu' ||
-                                        selectedComplaint.status ===
-                                            'Diproses') && (
-                                        <div className="space-y-4 rounded-xl border border-neutral-200 p-4">
-                                            <div>
-                                                <h3 className="text-sm font-semibold text-neutral-900">
-                                                    Tindak lanjuti laporan
-                                                </h3>
-                                                <p className="mt-1 text-xs leading-5 text-neutral-500">
-                                                    {selectedComplaint.status ===
-                                                    'Menunggu'
-                                                        ? 'Setujui untuk mengubah status aset menjadi Maintenance, atau tolak dengan alasan.'
-                                                        : 'Catat progres pekerjaan, lalu konfirmasi kondisi Baik setelah perbaikan selesai.'}
-                                                </p>
-                                            </div>
-                                            <label className="block space-y-2">
-                                                <span className="text-sm font-medium text-neutral-700">
-                                                    Catatan tindak lanjut
-                                                </span>
-                                                <textarea
+                                        <div className="grid gap-3 sm:grid-cols-2">
+                                            <label className="space-y-2 text-sm font-medium text-neutral-700">
+                                                Tanggal mulai pemeliharaan
+                                                <input
                                                     required
-                                                    minLength={5}
-                                                    maxLength={2000}
-                                                    rows={3}
-                                                    value={reviewNote}
+                                                    type="date"
+                                                    min={localDateOffset(0)}
+                                                    value={schedule.startDate}
                                                     onChange={(event) =>
-                                                        setReviewNote(
-                                                            event.target.value,
+                                                        setSchedule(
+                                                            (current) => ({
+                                                                ...current,
+                                                                startDate:
+                                                                    event.target
+                                                                        .value,
+                                                                endDate:
+                                                                    current.endDate <
+                                                                    event.target
+                                                                        .value
+                                                                        ? event
+                                                                              .target
+                                                                              .value
+                                                                        : current.endDate,
+                                                            }),
                                                         )
                                                     }
                                                     className={inputClass}
-                                                    placeholder="Jelaskan keputusan atau perbaikan"
                                                 />
                                             </label>
-                                            {selectedComplaint.status ===
-                                                'Diproses' && (
-                                                <label className="flex items-start gap-2 text-sm text-neutral-700">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={confirmRepair}
-                                                        onChange={(event) =>
-                                                            setConfirmRepair(
-                                                                event.target
-                                                                    .checked,
-                                                            )
-                                                        }
-                                                        className="mt-1"
-                                                    />
-                                                    <span>
-                                                        Perbaikan selesai dan
-                                                        kondisi aset sudah Baik.
-                                                    </span>
-                                                </label>
-                                            )}
-                                            {error && (
-                                                <p
-                                                    role="alert"
-                                                    className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-                                                >
-                                                    {error}
-                                                </p>
-                                            )}
-                                            <div className="flex flex-wrap justify-end gap-2">
-                                                {selectedComplaint.status ===
-                                                    'Menunggu' && (
-                                                    <>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                void saveDecision(
-                                                                    'Ditolak',
-                                                                )
-                                                            }
-                                                            disabled={
-                                                                savingReview ||
-                                                                reviewNote.trim()
-                                                                    .length < 5
-                                                            }
-                                                            className="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 disabled:opacity-50"
-                                                        >
-                                                            Tolak
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                void saveDecision(
-                                                                    'Diproses',
-                                                                )
-                                                            }
-                                                            disabled={
-                                                                savingReview ||
-                                                                reviewNote.trim()
-                                                                    .length < 5
-                                                            }
-                                                            className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-                                                        >
-                                                            Setujui &amp; mulai
-                                                            maintenance
-                                                        </button>
-                                                    </>
-                                                )}
-                                                {selectedComplaint.status ===
-                                                    'Diproses' && (
-                                                    <>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                void saveDecision(
-                                                                    'Diproses',
-                                                                )
-                                                            }
-                                                            disabled={
-                                                                savingReview ||
-                                                                reviewNote.trim()
-                                                                    .length < 5
-                                                            }
-                                                            className="rounded-lg border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700 disabled:opacity-50"
-                                                        >
-                                                            Simpan progres
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                void saveDecision(
-                                                                    'Selesai',
-                                                                )
-                                                            }
-                                                            disabled={
-                                                                savingReview ||
-                                                                reviewNote.trim()
-                                                                    .length < 5 ||
-                                                                !confirmRepair
-                                                            }
-                                                            className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-                                                        >
-                                                            Selesaikan perbaikan
-                                                        </button>
-                                                    </>
-                                                )}
-                                            </div>
+                                            <label className="space-y-2 text-sm font-medium text-neutral-700">
+                                                Tanggal akhir pemeliharaan
+                                                <input
+                                                    required
+                                                    type="date"
+                                                    min={
+                                                        schedule.startDate ||
+                                                        localDateOffset(0)
+                                                    }
+                                                    value={schedule.endDate}
+                                                    onChange={(event) =>
+                                                        setSchedule(
+                                                            (current) => ({
+                                                                ...current,
+                                                                endDate:
+                                                                    event.target
+                                                                        .value,
+                                                            }),
+                                                        )
+                                                    }
+                                                    className={inputClass}
+                                                />
+                                            </label>
+                                            <label className="space-y-2 text-sm font-medium text-neutral-700">
+                                                Jam mulai
+                                                <input
+                                                    required
+                                                    type="time"
+                                                    value={schedule.startTime}
+                                                    onChange={(event) =>
+                                                        setSchedule(
+                                                            (current) => ({
+                                                                ...current,
+                                                                startTime:
+                                                                    event.target
+                                                                        .value,
+                                                            }),
+                                                        )
+                                                    }
+                                                    className={inputClass}
+                                                />
+                                            </label>
+                                            <label className="space-y-2 text-sm font-medium text-neutral-700">
+                                                Jam selesai
+                                                <input
+                                                    required
+                                                    type="time"
+                                                    value={schedule.endTime}
+                                                    onChange={(event) =>
+                                                        setSchedule(
+                                                            (current) => ({
+                                                                ...current,
+                                                                endTime:
+                                                                    event.target
+                                                                        .value,
+                                                            }),
+                                                        )
+                                                    }
+                                                    className={inputClass}
+                                                />
+                                            </label>
+                                            <label className="space-y-2 text-sm font-medium text-neutral-700">
+                                                Teknisi
+                                                <input
+                                                    required
+                                                    minLength={2}
+                                                    maxLength={120}
+                                                    value={schedule.technician}
+                                                    onChange={(event) =>
+                                                        setSchedule(
+                                                            (current) => ({
+                                                                ...current,
+                                                                technician:
+                                                                    event.target
+                                                                        .value,
+                                                            }),
+                                                        )
+                                                    }
+                                                    placeholder="Nama teknisi"
+                                                    className={inputClass}
+                                                />
+                                            </label>
                                         </div>
-                                    )}
-                                <div>
-                                    <h3 className="text-sm font-semibold text-neutral-900">
-                                        Riwayat aktivitas
-                                    </h3>
-                                    <ol className="mt-3 space-y-3">
-                                        {selectedComplaint.history.map(
-                                            (event, index) => (
-                                                <li
-                                                    key={`${event.date}-${index}`}
-                                                    className="flex gap-3"
-                                                >
-                                                    <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-neutral-400" />
-                                                    <div>
-                                                        <p className="text-sm font-semibold text-neutral-800">
-                                                            {event.action}
-                                                        </p>
-                                                        <p className="mt-1 text-xs text-neutral-500">
-                                                            {event.actor} ·{' '}
-                                                            {formatDateTime(
-                                                                event.date,
-                                                            )}
-                                                        </p>
-                                                        <p className="mt-1 text-sm text-neutral-600">
-                                                            {event.note}
-                                                        </p>
-                                                    </div>
-                                                </li>
-                                            ),
+                                        <label className="block space-y-2 text-sm font-medium text-neutral-700">
+                                            Catatan jadwal
+                                            <input
+                                                maxLength={1000}
+                                                value={schedule.notes}
+                                                onChange={(event) =>
+                                                    setSchedule((current) => ({
+                                                        ...current,
+                                                        notes: event.target
+                                                            .value,
+                                                    }))
+                                                }
+                                                placeholder="Catatan tambahan untuk teknisi (opsional)"
+                                                className={inputClass}
+                                            />
+                                        </label>
+                                        <label className="block space-y-2 text-sm font-medium text-neutral-700">
+                                            Catatan keputusan
+                                            <textarea
+                                                required
+                                                minLength={5}
+                                                maxLength={2000}
+                                                rows={3}
+                                                value={reviewNote}
+                                                onChange={(event) =>
+                                                    setReviewNote(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                placeholder="Alasan persetujuan atau penolakan"
+                                                className={inputClass}
+                                            />
+                                        </label>
+                                        {error && (
+                                            <p
+                                                role="alert"
+                                                className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                                            >
+                                                {error}
+                                            </p>
                                         )}
-                                    </ol>
-                                </div>
+                                        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    void decideComplaint(
+                                                        'Ditolak',
+                                                    )
+                                                }
+                                                disabled={
+                                                    saving ||
+                                                    reviewNote.trim().length <
+                                                        5
+                                                }
+                                                className="rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-700 disabled:opacity-50"
+                                            >
+                                                Tolak Pengajuan
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    void decideComplaint(
+                                                        'Diproses',
+                                                    )
+                                                }
+                                                disabled={
+                                                    saving ||
+                                                    reviewNote.trim().length <
+                                                        5 ||
+                                                    !schedule.startDate ||
+                                                    !schedule.endDate ||
+                                                    schedule.startDate <
+                                                        localDateOffset(0) ||
+                                                    schedule.endDate <
+                                                        schedule.startDate ||
+                                                    !schedule.startTime ||
+                                                    !schedule.endTime ||
+                                                    (schedule.endDate ===
+                                                        schedule.startDate &&
+                                                        schedule.endTime <=
+                                                            schedule.startTime) ||
+                                                    schedule.technician.trim()
+                                                            .length < 2
+                                                }
+                                                className="rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                                            >
+                                                {saving
+                                                    ? 'Menyimpan...'
+                                                    : 'Setujui & mulai Maintenance'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
+                            {canManage &&
+                                selectedComplaint.status === 'Diproses' && (
+                                    <a
+                                        href="/dashboard/pemeliharaan"
+                                        className="inline-flex rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-700"
+                                    >
+                                        Buka Data Pemeliharaan
+                                    </a>
+                                )}
+
+                            <div>
+                                <h3 className="text-sm font-semibold text-neutral-900">
+                                    Riwayat aktivitas
+                                </h3>
+                                <ol className="mt-3 space-y-3 border-l border-neutral-200 pl-4">
+                                    {selectedComplaint.history.map(
+                                        (event, index) => (
+                                            <li
+                                                key={`${event.date}-${index}`}
+                                                className="relative"
+                                            >
+                                                <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-neutral-500 ring-1 ring-neutral-300" />
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <StatusBadge
+                                                        status={event.status}
+                                                    >
+                                                        {event.action}
+                                                    </StatusBadge>
+                                                    <span className="text-xs text-neutral-500">
+                                                        {formatDateTime(
+                                                            event.date,
+                                                        )}
+                                                    </span>
+                                                </div>
+                                                <p className="mt-1 text-xs text-neutral-500">
+                                                    Oleh {event.actor}
+                                                </p>
+                                                <p className="mt-1 whitespace-pre-wrap text-sm text-neutral-700">
+                                                    {event.note}
+                                                </p>
+                                            </li>
+                                        ),
+                                    )}
+                                </ol>
                             </div>
-                            <div className="border-t border-neutral-100 p-5 text-right">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setSelectedComplaint(null);
-                                        setError('');
-                                    }}
-                                    disabled={savingReview}
-                                    className="rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
-                                >
-                                    Tutup
-                                </button>
-                            </div>
-                        </section>
-                    </div>
+                        </div>
+                    </section>
+                </div>
+            )}
+        </DashboardLayout>
+    );
+}
+
+function ComplaintCard({
+    complaint,
+    asset,
+    canManage,
+    onOpen,
+    onViewAsset,
+    className,
+}: {
+    complaint: Complaint;
+    asset?: CatalogAsset;
+    canManage: boolean;
+    onOpen: () => void;
+    onViewAsset: () => void;
+    className?: string;
+}) {
+    if (!asset) {
+        return (
+            <article
+                className={`overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm ${className ?? ''}`}
+            >
+                <div className="p-5">
+                    <StatusBadge status={complaint.status} />
+                    <p className="mt-3 font-semibold text-neutral-900">
+                        {complaint.assetName} · {complaint.assetCode}
+                    </p>
+                    <button
+                        type="button"
+                        onClick={onOpen}
+                        className="mt-4 rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white"
+                    >
+                        Lihat detail
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onViewAsset}
+                        className="ml-2 mt-4 rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700"
+                    >
+                        Detail aset
+                    </button>
+                </div>
+            </article>
+        );
+    }
+
+    return (
+        <CatalogStyleCard
+            asset={asset}
+            label={complaint.status}
+            action={canManage ? 'Tinjau detail' : 'Lihat detail'}
+            className={className}
+            onAction={onOpen}
+            onViewDetails={onViewAsset}
+        >
+            <div className="border-t border-neutral-100 px-5 py-3">
+                <p className="truncate text-sm font-semibold text-neutral-800">
+                    {complaint.title}
+                </p>
+                <p className="mt-1 text-xs text-neutral-500">
+                    {complaint.code} · {complaint.reporter} ·{' '}
+                    {formatDate(complaint.reportedAt)}
+                </p>
+                {complaint.maintenanceSchedule && (
+                    <p className="mt-2 text-xs text-neutral-600">
+                        Jadwal:{' '}
+                        {formatDate(
+                            complaint.maintenanceSchedule.startDate,
+                        )}{' '}
+                        {complaint.maintenanceSchedule.startTime}–
+                        {formatDate(
+                            complaint.maintenanceSchedule.endDate,
+                        )}{' '}
+                        {complaint.maintenanceSchedule.endTime} · Teknisi{' '}
+                        {complaint.maintenanceSchedule.technician}
+                    </p>
                 )}
             </div>
-        </DashboardLayout>
+        </CatalogStyleCard>
+    );
+}
+
+function CatalogAssetDetailModal({
+    asset,
+    maintenanceComplaint,
+    onClose,
+    onReport,
+}: {
+    asset: CatalogAsset;
+    maintenanceComplaint?: Complaint;
+    onClose: () => void;
+    onReport?: () => void;
+}) {
+    const [activeImage, setActiveImage] =
+        useState<ImagePreviewState | null>(null);
+
+    return (
+        <>
+            <div
+                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-6"
+                onClick={onClose}
+            >
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="asset-detail-title"
+                    onClick={(event) => event.stopPropagation()}
+                    className="relative flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+                >
+                    <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-5 py-4 sm:px-7">
+                        <div>
+                            <p className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
+                                Katalog Aset / Detail
+                            </p>
+                            <h2
+                                id="asset-detail-title"
+                                className="mt-1 text-lg font-bold text-neutral-900"
+                            >
+                                Detail Aset
+                            </h2>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            aria-label="Tutup detail"
+                            className="flex h-9 w-9 items-center justify-center rounded-xl border border-neutral-200 text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900"
+                        >
+                            <Icon name="close" size={18} />
+                        </button>
+                    </div>
+
+                    <div className="overflow-y-auto">
+                        <div className="grid grid-cols-1 lg:grid-cols-2">
+                            <div className="space-y-3 bg-neutral-50 p-5 sm:p-7">
+                                <div className="flex items-center justify-between">
+                                    <h3 className="text-sm font-bold text-neutral-800">
+                                        Dokumentasi Aset
+                                    </h3>
+                                    <span className="text-xs text-neutral-400">
+                                        {asset.images.length} foto
+                                    </span>
+                                </div>
+                                {asset.images.length > 0 ? (
+                                    <div className="grid grid-cols-2 gap-3">
+                                        {asset.images.map((image, index) => (
+                                            <button
+                                                type="button"
+                                                key={`${image}-${index}`}
+                                                onClick={() =>
+                                                    setActiveImage({
+                                                        images: asset.images,
+                                                        index,
+                                                        entityName: asset.name,
+                                                    })
+                                                }
+                                                className={`group relative overflow-hidden rounded-xl border border-neutral-200 bg-white ${
+                                                    index === 0 &&
+                                                    asset.images.length > 2
+                                                        ? 'col-span-2'
+                                                        : ''
+                                                }`}
+                                            >
+                                                <img
+                                                    src={image}
+                                                    alt={`${asset.name} ${index + 1}`}
+                                                    className={`w-full object-cover transition duration-300 group-hover:scale-105 ${
+                                                        index === 0 &&
+                                                        asset.images.length > 2
+                                                            ? 'h-56'
+                                                            : 'h-36'
+                                                    }`}
+                                                />
+                                                <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-2 py-1 text-[10px] text-white">
+                                                    Foto {index + 1}
+                                                </span>
+                                                <span className="absolute right-2 top-2 rounded-md bg-white/90 px-2 py-1 text-[10px] font-medium text-neutral-700 opacity-0 transition group-hover:opacity-100">
+                                                    Perbesar
+                                                </span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-neutral-300 bg-white text-neutral-400">
+                                        <Icon name="image" size={40} />
+                                        <p className="mt-3 text-xs">
+                                            Belum ada dokumentasi foto
+                                        </p>
+                                    </div>
+                                )}
+                                <div className="rounded-xl border border-neutral-200 bg-white p-4">
+                                    <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">
+                                        Deskripsi Aset
+                                    </p>
+                                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-neutral-600">
+                                        {asset.description ||
+                                            'Tidak ada deskripsi aset.'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="space-y-6 p-5 sm:p-7">
+                                <div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="rounded-lg bg-neutral-100 px-2.5 py-1 text-[11px] font-semibold text-neutral-700">
+                                            {asset.category}
+                                        </span>
+                                        <StatusBadge status={asset.status} />
+                                    </div>
+                                    <h3 className="mt-3 text-xl font-bold leading-snug text-neutral-900">
+                                        {asset.name}
+                                    </h3>
+                                    <p className="mt-1 text-xs text-neutral-400">
+                                        {asset.code}
+                                    </p>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="rounded-xl border border-neutral-200 p-3">
+                                        <p className="text-[11px] text-neutral-400">
+                                            Jumlah
+                                        </p>
+                                        <p className="mt-1 text-lg font-bold text-neutral-900">
+                                            {asset.category === 'Barang'
+                                                ? `${asset.quantity} unit`
+                                                : '1 ruangan'}
+                                        </p>
+                                    </div>
+                                    <div className="rounded-xl border border-neutral-200 p-3">
+                                        <p className="text-[11px] text-neutral-400">
+                                            Kondisi
+                                        </p>
+                                        <p className="mt-1 text-sm font-bold text-neutral-900">
+                                            {asset.condition}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {asset.status === 'Maintenance' && (
+                                    <MaintenanceDetails
+                                        complaint={maintenanceComplaint}
+                                    />
+                                )}
+
+                                <section>
+                                    <h4 className="mb-3 border-b border-neutral-200 pb-2 text-xs font-bold uppercase tracking-wider text-neutral-800">
+                                        Informasi Umum
+                                    </h4>
+                                    <div className="space-y-3">
+                                        <AssetDetailRow label="Kode Aset" value={asset.code} />
+                                        <AssetDetailRow label="Nama Aset" value={asset.name} />
+                                        <AssetDetailRow label="Kategori" value={asset.category} />
+                                        <AssetDetailRow
+                                            label="Jenis Aset"
+                                            value={asset.source?.type || asset.category}
+                                        />
+                                        <AssetDetailRow
+                                            label="Status"
+                                            value={<StatusBadge status={asset.status} />}
+                                        />
+                                        <AssetDetailRow label="Kondisi" value={asset.condition} />
+                                        <AssetDetailRow
+                                            label={asset.category === 'Barang' ? 'Jumlah Barang' : 'Jumlah Ruangan'}
+                                            value={asset.category === 'Barang' ? `${asset.quantity} unit` : '1 ruangan'}
+                                        />
+                                        <AssetDetailRow
+                                            label="Tanggal pencatatan"
+                                            value={formatDate(asset.createdAt)}
+                                        />
+                                    </div>
+                                </section>
+
+                                {asset.source && (
+                                    <section>
+                                        <h4 className="mb-3 border-b border-neutral-200 pb-2 text-xs font-bold uppercase tracking-wider text-neutral-800">
+                                            Data {asset.category}
+                                        </h4>
+                                        <div className="space-y-3">
+                                            <AssetDetailRow
+                                                label="Kode sumber"
+                                                value={asset.source.code || '-'}
+                                            />
+                                            <AssetDetailRow
+                                                label="Nama sumber"
+                                                value={asset.source.name || '-'}
+                                            />
+                                            {asset.category === 'Barang' ? (
+                                                <>
+                                                    <AssetDetailRow label="Kategori barang" value={asset.source.type || '-'} />
+                                                    <AssetDetailRow label="Merek" value={asset.source.brand || '-'} />
+                                                    <AssetDetailRow label="Model" value={asset.source.model || '-'} />
+                                                    <AssetDetailRow label="Satuan" value={asset.source.unit || '-'} />
+                                                    <AssetDetailRow label="Spesifikasi" value={asset.source.specification || '-'} />
+                                                    <AssetDetailRow label="Status barang" value={asset.source.status || '-'} />
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <AssetDetailRow label="Nomor ruangan" value={asset.source.roomNumber || '-'} />
+                                                    <AssetDetailRow label="Lantai" value={asset.source.floor || '-'} />
+                                                    <AssetDetailRow label="Kapasitas" value={`${asset.source.capacity} orang`} />
+                                                    <AssetDetailRow label="Luas" value={`${asset.source.area} m²`} />
+                                                    <AssetDetailRow label="Fasilitas" value={asset.source.facilities.join(', ') || '-'} />
+                                                </>
+                                            )}
+                                            <AssetDetailRow
+                                                label="Penanggung jawab"
+                                                value={asset.source.responsiblePerson || '-'}
+                                            />
+                                            <AssetDetailRow
+                                                label="Tanggal data sumber"
+                                                value={formatDate(asset.source.createdAt)}
+                                            />
+                                            <AssetDetailRow
+                                                label="Deskripsi"
+                                                value={asset.source.description || '-'}
+                                            />
+                                        </div>
+                                    </section>
+                                )}
+
+                                <section>
+                                    <h4 className="mb-3 border-b border-neutral-200 pb-2 text-xs font-bold uppercase tracking-wider text-neutral-800">
+                                        Lokasi Aset
+                                    </h4>
+                                    {asset.location ? (
+                                        <div className="space-y-3">
+                                            <AssetDetailRow label="Kode lokasi" value={asset.location.code || '-'} />
+                                            <AssetDetailRow label="Nama lokasi" value={asset.location.name || '-'} />
+                                            <AssetDetailRow label="Jenis lokasi" value={asset.location.type || '-'} />
+                                            <AssetDetailRow label="Alamat" value={asset.location.address || '-'} />
+                                            <AssetDetailRow label="Area" value={asset.location.area || '-'} />
+                                            <AssetDetailRow label="Penanggung jawab" value={asset.location.responsible || '-'} />
+                                            <AssetDetailRow label="Nomor telepon" value={asset.location.phone || '-'} />
+                                            <AssetDetailRow label="Deskripsi lokasi" value={asset.location.description || '-'} />
+                                            {asset.location.images.length > 0 && (
+                                                <div className="flex flex-wrap gap-2 pt-1">
+                                                    {asset.location.images.map((image, index) => (
+                                                        <button
+                                                            type="button"
+                                                            key={`${image}-${index}`}
+                                                            onClick={() =>
+                                                                setActiveImage({
+                                                                    images: asset.location!.images,
+                                                                    index,
+                                                                    entityName: asset.location!.name,
+                                                                })
+                                                            }
+                                                            aria-label={`Perbesar foto lokasi ${index + 1}`}
+                                                            className="h-14 w-14 overflow-hidden rounded-lg border border-neutral-200"
+                                                        >
+                                                            <img
+                                                                src={image}
+                                                                alt={`Lokasi ${asset.location?.name ?? ''} ${index + 1}`}
+                                                                className="h-full w-full object-cover"
+                                                            />
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <p className="text-xs text-neutral-500">
+                                            Data lokasi aset tidak ditemukan.
+                                        </p>
+                                    )}
+                                </section>
+
+                                <section>
+                                    <h4 className="mb-3 border-b border-neutral-200 pb-2 text-xs font-bold uppercase tracking-wider text-neutral-800">
+                                        Informasi Pengadaan
+                                    </h4>
+                                    <div className="space-y-3">
+                                        <AssetDetailRow
+                                            label="Tanggal perolehan"
+                                            value={formatDate(asset.acquisitionDate)}
+                                        />
+                                        <AssetDetailRow
+                                            label="Nilai perolehan"
+                                            value={formatCurrency(asset.price)}
+                                        />
+                                        <AssetDetailRow
+                                            label="Sumber dana"
+                                            value={asset.fundingSource || '-'}
+                                        />
+                                    </div>
+                                </section>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center justify-between gap-3 border-t border-neutral-200 bg-white px-5 py-3 sm:px-7">
+                        <p className="hidden text-xs text-neutral-400 sm:block">
+                            FAMS · Faculty Asset Management System
+                        </p>
+                        <div className="ml-auto flex gap-2">
+                            {onReport && (
+                                <button
+                                    type="button"
+                                    onClick={onReport}
+                                    className="rounded-xl border border-neutral-200 px-4 py-2.5 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-100"
+                                >
+                                    Buat Pengajuan
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={onClose}
+                                className="rounded-xl bg-neutral-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-neutral-700"
+                            >
+                                Tutup Detail
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <ImagePreviewModal
+                preview={activeImage}
+                heading="Preview Foto Katalog"
+                onClose={() => setActiveImage(null)}
+                onIndexChange={(index) =>
+                    setActiveImage((current) =>
+                        current ? { ...current, index } : current,
+                    )
+                }
+            />
+        </>
+    );
+}
+
+function AssetDetailRow({
+    label,
+    value,
+}: {
+    label: string;
+    value: ReactNode;
+}) {
+    return (
+        <div className="flex items-start justify-between gap-4 text-xs">
+            <span className="shrink-0 text-neutral-400">{label}</span>
+            <span className="max-w-[65%] text-right font-medium leading-5 text-neutral-800">
+                {value}
+            </span>
+        </div>
+    );
+}
+
+function Detail({ label, children }: { label: string; children: string }) {
+    return (
+        <div className="rounded-xl bg-neutral-50 p-3">
+            <p className="text-xs text-neutral-500">{label}</p>
+            <p className="mt-1 text-sm font-semibold text-neutral-800">
+                {children}
+            </p>
+        </div>
+    );
+}
+
+function EmptyState({
+    icon,
+    title,
+    description,
+}: {
+    icon: 'check-circle' | 'clock' | 'wrench' | 'layers';
+    title: string;
+    description: string;
+}) {
+    return (
+        <div className="px-5 py-14 text-center">
+            <Icon name={icon} size={28} className="mx-auto text-neutral-400" />
+            <p className="mt-3 text-sm font-semibold text-neutral-800">
+                {title}
+            </p>
+            <p className="mt-1 text-sm text-neutral-500">{description}</p>
+        </div>
     );
 }

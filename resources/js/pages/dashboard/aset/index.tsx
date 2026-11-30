@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import AssetImagePlaceholder from '../../../components/AssetImagePlaceholder';
 import Icon from '../../../components/Icon';
 import type { IconName } from '../../../components/Icon';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
@@ -12,6 +13,7 @@ import StatusFilterSelect from '../../../components/dashboard/StatusFilterSelect
 import StatusSelect from '../../../components/dashboard/StatusSelect';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
+import ModalImageGallery from '../../../components/ModalImageGallery';
 import {
     managementErrorMessage,
     managementRequest,
@@ -50,6 +52,7 @@ type AssetSource = {
     code: string;
     name: string;
     kind: string;
+    rfidCode: string;
     brand: string;
     model: string;
     specification: string;
@@ -116,7 +119,22 @@ type MasterRecord = {
     locationId: string;
     rfidCode: string;
     images: string[];
+    category?: string;
+    type?: string;
+    brand?: string;
+    model?: string;
+    specification?: string;
+    unit?: string;
+    floor?: string;
+    roomNumber?: string;
+    capacity?: number;
+    area?: number;
+    responsiblePerson?: string;
+    facilities?: string[];
     status?: string;
+    description?: string;
+    createdAt?: string;
+    updatedAt?: string;
 };
 
 type LocationOption = {
@@ -529,6 +547,11 @@ export default function DataAset() {
         return locations.find((location) => location.id === id)?.name ?? '-';
     }
 
+    const selectedMaster =
+        form.category === 'Barang'
+            ? items.find((item) => item.id === form.itemId)
+            : rooms.find((room) => room.id === form.roomId);
+
     return (
         <DashboardLayout>
             <div className="w-full min-w-0 space-y-6">
@@ -549,27 +572,7 @@ export default function DataAset() {
                     ]}
                 />
 
-                {/* PAGE HEADING */}
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                    <div>
-                        <div className="mb-2 flex items-center gap-2 text-xs text-neutral-400">
-                            <span>Manajemen Aset</span>
-                            <Icon name="chevron-right" size={13} />
-                            <span className="font-semibold text-neutral-700">
-                                Data Aset
-                            </span>
-                        </div>
-
-                        <h1 className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
-                            Data Aset
-                        </h1>
-
-                        <p className="mt-2 max-w-xl text-sm leading-6 text-neutral-500">
-                            Kelola seluruh data inventaris barang dan ruangan
-                            yang dimiliki fakultas.
-                        </p>
-                    </div>
-
+                <div className="flex justify-end">
                     <div className="flex flex-col gap-2 sm:flex-row">
                         <ClearManagementDataButton
                             endpoint="/api/admin/assets/clear"
@@ -763,11 +766,7 @@ export default function DataAset() {
                                                             className="h-full w-full object-cover"
                                                         />
                                                     ) : (
-                                                        <Icon
-                                                            name="image"
-                                                            size={18}
-                                                            className="mx-auto text-neutral-400"
-                                                        />
+                                                        <AssetImagePlaceholder compact />
                                                     )}
                                                 </button>
 
@@ -1232,6 +1231,29 @@ export default function DataAset() {
                                         />
                                     </Field>
                                 </div>
+                                {selectedMaster && (
+                                    <div className="grid gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-xs text-neutral-600 sm:grid-cols-2">
+                                        <p><span className="font-semibold text-neutral-800">Sumber:</span> {selectedMaster.code} · {selectedMaster.name}</p>
+                                        <p><span className="font-semibold text-neutral-800">Kategori / jenis:</span> {selectedMaster.category || selectedMaster.type || '-'}</p>
+                                        {form.category === 'Barang' ? (
+                                            <>
+                                                <p><span className="font-semibold text-neutral-800">Merek / model:</span> {selectedMaster.brand || '-'} / {selectedMaster.model || '-'}</p>
+                                                <p><span className="font-semibold text-neutral-800">Satuan / status:</span> {selectedMaster.unit || '-'} / {selectedMaster.status || '-'}</p>
+                                                <p className="sm:col-span-2"><span className="font-semibold text-neutral-800">Spesifikasi:</span> {selectedMaster.specification || '-'}</p>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <p><span className="font-semibold text-neutral-800">Lantai / nomor:</span> {selectedMaster.floor || '-'} / {selectedMaster.roomNumber || '-'}</p>
+                                                <p><span className="font-semibold text-neutral-800">Kapasitas / luas:</span> {selectedMaster.capacity ?? 0} orang / {selectedMaster.area ?? 0} m²</p>
+                                                <p className="sm:col-span-2"><span className="font-semibold text-neutral-800">Fasilitas:</span> {selectedMaster.facilities?.join(', ') || '-'}</p>
+                                            </>
+                                        )}
+                                        <p><span className="font-semibold text-neutral-800">Penanggung jawab:</span> {selectedMaster.responsiblePerson || '-'}</p>
+                                        <p><span className="font-semibold text-neutral-800">Kode RFID:</span> {selectedMaster.rfidCode}</p>
+                                        <p className="sm:col-span-2"><span className="font-semibold text-neutral-800">Deskripsi:</span> {selectedMaster.description || '-'}</p>
+                                        <p><span className="font-semibold text-neutral-800">Dibuat / diperbarui:</span> {selectedMaster.createdAt || '-'} / {selectedMaster.updatedAt || '-'}</p>
+                                    </div>
+                                )}
                             </section>
 
                             {/* ASSET INFORMATION */}
@@ -1492,7 +1514,7 @@ export default function DataAset() {
                         }
                     }}
                 >
-                    <div className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+                    <div className="flex max-h-[92vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                         <div className="flex items-center justify-between border-b border-neutral-100 px-6 py-5">
                             <div>
                                 <h2 className="font-bold text-neutral-950">
@@ -1513,38 +1535,14 @@ export default function DataAset() {
                             </button>
                         </div>
 
-                        <div className="max-h-[75vh] space-y-4 overflow-y-auto p-6">
+                        <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-6 lg:grid-cols-2">
                             {/* DETAIL IMAGES */}
-                            {detailAsset.images.length > 0 && (
-                                <div className="space-y-2">
-                                    <p className="text-xs font-semibold text-neutral-700">
-                                        Foto Aset ({detailAsset.images.length})
-                                    </p>
-
-                                    <div className="grid grid-cols-3 gap-2">
-                                        {detailAsset.images.map((image, index) => (
-                                            <button
-                                                key={index}
-                                                type="button"
-                                                onClick={() =>
-                                                    setImagePreview({
-                                                        images: detailAsset.images,
-                                                        index,
-                                                        entityName: detailAsset.name,
-                                                    })
-                                                }
-                                                className="aspect-square overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100"
-                                            >
-                                                <img
-                                                    src={image}
-                                                    alt={`Foto ${index + 1} ${detailAsset.name}`}
-                                                    className="h-full w-full object-cover transition hover:scale-105"
-                                                />
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
+                            <ModalImageGallery
+                                key={`${detailAsset.id}-asset`}
+                                images={detailAsset.images}
+                                label="Foto sumber aset"
+                                altText={detailAsset.name}
+                            />
 
                             <div>
                                 <p className="text-xs text-neutral-500">
@@ -1596,6 +1594,99 @@ export default function DataAset() {
                                         'Tidak ada deskripsi.'}
                                 </p>
                             </div>
+
+                            {detailAsset.source && (
+                                <section className="space-y-3 rounded-xl border border-neutral-200 p-4">
+                                    <h3 className="text-xs font-bold uppercase tracking-wide text-neutral-800">
+                                        Data Sumber {detailAsset.category}
+                                    </h3>
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        {[
+                                            ['ID sumber', detailAsset.source.id],
+                                            ['Kode sumber', detailAsset.source.code],
+                                            ['Nama sumber', detailAsset.source.name],
+                                            ['Jenis sumber', detailAsset.source.kind],
+                                            ['Kode RFID', detailAsset.source.rfidCode],
+                                            ['ID lokasi sumber', detailAsset.source.locationId],
+                                            ...(detailAsset.category === 'Barang'
+                                                ? [
+                                                      ['Merek', detailAsset.source.brand],
+                                                      ['Model', detailAsset.source.model],
+                                                      ['Spesifikasi', detailAsset.source.specification],
+                                                      ['Satuan', detailAsset.source.unit],
+                                                      ['Status barang', detailAsset.source.status],
+                                                  ]
+                                                : [
+                                                      ['Lantai', detailAsset.source.floor],
+                                                      ['Nomor ruangan', detailAsset.source.roomNumber],
+                                                      ['Kapasitas', `${detailAsset.source.capacity} orang`],
+                                                      ['Luas', `${detailAsset.source.area} m²`],
+                                                      ['Fasilitas', detailAsset.source.facilities.join(', ')],
+                                                  ]),
+                                            ['Penanggung jawab', detailAsset.source.responsiblePerson],
+                                            ['Deskripsi', detailAsset.source.description],
+                                            ['Dibuat', detailAsset.source.createdAt],
+                                            ['Diperbarui', detailAsset.source.updatedAt],
+                                        ].map(([label, value]) => (
+                                            <div key={label}>
+                                                <p className="text-[11px] text-neutral-500">
+                                                    {label}
+                                                </p>
+                                                <p className="mt-1 break-words text-sm font-medium text-neutral-800">
+                                                    {value || '-'}
+                                                </p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    {detailAsset.source.images.length > 0 && (
+                                        <ModalImageGallery
+                                            key={`${detailAsset.id}-source`}
+                                            images={detailAsset.source.images}
+                                            label="Foto data sumber"
+                                            altText={detailAsset.source.name}
+                                        />
+                                    )}
+                                </section>
+                            )}
+
+                            {detailAsset.location && (
+                                <section className="space-y-3 rounded-xl border border-neutral-200 p-4">
+                                    <h3 className="text-xs font-bold uppercase tracking-wide text-neutral-800">
+                                        Data Lokasi
+                                    </h3>
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        {[
+                                            ['Kode lokasi', detailAsset.location.code],
+                                            ['Nama lokasi', detailAsset.location.name],
+                                            ['Jenis lokasi', detailAsset.location.type],
+                                            ['Area', detailAsset.location.area],
+                                            ['Alamat', detailAsset.location.address],
+                                            ['Penanggung jawab', detailAsset.location.responsible],
+                                            ['Telepon', detailAsset.location.phone],
+                                            ['Deskripsi', detailAsset.location.description],
+                                            ['Dibuat', detailAsset.location.createdAt],
+                                            ['Diperbarui', detailAsset.location.updatedAt],
+                                        ].map(([label, value]) => (
+                                            <div key={label}>
+                                                <p className="text-[11px] text-neutral-500">
+                                                    {label}
+                                                </p>
+                                                <p className="mt-1 break-words text-sm font-medium text-neutral-800">
+                                                    {value || '-'}
+                                                </p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    {detailAsset.location.images.length > 0 && (
+                                        <ModalImageGallery
+                                            key={`${detailAsset.id}-location`}
+                                            images={detailAsset.location.images}
+                                            label="Foto lokasi"
+                                            altText={detailAsset.location.name}
+                                        />
+                                    )}
+                                </section>
+                            )}
 
                             <div className="flex justify-end gap-2 pt-2">
                                 <button

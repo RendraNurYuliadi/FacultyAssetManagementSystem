@@ -553,27 +553,7 @@ export default function ManageUser() {
                     ]}
                 />
 
-                {/* PAGE HEADING */}
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                    <div>
-                        <div className="mb-2 flex items-center gap-2 text-xs text-neutral-400">
-                            <span>Manajemen Pengguna</span>
-                            <Icon name="chevron-right" size={13} />
-                            <span className="font-semibold text-neutral-700">
-                                Data Pengguna
-                            </span>
-                        </div>
-
-                        <h1 className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
-                            Data Pengguna
-                        </h1>
-
-                        <p className="mt-2 max-w-xl text-sm leading-6 text-neutral-500">
-                            Kelola data akun pengguna, informasi identitas,
-                            serta hak akses dalam sistem FAMS.
-                        </p>
-                    </div>
-
+                <div className="flex justify-end">
                     <button
                         type="button"
                         onClick={openCreateModal}

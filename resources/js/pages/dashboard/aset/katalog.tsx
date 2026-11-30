@@ -2,20 +2,27 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import AssetImagePlaceholder from '../../../components/AssetImagePlaceholder';
 import Icon from '../../../components/Icon';
 import type { IconName } from '../../../components/Icon';
 import Pagination from '../../../components/Pagination';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import ClearManagementDataButton from '../../../components/dashboard/ClearManagementDataButton';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
+import MaintenanceDetails, {
+    type MaintenanceComplaint,
+} from '../../../components/dashboard/MaintenanceDetails';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
 import StatusFilterSelect from '../../../components/dashboard/StatusFilterSelect';
-import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
-import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
+import ModalImageGallery from '../../../components/ModalImageGallery';
 import {
     managementErrorMessage,
     managementRequest,
 } from '../../../lib/management-client';
+import {
+    getAdaptiveAssetCardClass,
+    getAdaptiveAssetGridClass,
+} from '../../../lib/asset-grid';
 
 type AssetCategory = 'Barang' | 'Ruangan';
 type AssetCondition = 'Baik' | 'Rusak Ringan' | 'Rusak Berat';
@@ -29,6 +36,8 @@ type AssetStatus =
 
 type ItemSource = {
     kind: 'Barang';
+    locationId: string;
+    rfidCode: string;
     code: string;
     name: string;
     type: string;
@@ -40,11 +49,14 @@ type ItemSource = {
     status: string;
     description: string;
     createdAt: string;
+    updatedAt: string;
     images: string[];
 };
 
 type RoomSource = {
     kind: 'Ruangan';
+    locationId: string;
+    rfidCode: string;
     code: string;
     name: string;
     type: string;
@@ -56,6 +68,7 @@ type RoomSource = {
     facilities: string[];
     description: string;
     createdAt: string;
+    updatedAt: string;
     images: string[];
 };
 
@@ -71,6 +84,8 @@ type AssetLocation = {
     phone: string;
     description: string;
     images: string[];
+    createdAt: string;
+    updatedAt: string;
 };
 
 type Asset = {
@@ -142,8 +157,11 @@ export default function KatalogAset() {
     const [statusFilter, setStatusFilter] = useState('Semua');
     const [page, setPage] = useState(1);
     const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
-    const [activeImage, setActiveImage] =
-        useState<ImagePreviewState | null>(null);
+    const [maintenanceComplaint, setMaintenanceComplaint] =
+        useState<MaintenanceComplaint | null>(null);
+    const [maintenanceLoading, setMaintenanceLoading] = useState(false);
+    const [maintenanceError, setMaintenanceError] = useState('');
+    const [maintenanceReloadKey, setMaintenanceReloadKey] = useState(0);
 
     useEffect(() => {
         let active = true;
@@ -171,17 +189,55 @@ export default function KatalogAset() {
     }, [reloadKey]);
 
     useEffect(() => {
-        if (!activeImage) return;
+        const searchParams = new URLSearchParams(window.location.search);
+        const initialSearch = searchParams.get('search');
+        if (initialSearch !== null) setSearch(initialSearch);
+    }, []);
 
-        function handleKeyDown(event: KeyboardEvent) {
-            if (event.key === 'Escape') {
-                setActiveImage(null);
-            }
+    useEffect(() => {
+        if (!selectedAsset || selectedAsset.status !== 'Maintenance') {
+            setMaintenanceComplaint(null);
+            setMaintenanceError('');
+            setMaintenanceLoading(false);
+            return;
         }
 
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [activeImage]);
+        let active = true;
+        setMaintenanceComplaint(null);
+        setMaintenanceError('');
+        setMaintenanceLoading(true);
+
+        managementRequest<{ complaints: MaintenanceComplaint[] }>(
+            '/api/complaints',
+        )
+            .then((response) => {
+                if (!Array.isArray(response.complaints)) {
+                    throw new Error('Data laporan pemeliharaan tidak valid.');
+                }
+
+                if (active) {
+                    setMaintenanceComplaint(
+                        response.complaints.find(
+                            (complaint) =>
+                                complaint.assetId === selectedAsset.id &&
+                                complaint.status === 'Diproses',
+                        ) ?? null,
+                    );
+                }
+            })
+            .catch((error: unknown) => {
+                if (active) {
+                    setMaintenanceError(managementErrorMessage(error));
+                }
+            })
+            .finally(() => {
+                if (active) setMaintenanceLoading(false);
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [selectedAsset, maintenanceReloadKey]);
 
     const filteredAssets = useMemo(() => {
         return assets.filter((asset) => {
@@ -300,7 +356,6 @@ export default function KatalogAset() {
 
     function closeDetail() {
         setSelectedAsset(null);
-        setActiveImage(null);
     }
 
     return (
@@ -318,24 +373,7 @@ export default function KatalogAset() {
                     ]}
                 />
 
-                {/* Page Heading */}
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <div className="mb-2 flex items-center gap-2 text-xs text-neutral-400">
-                            <span>Manajemen Aset</span>
-                            <span>/</span>
-                            <span className="font-medium text-neutral-700">Katalog Aset</span>
-                        </div>
-
-                        <h1 className="text-2xl font-bold tracking-tight text-neutral-900">
-                            Katalog Aset
-                        </h1>
-
-                        <p className="mt-1 text-sm text-neutral-500">
-                            Lihat dan telusuri seluruh aset barang dan ruangan fakultas.
-                        </p>
-                    </div>
-
+                <div className="flex justify-end">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                         <ClearManagementDataButton
                             endpoint="/api/admin/assets/clear"
@@ -474,15 +512,17 @@ export default function KatalogAset() {
                         </button>
                     </div>
                 ) : filteredAssets.length > 0 ? (
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                    <div
+                        className={`grid gap-5 ${getAdaptiveAssetGridClass(paginatedAssets.length)}`}
+                    >
                         {paginatedAssets.map((asset) => (
                             <button
                                 type="button"
                                 key={asset.id}
                                 onClick={() => setSelectedAsset(asset)}
-                                className="group overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left transition duration-200 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg"
+                                className={`group overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left transition duration-200 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${getAdaptiveAssetCardClass(paginatedAssets.length)}`}
                             >
-                                <div className="relative h-52 overflow-hidden bg-neutral-100">
+                                <div className="relative h-56 overflow-hidden bg-neutral-100">
                                     {asset.images.length > 0 ? (
                                         <img
                                             src={asset.images[0]}
@@ -490,14 +530,7 @@ export default function KatalogAset() {
                                             className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                                         />
                                     ) : (
-                                        <div className="flex h-full flex-col items-center justify-center gap-2 text-neutral-400">
-                                            <svg viewBox="0 0 24 24" className="h-10 w-10" fill="none" stroke="currentColor" strokeWidth="1.3">
-                                                <rect x="3" y="3" width="18" height="18" rx="2" />
-                                                <circle cx="8.5" cy="8.5" r="1.5" />
-                                                <path d="m21 15-5-5L5 21" />
-                                            </svg>
-                                            <span className="text-xs">Belum ada foto</span>
-                                        </div>
+                                        <AssetImagePlaceholder />
                                     )}
 
                                     <div className="absolute left-3 top-3">
@@ -614,7 +647,7 @@ export default function KatalogAset() {
                         aria-modal="true"
                         aria-labelledby="asset-detail-title"
                         onClick={(event) => event.stopPropagation()}
-                        className="relative flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+                        className="relative flex max-h-[94vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
                     >
                         {/* Modal Header */}
                         <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-5 py-4 sm:px-7">
@@ -644,60 +677,12 @@ export default function KatalogAset() {
                             <div className="grid grid-cols-1 lg:grid-cols-2">
                                 {/* Images */}
                                 <div className="space-y-3 bg-neutral-50 p-5 sm:p-7">
-                                    <div className="flex items-center justify-between">
-                                        <h3 className="text-sm font-bold text-neutral-800">Dokumentasi Aset</h3>
-                                        <span className="text-xs text-neutral-400">
-                                            {selectedAsset.images.length} foto
-                                        </span>
-                                    </div>
-
-                                    {selectedAsset.images.length > 0 ? (
-                                        <div className="grid grid-cols-2 gap-3">
-                                            {selectedAsset.images.map((image, index) => (
-                                                <button
-                                                    type="button"
-                                                    key={`${image}-${index}`}
-                                                    onClick={() =>
-                                                        setActiveImage({
-                                                            images: selectedAsset.images,
-                                                            index,
-                                                            entityName: selectedAsset.name,
-                                                        })
-                                                    }
-                                                    className={`group relative overflow-hidden rounded-xl border border-neutral-200 bg-white ${
-                                                        index === 0 && selectedAsset.images.length > 2
-                                                            ? 'col-span-2'
-                                                            : ''
-                                                    }`}
-                                                >
-                                                    <img
-                                                        src={image}
-                                                        alt={`${selectedAsset.name} ${index + 1}`}
-                                                        className={`w-full object-cover transition duration-300 group-hover:scale-105 ${
-                                                            index === 0 && selectedAsset.images.length > 2
-                                                                ? 'h-56'
-                                                                : 'h-36'
-                                                        }`}
-                                                    />
-                                                    <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-2 py-1 text-[10px] text-white">
-                                                        Foto {index + 1}
-                                                    </span>
-                                                    <span className="absolute right-2 top-2 rounded-md bg-white/90 px-2 py-1 text-[10px] font-medium text-neutral-700 opacity-0 transition group-hover:opacity-100">
-                                                        Perbesar
-                                                    </span>
-                                                </button>
-                                            ))}
-                                        </div>
-                                    ) : (
-                                        <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-neutral-300 bg-white text-neutral-400">
-                                            <svg viewBox="0 0 24 24" className="h-10 w-10" fill="none" stroke="currentColor" strokeWidth="1.3">
-                                                <rect x="3" y="3" width="18" height="18" rx="2" />
-                                                <circle cx="8.5" cy="8.5" r="1.5" />
-                                                <path d="m21 15-5-5L5 21" />
-                                            </svg>
-                                            <p className="mt-3 text-xs">Belum ada dokumentasi foto</p>
-                                        </div>
-                                    )}
+                                    <ModalImageGallery
+                                        key={`${selectedAsset.id}-asset`}
+                                        images={selectedAsset.images}
+                                        label="Dokumentasi aset"
+                                        altText={selectedAsset.name}
+                                    />
 
                                     <div className="rounded-xl border border-neutral-200 bg-white p-4">
                                         <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">
@@ -745,6 +730,24 @@ export default function KatalogAset() {
                                         </div>
                                     </div>
 
+                                    {selectedAsset.status === 'Maintenance' && (
+                                        <MaintenanceDetails
+                                            complaint={
+                                                maintenanceComplaint ??
+                                                undefined
+                                            }
+                                            isLoading={maintenanceLoading}
+                                            error={
+                                                maintenanceError || undefined
+                                            }
+                                            onRetry={() =>
+                                                setMaintenanceReloadKey(
+                                                    (current) => current + 1,
+                                                )
+                                            }
+                                        />
+                                    )}
+
                                     {/* General Information */}
                                     <section>
                                         <h4 className="mb-3 border-b border-neutral-200 pb-2 text-xs font-bold uppercase tracking-wider text-neutral-800">
@@ -786,6 +789,14 @@ export default function KatalogAset() {
                                                 <DetailRow
                                                     label="Nama"
                                                     value={selectedAsset.source.name || '-'}
+                                                />
+                                                <DetailRow
+                                                    label="ID lokasi sumber"
+                                                    value={selectedAsset.source.locationId || '-'}
+                                                />
+                                                <DetailRow
+                                                    label="Kode RFID sumber"
+                                                    value={selectedAsset.source.rfidCode || '-'}
                                                 />
                                                 <DetailRow
                                                     label={
@@ -851,9 +862,21 @@ export default function KatalogAset() {
                                                     value={formatDate(selectedAsset.source.createdAt)}
                                                 />
                                                 <DetailRow
+                                                    label="Diperbarui"
+                                                    value={formatDate(selectedAsset.source.updatedAt)}
+                                                />
+                                                <DetailRow
                                                     label={`Deskripsi ${selectedAsset.category.toLowerCase()}`}
                                                     value={selectedAsset.source.description || '-'}
                                                 />
+                                                {selectedAsset.source.images.length > 0 && (
+                                                    <ModalImageGallery
+                                                        key={`${selectedAsset.id}-source`}
+                                                        images={selectedAsset.source.images}
+                                                        label="Foto sumber"
+                                                        altText={selectedAsset.source.name}
+                                                    />
+                                                )}
                                             </div>
                                         ) : (
                                             <p className="text-xs leading-5 text-neutral-500">
@@ -903,40 +926,17 @@ export default function KatalogAset() {
                                                         label="Deskripsi lokasi"
                                                         value={selectedAsset.location.description || '-'}
                                                     />
+                                                    <DetailRow
+                                                        label="Dibuat / diperbarui"
+                                                        value={`${formatDate(selectedAsset.location.createdAt)} / ${formatDate(selectedAsset.location.updatedAt)}`}
+                                                    />
                                                     {selectedAsset.location.images.length > 0 && (
-                                                        <div className="pt-1">
-                                                            <p className="mb-2 text-[11px] text-neutral-400">
-                                                                Foto lokasi
-                                                            </p>
-                                                            <div className="flex flex-wrap gap-2">
-                                                                {selectedAsset.location.images.map(
-                                                                    (image, index) => (
-                                                                        <button
-                                                                            type="button"
-                                                                            key={`${image}-${index}`}
-                                                                            onClick={() =>
-                                                                                setActiveImage({
-                                                                                    images:
-                                                                                        selectedAsset.location?.images ?? [],
-                                                                                    index,
-                                                                                    entityName:
-                                                                                        selectedAsset.location?.name ??
-                                                                                        'Lokasi aset',
-                                                                                })
-                                                                            }
-                                                                            className="h-14 w-14 overflow-hidden rounded-lg border border-neutral-200"
-                                                                            aria-label={`Perbesar foto lokasi ${index + 1}`}
-                                                                        >
-                                                                            <img
-                                                                                src={image}
-                                                                                alt={`Lokasi ${selectedAsset.location?.name ?? ''} ${index + 1}`}
-                                                                                className="h-full w-full object-cover"
-                                                                            />
-                                                                        </button>
-                                                                    ),
-                                                                )}
-                                                            </div>
-                                                        </div>
+                                                        <ModalImageGallery
+                                                            key={`${selectedAsset.id}-location`}
+                                                            images={selectedAsset.location.images}
+                                                            label="Foto lokasi"
+                                                            altText={`Lokasi ${selectedAsset.location.name}`}
+                                                        />
                                                     )}
                                                 </>
                                             ) : (
@@ -1000,16 +1000,6 @@ export default function KatalogAset() {
                 </div>
             )}
 
-            <ImagePreviewModal
-                preview={activeImage}
-                heading="Preview Foto Katalog"
-                onClose={() => setActiveImage(null)}
-                onIndexChange={(index) =>
-                    setActiveImage((current) =>
-                        current ? { ...current, index } : current,
-                    )
-                }
-            />
         </DashboardLayout>
     );
 }

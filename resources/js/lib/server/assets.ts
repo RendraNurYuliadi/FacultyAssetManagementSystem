@@ -268,6 +268,7 @@ export function displayAsset(
                   id: source._id.toString(),
                   category: asset.category,
                   locationId: source.locationId ?? '',
+                  rfidCode: source.rfidCode ?? '',
                   code: source.code ?? '',
                   name: source.name ?? '',
                   kind: source.category ?? source.type ?? '',

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import DashboardLayout from '@/components/layouts/DashboardLayout';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
+import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import Icon from '@/components/Icon';
 import {
@@ -118,6 +119,37 @@ export default function RfidManagementPage() {
                         .includes(query),
             );
     }, [assets, returns, search]);
+
+    const metrics = [
+        {
+            label: 'Total aset',
+            value: assets.length,
+            icon: 'package' as const,
+            description: 'Terdaftar di RFID & IoT',
+        },
+        {
+            label: 'Menunggu diambil',
+            value: assets.filter(
+                (asset) => asset.status === 'Diproses Peminjam',
+            ).length,
+            icon: 'clock' as const,
+            description: 'Perlu dipindai saat penyerahan',
+        },
+        {
+            label: 'Menunggu dipindai',
+            value: assets.filter(
+                (asset) => asset.status === 'Diproses Pengembalian',
+            ).length,
+            icon: 'rfid' as const,
+            description: 'Pengembalian belum dirilis',
+        },
+        {
+            label: 'Kode RFID terpasang',
+            value: assets.filter((asset) => Boolean(asset.rfidCode)).length,
+            icon: 'tag' as const,
+            description: 'Aset dengan kode terdaftar',
+        },
+    ];
 
     async function scanRfid(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -255,24 +287,9 @@ export default function RfidManagementPage() {
                     contextLabel="Kontrol status aset"
                     icon="rfid"
                     statusLabel="Mode simulasi RFID"
-                    metrics={[
-                        { label: 'Total aset', value: assets.length },
-                        {
-                            label: 'Menunggu diambil',
-                            value: assets.filter(
-                                (asset) =>
-                                    asset.status === 'Diproses Peminjam',
-                            ).length,
-                        },
-                        {
-                            label: 'Menunggu dipindai saat kembali',
-                            value: assets.filter(
-                                (asset) =>
-                                    asset.status === 'Diproses Pengembalian',
-                            ).length,
-                        },
-                    ]}
+                    metrics={[]}
                 />
+                <DashboardMetricGrid metrics={metrics} />
 
                 {loadError && (
                     <div

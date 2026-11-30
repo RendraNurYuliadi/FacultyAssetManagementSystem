@@ -1,3 +1,4 @@
+import { withActivity } from '@/lib/server/activity';
 import { randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
@@ -14,16 +15,14 @@ import {
 } from '@/lib/server/borrowings';
 import {
     ensureAssetDataModel,
-    listAssetDisplays,
     type AssetDocument,
 } from '@/lib/server/assets';
+import { getBorrowingAssetAvailability } from '@/lib/server/borrowing-availability';
 import type { ManagedUserDocument } from '@/lib/server/user-management';
 import { reportManagementError } from '@/lib/server/management';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-const activeApprovalStatuses = ['Menunggu Persetujuan', 'Disetujui'];
 
 const documentFields = [
     'photo',
@@ -97,84 +96,20 @@ function formatBorrowerType(value: string | null | undefined) {
 
 async function getBorrowableAssets(
     db: Awaited<ReturnType<typeof getDb>>,
-    dateRange?: { start: string; end: string },
+    dateRange?: {
+        start: string;
+        startTime: string;
+        end: string;
+        endTime: string;
+    },
 ): Promise<BorrowingAssetOption[]> {
-    await ensureAssetDataModel(db);
-    const borrowingCollection =
-        db.collection<BorrowingDocument>('borrowings');
-    await ensureBorrowingApprovalStatuses(borrowingCollection);
-    const reservationQuery: Record<string, unknown> = {
-        approvalStatus: { $in: activeApprovalStatuses },
-    };
-    if (dateRange) {
-        reservationQuery.borrowDate = { $lte: dateRange.end };
-        reservationQuery.$or = [
-            { returnDate: { $gte: dateRange.start } },
-            { endDate: { $gte: dateRange.start } },
-        ];
-    }
-
-    const [assetDocuments, reservations, locations] = await Promise.all([
-        db.collection<AssetDocument>('assets').find({}).toArray(),
-        dateRange
-            ? db
-                  .collection<BorrowingDocument>('borrowings')
-                  .find(reservationQuery)
-                  .toArray()
-            : Promise.resolve([] as BorrowingDocument[]),
-        db
-            .collection<{ _id: ObjectId; name?: string }>('locations')
-            .find({}, { projection: { name: 1 } })
-            .toArray(),
-    ]);
-
-    const reservedQuantity = new Map<string, number>();
-    for (const reservation of reservations) {
-        for (const asset of reservation.assets ?? []) {
-            reservedQuantity.set(
-                asset.id,
-                (reservedQuantity.get(asset.id) ?? 0) + asset.quantity,
-            );
-        }
-    }
-
-    const locationNames = new Map(
-        locations.map((location) => [
-            location._id.toString(),
-            location.name ?? '',
-        ]),
-    );
-    const displayedAssets = await listAssetDisplays(db, assetDocuments);
-
-    return displayedAssets.flatMap((asset) => {
-        if (asset.status !== 'Tersedia') return [];
-        const availableQuantity =
-            asset.category === 'Ruangan'
-                ? Math.max(
-                      0,
-                      1 - (reservedQuantity.get(asset.id) ?? 0),
-                  )
-                : Math.max(
-                      0,
-                      asset.quantity -
-                          (reservedQuantity.get(asset.id) ?? 0),
-                  );
-        if (availableQuantity < 1) return [];
-
-        return [
-            {
-                id: asset.id,
-                code: asset.code,
-                name: asset.name,
-                type: asset.category,
-                image: asset.images[0] ?? '',
-                location: locationNames.get(asset.locationId) ?? '',
-                condition: asset.condition,
-                availableQuantity,
-                summary: asset.description,
-            },
-        ];
-    });
+    const availability = await getBorrowingAssetAvailability(db, dateRange);
+    return availability
+        .filter(
+            (asset) =>
+                asset.status === 'Tersedia' && asset.availableQuantity >= 1,
+        )
+        .map(({ status, totalQuantity, reservedQuantity, ...asset }) => asset);
 }
 
 function parseSelectedAssets(form: FormData) {
@@ -350,7 +285,7 @@ function codeForToday() {
         .toUpperCase()}`;
 }
 
-export async function GET(request: Request) {
+async function GETHandler(request: Request) {
     try {
         const user = await getSessionUser();
         if (!user) {
@@ -424,7 +359,7 @@ export async function GET(request: Request) {
     }
 }
 
-export async function POST(request: Request) {
+async function POSTHandler(request: Request) {
     const storedUploads: string[] = [];
     try {
         const user = await getSessionUser();
@@ -444,7 +379,9 @@ export async function POST(request: Request) {
         const db = await getDb();
         const availableAssets = await getBorrowableAssets(db, {
             start: validated.borrowDate,
+            startTime: validated.startTime,
             end: rangeEnd,
+            endTime: validated.endTime,
         });
         const selectedAssets: BorrowingAssetSnapshot[] = [];
 
@@ -472,7 +409,7 @@ export async function POST(request: Request) {
                     );
                 }
                 return errorResponse(
-                    `Aset ${currentAsset.code} berstatus Tersedia, tetapi stoknya sudah terpakai untuk jadwal yang dipilih. Periksa peminjaman lain yang waktunya bertumpang tindih atau pilih jadwal lain.`,
+                    `Aset ${currentAsset.code} masih berstatus Tersedia di katalog, tetapi stok untuk jadwal ini sudah dialokasikan pada pengajuan lain yang waktunya bertumpang-tindih. Kurangi jumlah, pilih aset lain, atau ubah jadwal peminjaman.`,
                     409,
                 );
             }
@@ -611,3 +548,5 @@ export async function POST(request: Request) {
         return reportManagementError('borrowing submission', error);
     }
 }
+export const GET = withActivity(GETHandler);
+export const POST = withActivity(POSTHandler);

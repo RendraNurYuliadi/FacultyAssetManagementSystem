@@ -7,8 +7,10 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import DashboardLayout from '@/components/layouts/DashboardLayout';
+import AssetImagePlaceholder from '@/components/AssetImagePlaceholder';
 import Icon, { type IconName } from '@/components/Icon';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
+import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
 import AccountScopeSelect from '@/components/dashboard/AccountScopeSelect';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import StatusFilterSelect from '@/components/dashboard/StatusFilterSelect';
@@ -75,7 +77,62 @@ type BorrowingAsset = {
     availableQuantity: number;
     summary: string;
     quantity: number;
+    images?: string[];
+    acquisitionDate?: string;
+    price?: number;
+    fundingSource?: string;
+    source?: {
+        category?: AssetType;
+        kind?: string;
+        brand?: string;
+        model?: string;
+        specification?: string;
+        unit?: string;
+        floor?: string;
+        roomNumber?: string;
+        capacity?: number;
+        area?: number;
+        responsiblePerson?: string;
+        facilities?: string[];
+        status?: string;
+        description?: string;
+        images?: string[];
+        createdAt?: string;
+        updatedAt?: string;
+    } | null;
+    locationDetails?: {
+        id?: string;
+        code?: string;
+        name?: string;
+        type?: string;
+        address?: string;
+        area?: string;
+        responsible?: string;
+        phone?: string;
+        description?: string;
+        images?: string[];
+        createdAt?: string;
+        updatedAt?: string;
+    } | null;
 };
+
+type BorrowingAvailability = {
+    id: string;
+    code?: string;
+    name?: string;
+    type?: AssetType;
+    requestedQuantity: number;
+    status: string;
+    totalQuantity: number;
+    reservedQuantity: number;
+    availableQuantity: number;
+    canBorrow: boolean;
+};
+
+type AvailabilityCheck =
+    | { state: 'idle' | 'loading' }
+    | { state: 'ready'; items: BorrowingAvailability[] }
+    | { state: 'error'; message: string };
 
 type BorrowerProfile = {
     name: string;
@@ -90,8 +147,6 @@ type BorrowerProfile = {
     borrowingContext: string;
     address: string;
 };
-
-const ASSET_CAROUSEL_PAGE_SIZE = 3;
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
@@ -189,32 +244,38 @@ type BorrowingForm = typeof emptyForm;
 const steps = [
     {
         title: 'Identitas Peminjam',
-        description: 'Informasi pribadi peminjam',
+        description:
+            'Isi identitas dan kontak orang yang bertanggung jawab atas peminjaman.',
         icon: 'user' as IconName,
     },
     {
         title: 'Organisasi & Kegiatan',
-        description: 'Konteks penggunaan aset',
+        description:
+            'Jelaskan kegiatan serta penanggung jawabnya agar pengelola memahami kebutuhan peminjaman.',
         icon: 'users' as IconName,
     },
     {
         title: 'Pilih Aset',
-        description: 'Aset yang akan dipinjam',
+        description:
+            'Pilih aset dan jumlah yang dibutuhkan. Ketersediaan akan diperiksa lagi sesuai jadwal.',
         icon: 'package' as IconName,
     },
     {
         title: 'Jadwal Peminjaman',
-        description: 'Waktu penggunaan aset',
+        description:
+            'Tentukan tanggal dan jam mulai hingga selesai menggunakan aset.',
         icon: 'calendar-days' as IconName,
     },
     {
         title: 'Dokumen Pendukung',
-        description: 'Unggah dokumen persyaratan',
+        description:
+            'Unggah surat pengajuan, kartu identitas, dan dokumen pendukung yang diminta.',
         icon: 'file-text' as IconName,
     },
     {
         title: 'Konfirmasi Pengajuan',
-        description: 'Periksa dan kirim pengajuan',
+        description:
+            'Periksa ringkasan dan ketersediaan aset, lalu kirim untuk ditinjau pengelola.',
         icon: 'clipboard-check' as IconName,
     },
 ];
@@ -492,7 +553,10 @@ export default function PeminjamanIndex() {
     const [detailItem, setDetailItem] = useState<Borrowing | null>(null);
     const [form, setForm] = useState<BorrowingForm>({ ...emptyForm });
     const [formError, setFormError] = useState('');
-    const [assetCarouselPage, setAssetCarouselPage] = useState(0);
+    const [assetSearch, setAssetSearch] = useState('');
+    const [availabilityCheck, setAvailabilityCheck] =
+        useState<AvailabilityCheck>({ state: 'idle' });
+    const [availabilityRefreshKey, setAvailabilityRefreshKey] = useState(0);
 
     const perPage = 5;
 
@@ -529,6 +593,81 @@ export default function PeminjamanIndex() {
             active = false;
         };
     }, [reloadKey, dataScope]);
+
+    useEffect(() => {
+        if (
+            !modalOpen ||
+            currentStep !== 5 ||
+            !form.borrowDate ||
+            !form.endDate ||
+            form.selectedAssets.length === 0
+        ) {
+            setAvailabilityCheck({ state: 'idle' });
+            return;
+        }
+
+        let active = true;
+        const params = new URLSearchParams({
+            start: form.borrowDate,
+            startTime: form.startTime,
+            end: form.endDate,
+            endTime: form.endTime,
+            assets: JSON.stringify(
+                form.selectedAssets.map(({ id, quantity }) => ({
+                    id,
+                    quantity,
+                })),
+            ),
+        });
+        setAvailabilityCheck({ state: 'loading' });
+        managementRequest<{ availability: BorrowingAvailability[] }>(
+            `/api/borrowings/availability?${params.toString()}`,
+        )
+            .then((response) => {
+                if (!Array.isArray(response.availability)) {
+                    throw new Error('Data ketersediaan aset tidak valid.');
+                }
+                if (
+                    form.selectedAssets.some(
+                        ({ id }) =>
+                            !response.availability.some(
+                                (asset) => asset.id === id,
+                            ),
+                    )
+                ) {
+                    throw new Error(
+                        'Data ketersediaan belum mencakup semua aset yang dipilih.',
+                    );
+                }
+                if (active) {
+                    setAvailabilityCheck({
+                        state: 'ready',
+                        items: response.availability,
+                    });
+                }
+            })
+            .catch((error: unknown) => {
+                if (active) {
+                    setAvailabilityCheck({
+                        state: 'error',
+                        message: managementErrorMessage(error),
+                    });
+                }
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [
+        availabilityRefreshKey,
+        currentStep,
+        form.borrowDate,
+        form.endDate,
+        form.endTime,
+        form.selectedAssets,
+        form.startTime,
+        modalOpen,
+    ]);
 
     const filteredItems = useMemo(() => {
         return borrowings.filter((item) => {
@@ -568,13 +707,22 @@ export default function PeminjamanIndex() {
             ),
         [borrowableAssetRecords, form.assetType],
     );
-    const assetCarouselPages = Math.max(1, Math.ceil(
-        borrowableAssets.length / ASSET_CAROUSEL_PAGE_SIZE,
-    ));
-    const visibleBorrowableAssets = borrowableAssets.slice(
-        assetCarouselPage * ASSET_CAROUSEL_PAGE_SIZE,
-        (assetCarouselPage + 1) * ASSET_CAROUSEL_PAGE_SIZE,
-    );
+    const filteredBorrowableAssets = useMemo(() => {
+        const query = assetSearch.trim().toLocaleLowerCase('id-ID');
+        if (!query) return borrowableAssets;
+
+        return borrowableAssets.filter((asset) =>
+            [
+                asset.name,
+                asset.code,
+                asset.location,
+                asset.summary,
+                asset.condition,
+            ].some((value) =>
+                value.toLocaleLowerCase('id-ID').includes(query),
+            ),
+        );
+    }, [assetSearch, borrowableAssets]);
     const selectedAssetTypes = Array.from(
         new Set(form.selectedAssets.map((asset) => asset.type)),
     );
@@ -590,18 +738,15 @@ export default function PeminjamanIndex() {
     const selectedRoomQuantity = form.selectedAssets
         .filter((asset) => asset.type === 'Ruangan')
         .reduce((total, asset) => total + asset.quantity, 0);
+    const hasAvailabilityConflict =
+        availabilityCheck.state === 'ready' &&
+        availabilityCheck.items.some((asset) => !asset.canBorrow);
 
     const stats = [
         {
             label: 'Total Peminjaman',
             value: borrowings.length,
             icon: 'clipboard-list' as IconName,
-            card: 'border-gray-900 bg-gray-950 text-white',
-            labelColor: 'text-gray-300',
-            valueColor: 'text-white',
-            descriptionColor: 'text-gray-400',
-            iconColor: 'bg-white/10 text-white',
-            texture: 'radial-gradient(circle at 1px 1px, rgba(255,255,255,.14) 1px, transparent 0)',
             description: 'Seluruh pengajuan',
         },
         {
@@ -612,12 +757,6 @@ export default function PeminjamanIndex() {
             )
                 .length,
             icon: 'clock' as IconName,
-            card: 'border-gray-700 bg-gray-800 text-white',
-            labelColor: 'text-gray-300',
-            valueColor: 'text-white',
-            descriptionColor: 'text-gray-400',
-            iconColor: 'bg-white/10 text-gray-100',
-            texture: 'repeating-linear-gradient(135deg, rgba(255,255,255,.055) 0px, rgba(255,255,255,.055) 1px, transparent 1px, transparent 10px)',
             description: 'Perlu ditinjau',
         },
         {
@@ -625,12 +764,6 @@ export default function PeminjamanIndex() {
             value: borrowings.filter((item) => item.approvalStatus === 'Disetujui')
                 .length,
             icon: 'check-circle' as IconName,
-            card: 'border-gray-300 bg-gray-200 text-gray-950',
-            labelColor: 'text-gray-600',
-            valueColor: 'text-gray-950',
-            descriptionColor: 'text-gray-600',
-            iconColor: 'bg-white/70 text-gray-800',
-            texture: 'radial-gradient(circle at 1px 1px, rgba(17,24,39,.11) 1px, transparent 0)',
             description: 'Disetujui pengelola',
         },
         {
@@ -639,12 +772,6 @@ export default function PeminjamanIndex() {
                 (item) => item.approvalStatus === 'Tidak Disetujui',
             ).length,
             icon: 'x-circle' as IconName,
-            card: 'border-gray-200 bg-white text-gray-950',
-            labelColor: 'text-gray-500',
-            valueColor: 'text-gray-950',
-            descriptionColor: 'text-gray-500',
-            iconColor: 'bg-gray-100 text-gray-700',
-            texture: 'repeating-linear-gradient(45deg, rgba(17,24,39,.035) 0px, rgba(17,24,39,.035) 1px, transparent 1px, transparent 9px)',
             description: 'Ditolak pengelola',
         },
     ];
@@ -680,7 +807,7 @@ export default function PeminjamanIndex() {
     const changeAssetType = (type: AssetType) => {
         setForm((previous) => ({ ...previous, assetType: type }));
         setFormError('');
-        setAssetCarouselPage(0);
+        setAssetSearch('');
     };
 
     const addBorrowableAsset = (
@@ -1401,66 +1528,56 @@ export default function PeminjamanIndex() {
                             )}
                         </div>
 
-                        <div className="mb-4 flex items-center justify-between gap-3">
+                        <div className="mb-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(240px,360px)] md:items-end">
                             <div>
                                 <h4 className="text-sm font-semibold text-gray-800">
                                     Katalog {form.assetType}
                                 </h4>
                                 <p className="mt-1 text-xs text-gray-400">
-                                    Pilih aset yang ingin dimasukkan ke
-                                    pengajuan.
+                                    Cari nama, kode, lokasi, atau detail aset
+                                    yang ingin dipinjam.
                                 </p>
                             </div>
-                            <div className="flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    aria-label="Aset sebelumnya"
-                                    disabled={assetCarouselPage === 0}
-                                    onClick={() =>
-                                        setAssetCarouselPage((page) =>
-                                            Math.max(0, page - 1),
-                                        )
+                            <label className="relative block">
+                                <span className="sr-only">
+                                    Cari {form.assetType.toLowerCase()}
+                                </span>
+                                <Icon
+                                    name="search"
+                                    size={16}
+                                    className="absolute top-1/2 left-3.5 -translate-y-1/2 text-gray-400"
+                                />
+                                <input
+                                    type="search"
+                                    value={assetSearch}
+                                    onChange={(event) =>
+                                        setAssetSearch(event.target.value)
                                     }
-                                    className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
-                                >
-                                    <Icon name="chevron-left" size={17} />
-                                </button>
-                                <button
-                                    type="button"
-                                    aria-label="Aset berikutnya"
-                                    disabled={
-                                        assetCarouselPage >=
-                                        assetCarouselPages - 1
-                                    }
-                                    onClick={() =>
-                                        setAssetCarouselPage((page) =>
-                                            Math.min(
-                                                assetCarouselPages - 1,
-                                                page + 1,
-                                            ),
-                                        )
-                                    }
-                                    className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
-                                >
-                                    <Icon name="chevron-right" size={17} />
-                                </button>
-                            </div>
+                                    placeholder={`Cari ${form.assetType.toLowerCase()}...`}
+                                    className="h-10 w-full rounded-xl border border-gray-200 bg-white pr-3 pl-10 text-xs text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-gray-400 focus:ring-2 focus:ring-gray-200"
+                                />
+                            </label>
                         </div>
 
                         {borrowableAssets.length === 0 ? (
                             <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 px-5 py-10 text-center text-sm text-gray-500 sm:col-span-2 xl:col-span-3">
                                 Tidak ada aset {form.assetType.toLowerCase()} yang tersedia saat ini.
                             </div>
+                        ) : filteredBorrowableAssets.length === 0 ? (
+                            <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 px-5 py-10 text-center text-sm text-gray-500">
+                                Tidak ada {form.assetType.toLowerCase()} yang cocok dengan pencarian.
+                            </div>
                         ) : (
-                        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                            {visibleBorrowableAssets.map((asset) => {
-                                const selectedAsset =
-                                    form.selectedAssets.find(
-                                        (selected) =>
-                                            selected.id === asset.id,
-                                    );
+                        <div className="max-h-[560px] overflow-y-auto overscroll-contain pr-1">
+                            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                                {filteredBorrowableAssets.map((asset) => {
+                                    const selectedAsset =
+                                        form.selectedAssets.find(
+                                            (selected) =>
+                                                selected.id === asset.id,
+                                        );
 
-                                return (
+                                    return (
                                     <article
                                         key={asset.id}
                                         className={`overflow-hidden rounded-2xl border bg-white transition ${
@@ -1477,9 +1594,7 @@ export default function PeminjamanIndex() {
                                                     className="h-full w-full object-cover transition duration-500 hover:scale-105"
                                                 />
                                             ) : (
-                                                <div className="flex h-full items-center justify-center text-gray-400">
-                                                    <Icon name="image" size={30} />
-                                                </div>
+                                                <AssetImagePlaceholder />
                                             )}
                                             <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-gray-700 shadow-sm">
                                                 {asset.type}
@@ -1621,29 +1736,15 @@ export default function PeminjamanIndex() {
                                             )}
                                         </div>
                                     </article>
-                                );
-                            })}
+                                    );
+                                })}
+                            </div>
                         </div>
                         )}
 
-                        <div className="mt-3 flex items-center justify-between text-xs text-gray-400">
-                            <span>
-                                Menampilkan{' '}
-                                {assetCarouselPage *
-                                    ASSET_CAROUSEL_PAGE_SIZE +
-                                    1}
-                                –
-                                {Math.min(
-                                    (assetCarouselPage + 1) *
-                                        ASSET_CAROUSEL_PAGE_SIZE,
-                                    borrowableAssets.length,
-                                )}{' '}
-                                dari {borrowableAssets.length} aset
-                            </span>
-                            <span>
-                                Halaman {assetCarouselPage + 1} dari{' '}
-                                {assetCarouselPages}
-                            </span>
+                        <div className="mt-3 text-xs text-gray-400">
+                            Menampilkan {filteredBorrowableAssets.length} dari{' '}
+                            {borrowableAssets.length} {form.assetType.toLowerCase()}
                         </div>
 
                         <div className="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-4">
@@ -2135,17 +2236,216 @@ export default function PeminjamanIndex() {
                                     </div>
                                 </div>
 
+                                <div
+                                    className={`mt-4 rounded-xl border p-4 ${
+                                        hasAvailabilityConflict
+                                            ? 'border-amber-200 bg-amber-50'
+                                            : availabilityCheck.state === 'ready'
+                                              ? 'border-emerald-200 bg-emerald-50'
+                                              : 'border-gray-200 bg-gray-50'
+                                    }`}
+                                >
+                                    <div className="flex items-start gap-3">
+                                        <Icon
+                                            name={
+                                                availabilityCheck.state ===
+                                                'loading'
+                                                    ? 'refresh-cw'
+                                                    : hasAvailabilityConflict
+                                                      ? 'alert-circle'
+                                                      : 'calendar-days'
+                                            }
+                                            size={18}
+                                            className={`mt-0.5 shrink-0 ${
+                                                hasAvailabilityConflict
+                                                    ? 'text-amber-700'
+                                                    : 'text-gray-700'
+                                            } ${
+                                                availabilityCheck.state ===
+                                                'loading'
+                                                    ? 'animate-spin'
+                                                    : ''
+                                            }`}
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <h5 className="text-sm font-semibold text-gray-900">
+                                                Ketersediaan aset untuk jadwal ini
+                                            </h5>
+                                            {availabilityCheck.state ===
+                                                'loading' && (
+                                                <p className="mt-1 text-xs text-gray-600">
+                                                    Sedang memeriksa stok pada{' '}
+                                                    {formatDate(form.borrowDate)}{' '}
+                                                    pukul {form.startTime} sampai{' '}
+                                                    {formatDate(form.endDate)}{' '}
+                                                    pukul {form.endTime}.
+                                                </p>
+                                            )}
+                                            {availabilityCheck.state ===
+                                                'error' && (
+                                                <div className="mt-1">
+                                                    <p className="text-xs leading-5 text-gray-700">
+                                                        Kondisi terbaru belum
+                                                        berhasil dimuat:{' '}
+                                                        {availabilityCheck.message}{' '}
+                                                        Pengajuan tetap akan
+                                                        diperiksa ulang saat
+                                                        dikirim.
+                                                    </p>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setAvailabilityRefreshKey(
+                                                                (key) => key + 1,
+                                                            )
+                                                        }
+                                                        className="mt-2 text-xs font-semibold text-gray-800 underline underline-offset-2"
+                                                    >
+                                                        Coba periksa lagi
+                                                    </button>
+                                                </div>
+                                            )}
+                                            {availabilityCheck.state ===
+                                                'ready' && (
+                                                <>
+                                                    <p className="mt-1 text-xs leading-5 text-gray-700">
+                                                        Status “Tersedia” di
+                                                        katalog adalah kondisi
+                                                        umum. Stok di bawah ini
+                                                        sudah memperhitungkan
+                                                        pengajuan lain yang
+                                                        menunggu persetujuan atau
+                                                        telah disetujui pada
+                                                        jadwal yang
+                                                        bertumpang-tindih.
+                                                    </p>
+                                                    <div className="mt-3 space-y-2">
+                                                        {form.selectedAssets.map(
+                                                            (selected) => {
+                                                                const current =
+                                                                    availabilityCheck.items.find(
+                                                                        (item) =>
+                                                                            item.id ===
+                                                                            selected.id,
+                                                                    );
+                                                                const canBorrow =
+                                                                    current?.canBorrow ??
+                                                                    false;
+
+                                                                return (
+                                                                    <div
+                                                                        key={
+                                                                            selected.id
+                                                                        }
+                                                                        className="flex flex-col gap-1 rounded-lg border border-white/80 bg-white/80 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
+                                                                    >
+                                                                        <div className="min-w-0">
+                                                                            <p className="truncate text-xs font-semibold text-gray-800">
+                                                                                {selected.code}{' '}
+                                                                                ·{' '}
+                                                                                {selected.name}
+                                                                            </p>
+                                                                            <p className="mt-0.5 text-[11px] text-gray-600">
+                                                                                Status
+                                                                                aset:{' '}
+                                                                                {current?.status ??
+                                                                                    'Tidak ditemukan'}
+                                                                            </p>
+                                                                        </div>
+                                                                        <p
+                                                                            className={`text-xs font-semibold ${
+                                                                                canBorrow
+                                                                                    ? 'text-emerald-700'
+                                                                                    : 'text-amber-800'
+                                                                            }`}
+                                                                        >
+                                                                            {current
+                                                                                ? current.canBorrow
+                                                                                    ? `Bisa dipinjam untuk jadwal ini · ${current.availableQuantity} tersedia dari ${current.totalQuantity} total`
+                                                                                    : current.status !==
+                                                                                        'Tersedia'
+                                                                                      ? `Tidak bisa dipinjam saat ini · status aset ${current.status}`
+                                                                                      : `Stok belum cukup · ${current.availableQuantity} tersedia, ${current.requestedQuantity} diminta`
+                                                                                : 'Data ketersediaan tidak ditemukan'}
+                                                                        </p>
+                                                                        {current &&
+                                                                            current.reservedQuantity >
+                                                                                0 && (
+                                                                            <p className="text-[11px] text-gray-600">
+                                                                                {current.reservedQuantity}{' '}
+                                                                                {current.type ===
+                                                                                'Ruangan'
+                                                                                    ? 'ruangan'
+                                                                                    : 'unit'}{' '}
+                                                                                sudah dipesan
+                                                                                melalui
+                                                                                pengajuan lain
+                                                                                pada waktu yang
+                                                                                bertabrakan.
+                                                                            </p>
+                                                                        )}
+                                                                    </div>
+                                                                );
+                                                            },
+                                                        )}
+                                                    </div>
+                                                </>
+                                            )}
+                                            {hasAvailabilityConflict && (
+                                                <div className="mt-3">
+                                                    <p className="text-xs font-medium leading-5 text-amber-900">
+                                                        Ada aset yang belum
+                                                        dapat dipinjam pada
+                                                        jadwal ini. Kurangi
+                                                        jumlah, pilih aset lain,
+                                                        atau ubah jadwal sesuai
+                                                        keterangan di atas.
+                                                    </p>
+                                                    <div className="mt-2 flex flex-wrap gap-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setCurrentStep(2);
+                                                                setFormError('');
+                                                            }}
+                                                            className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                                                        >
+                                                            Ubah aset/jumlah
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setCurrentStep(3);
+                                                                setFormError('');
+                                                            }}
+                                                            className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                                                        >
+                                                            Ubah jadwal
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                                     {form.selectedAssets.map((asset) => (
                                         <div
                                             key={asset.id}
                                             className="flex min-w-0 gap-3 rounded-xl border border-gray-100 p-3"
                                         >
-                                            <img
-                                                src={asset.image}
-                                                alt={asset.name}
-                                                className="h-20 w-24 shrink-0 rounded-lg bg-gray-100 object-cover"
-                                            />
+                                            {asset.image ? (
+                                                <img
+                                                    src={asset.image}
+                                                    alt={asset.name}
+                                                    className="h-20 w-24 shrink-0 rounded-lg object-cover"
+                                                />
+                                            ) : (
+                                                <div className="h-20 w-24 shrink-0 overflow-hidden rounded-lg">
+                                                    <AssetImagePlaceholder compact />
+                                                </div>
+                                            )}
                                             <div className="min-w-0">
                                                 <p className="text-[10px] font-medium text-gray-400">
                                                     {asset.code}
@@ -2291,91 +2591,14 @@ export default function PeminjamanIndex() {
                             ? 'Semua akun'
                             : 'Akun saya'
                     }
-                    metrics={[
-                        { label: 'Total peminjaman', value: borrowings.length },
-                        {
-                            label: 'Menunggu persetujuan',
-                            value: borrowings.filter(
-                                (item) =>
-                                    item.approvalStatus ===
-                                    'Menunggu Persetujuan',
-                            ).length,
-                        },
-                    ]}
+                    metrics={[]}
                 />
 
-                {/* Breadcrumb */}
-                <div className="flex items-center gap-2 text-xs text-gray-400">
-                    <span>Dashboard</span>
-                    <Icon name="chevron-right" size={13} />
-                    <span className="font-medium text-gray-600">
-                        Peminjaman
-                    </span>
-                </div>
-
-                {/* Statistics */}
-                <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    {stats.map((stat) => (
-                        <div
-                            key={stat.label}
-                            className={`group relative isolate overflow-hidden rounded-2xl border p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg ${stat.card}`}
-                        >
-                            <div
-                                aria-hidden="true"
-                                className="pointer-events-none absolute inset-0 -z-10 opacity-70 transition duration-300 group-hover:scale-105 group-hover:opacity-100"
-                                style={{
-                                    backgroundImage: stat.texture,
-                                    backgroundSize:
-                                        stat.label === 'Total Peminjaman'
-                                            ? '14px 14px'
-                                            : 'auto',
-                                }}
-                            />
-                            <div
-                                aria-hidden="true"
-                                className="pointer-events-none absolute -right-10 -top-12 -z-10 h-36 w-36 rounded-full border border-current opacity-[0.08] transition duration-300 group-hover:scale-110"
-                            />
-                            <div className="relative flex min-h-28 items-start justify-between gap-3">
-                                <div className="flex min-h-28 flex-col">
-                                    <p className={`text-sm font-medium ${stat.labelColor}`}>
-                                        {stat.label}
-                                    </p>
-                                    <p className={`mt-2 text-4xl font-bold tracking-tight ${stat.valueColor}`}>
-                                        {stat.value}
-                                    </p>
-                                    <div className="mt-auto flex items-center gap-2 pt-2">
-                                        <span className="h-px w-5 bg-current opacity-30" />
-                                        <p className={`text-xs ${stat.descriptionColor}`}>
-                                            {stat.description}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div
-                                    className={`rounded-xl p-3 shadow-sm ring-1 ring-current/5 transition duration-300 group-hover:rotate-3 group-hover:scale-105 ${stat.iconColor}`}
-                                >
-                                    <Icon name={stat.icon} size={21} />
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </section>
+                <DashboardMetricGrid metrics={stats} />
 
                 {/* Table */}
                 <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-                    <div className="flex flex-col gap-4 border-b border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <h2 className="text-base font-semibold text-gray-900">
-                                {dataScope === 'all'
-                                    ? 'Data Peminjaman Semua Pengguna'
-                                    : 'Data Peminjaman Saya'}
-                            </h2>
-                            <p className="mt-1 text-xs text-gray-400">
-                                {dataScope === 'all'
-                                    ? 'Pengajuan peminjaman dari semua akun.'
-                                    : 'Seluruh pengajuan peminjaman dari akun Anda.'}
-                            </p>
-                        </div>
-
+                    <div className="flex justify-end border-b border-gray-100 p-5">
                         <button
                             type="button"
                             onClick={openCreateModal}
@@ -2800,6 +3023,34 @@ export default function PeminjamanIndex() {
                                 </div>
                             </div>
 
+                            <div className="shrink-0 border-b border-gray-100 px-5 py-3 sm:px-7">
+                                <div className="flex items-start gap-3 rounded-xl bg-gray-50 px-3.5 py-3">
+                                    <Icon
+                                        name="info"
+                                        size={16}
+                                        className="mt-0.5 shrink-0 text-gray-600"
+                                    />
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-semibold text-gray-800">
+                                            Langkah {currentStep + 1}:{' '}
+                                            {steps[currentStep].description}
+                                        </p>
+                                        {currentStep < steps.length - 1 ? (
+                                            <p className="mt-1 text-[11px] text-gray-600">
+                                                Berikutnya:{' '}
+                                                {steps[currentStep + 1].title}.
+                                            </p>
+                                        ) : (
+                                            <p className="mt-1 text-[11px] text-gray-600">
+                                                Pengajuan baru diproses
+                                                setelah Anda memilih Kirim
+                                                Pengajuan.
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+
                             {/* Form Content */}
                             <form
                                 onSubmit={handleSubmit}
@@ -2815,7 +3066,35 @@ export default function PeminjamanIndex() {
                                                 size={17}
                                                 className="mt-0.5 shrink-0"
                                             />
-                                            <span>{formError}</span>
+                                            <div>
+                                                <p>{formError}</p>
+                                                {formError.includes(
+                                                    'sudah dialokasikan',
+                                                ) && (
+                                                    <div className="mt-2 flex flex-wrap gap-3 text-xs font-semibold">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setCurrentStep(2);
+                                                                setFormError('');
+                                                            }}
+                                                            className="underline underline-offset-2"
+                                                        >
+                                                            Ubah aset/jumlah
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setCurrentStep(3);
+                                                                setFormError('');
+                                                            }}
+                                                            className="underline underline-offset-2"
+                                                        >
+                                                            Ubah jadwal
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
                                     )}
                                 </div>
@@ -2859,13 +3138,21 @@ export default function PeminjamanIndex() {
                                     ) : (
                                         <button
                                             type="submit"
-                                            disabled={submitting}
+                                            disabled={
+                                                submitting ||
+                                                availabilityCheck.state ===
+                                                    'loading' ||
+                                                hasAvailabilityConflict
+                                            }
                                             className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
                                         >
                                             <Icon name="send" size={16} />
                                             {submitting
                                                 ? 'Mengirim...'
-                                                : 'Kirim Pengajuan'}
+                                                : availabilityCheck.state ===
+                                                    'loading'
+                                                  ? 'Memeriksa stok...'
+                                                  : 'Kirim Pengajuan'}
                                         </button>
                                     )}
                                 </div>

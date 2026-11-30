@@ -75,7 +75,7 @@ export default function ImagePreviewModal({
             aria-modal="true"
             aria-label={heading}
         >
-            <div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-white/10 bg-white p-3 shadow-2xl sm:p-4">
+            <div className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-white/10 bg-white p-3 shadow-2xl sm:p-4">
                 <div className="flex items-center justify-between gap-3 px-1 pb-3">
                     <div className="min-w-0">
                         <h2 className="text-sm font-semibold text-neutral-950">
@@ -103,11 +103,11 @@ export default function ImagePreviewModal({
                     </div>
                 </div>
 
-                <div className="relative flex max-h-[75vh] min-h-[200px] items-center justify-center overflow-hidden rounded-xl bg-neutral-100">
+                <div className="relative flex max-h-[62vh] min-h-[200px] items-center justify-center overflow-hidden rounded-xl bg-neutral-100">
                     <img
                         src={activePreview.images[activePreview.index]}
                         alt={imageName}
-                        className="max-h-[75vh] max-w-full object-contain"
+                        className="max-h-[62vh] max-w-full object-contain"
                     />
 
                     {activePreview.images.length > 1 && (
@@ -131,6 +131,30 @@ export default function ImagePreviewModal({
                         </>
                     )}
                 </div>
+                {activePreview.images.length > 1 && (
+                    <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                        {activePreview.images.map((image, index) => (
+                            <button
+                                key={`${image}-${index}`}
+                                type="button"
+                                onClick={() => onIndexChange(index)}
+                                aria-label={`Tampilkan foto ${index + 1} dari ${activePreview.images.length}`}
+                                aria-pressed={activePreview.index === index}
+                                className={`size-14 shrink-0 overflow-hidden rounded-lg border-2 transition sm:size-16 ${
+                                    activePreview.index === index
+                                        ? 'border-orange-500'
+                                        : 'border-transparent hover:border-orange-200'
+                                }`}
+                            >
+                                <img
+                                    src={image}
+                                    alt=""
+                                    className="h-full w-full object-cover"
+                                />
+                            </button>
+                        ))}
+                    </div>
+                )}
             </div>
         </div>
     );

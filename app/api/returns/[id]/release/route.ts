@@ -1,3 +1,4 @@
+import { withActivity } from '@/lib/server/activity';
 import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/server/db';
@@ -35,7 +36,7 @@ function errorResponse(message: string, status = 422) {
     return NextResponse.json({ message }, { status });
 }
 
-export async function POST(request: Request, { params }: RouteContext) {
+async function POSTHandler(request: Request, { params }: RouteContext) {
     try {
         const access = await requireBorrowingManager();
         if (access.response) return access.response;
@@ -254,3 +255,4 @@ export async function POST(request: Request, { params }: RouteContext) {
         return reportManagementError('return asset release', error);
     }
 }
+export const POST = withActivity(POSTHandler);

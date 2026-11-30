@@ -6,12 +6,14 @@ import type { DashboardMenuItem } from '../../types/dashboard';
 
 type SidebarMenuProps = {
     item: DashboardMenuItem;
+    badgeCounts?: Record<string, number>;
     collapsed?: boolean;
     onNavigate?: () => void;
 };
 
 export default function SidebarMenu({
     item,
+    badgeCounts = {},
     collapsed = false,
     onNavigate,
 }: SidebarMenuProps) {
@@ -27,6 +29,13 @@ export default function SidebarMenu({
     const isChildActive = item.children?.some((child) =>
         isActive(child.href),
     );
+    const badgeCount = item.children?.length
+        ? item.children.reduce(
+              (total, child) => total + (badgeCounts[child.href] ?? 0),
+              0,
+          )
+        : (badgeCounts[item.href] ?? 0);
+    const badgeLabel = badgeCount > 99 ? '99+' : badgeCount.toLocaleString('id-ID');
 
     const [isOpen, setIsOpen] = useState(Boolean(isChildActive));
 
@@ -36,7 +45,11 @@ export default function SidebarMenu({
         }
     }, [isChildActive]);
 
-    const active = isActive(item.href);
+    const active =
+        currentPath === item.href ||
+        (hasChildren &&
+            item.href !== '/dashboard' &&
+            currentPath.startsWith(`${item.href}/`));
 
     if (!hasChildren) {
         return (
@@ -48,7 +61,9 @@ export default function SidebarMenu({
                     active
                         ? 'bg-primary-500 font-semibold text-white shadow-sm'
                         : 'text-neutral-300 hover:bg-white/10 hover:text-white'
-                } ${collapsed ? 'justify-center px-2' : ''}`}
+                } ${collapsed ? 'justify-center px-2' : ''} ${
+                    badgeCount > 0 && collapsed ? 'relative' : ''
+                }`}
             >
                 <Icon
                     name={item.icon}
@@ -56,6 +71,18 @@ export default function SidebarMenu({
                 />
 
                 {!collapsed && <span>{item.title}</span>}
+                {badgeCount > 0 && (
+                    <span
+                        aria-label={`${badgeCount} pengingat`}
+                        className={`flex min-w-5 items-center justify-center rounded-full bg-primary-500 px-1.5 py-0.5 text-[9px] font-bold leading-none text-white ${
+                            collapsed
+                                ? 'absolute -top-1 -right-1 ring-2 ring-charcoal-900'
+                                : 'ml-auto'
+                        }`}
+                    >
+                        {badgeLabel}
+                    </span>
+                )}
             </Link>
         );
     }
@@ -72,7 +99,7 @@ export default function SidebarMenu({
                         setIsOpen(!isOpen);
                     }
                 }}
-                className={`flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
+                className={`relative flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
                     isChildActive
                         ? 'bg-white/10 text-white'
                         : 'text-neutral-300 hover:bg-white/10 hover:text-white'
@@ -95,7 +122,24 @@ export default function SidebarMenu({
                                 isOpen ? 'rotate-90' : ''
                             }`}
                         />
+
+                        {badgeCount > 0 && (
+                            <span
+                                aria-label={`${badgeCount} pengingat`}
+                                className="ml-auto flex min-w-5 items-center justify-center rounded-full bg-primary-500 px-1.5 py-0.5 text-[9px] font-bold leading-none text-white"
+                            >
+                                {badgeLabel}
+                            </span>
+                        )}
                     </>
+                )}
+                {badgeCount > 0 && collapsed && (
+                    <span
+                        aria-label={`${badgeCount} pengingat`}
+                        className="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full bg-primary-500 px-1.5 py-0.5 text-[9px] font-bold leading-none text-white ring-2 ring-charcoal-900"
+                    >
+                        {badgeLabel}
+                    </span>
                 )}
             </button>
 
@@ -109,13 +153,27 @@ export default function SidebarMenu({
                                 key={child.href}
                                 href={child.href}
                                 onClick={onNavigate}
-                                className={`flex min-h-9 items-center rounded-lg px-3 py-2 text-[13px] transition-colors ${
+                                className={`flex min-h-9 items-center gap-2 rounded-lg px-3 py-2 text-[13px] transition-colors ${
                                     childActive
                                         ? 'bg-primary-500 font-semibold text-white shadow-sm'
                                         : 'text-neutral-400 hover:bg-white/10 hover:text-white'
                                 }`}
                             >
-                                <span className="truncate">{child.title}</span>
+                                <span className="min-w-0 flex-1 truncate">
+                                    {child.title}
+                                </span>
+                                {badgeCounts[child.href] > 0 && (
+                                    <span
+                                        aria-label={`${badgeCounts[child.href]} pengingat`}
+                                        className="flex min-w-5 items-center justify-center rounded-full bg-primary-500 px-1.5 py-0.5 text-[9px] font-bold leading-none text-white"
+                                    >
+                                        {badgeCounts[child.href] > 99
+                                            ? '99+'
+                                            : badgeCounts[
+                                                  child.href
+                                              ].toLocaleString('id-ID')}
+                                    </span>
+                                )}
                             </Link>
                         );
                     })}

@@ -1,3 +1,4 @@
+import { withActivity } from '@/lib/server/activity';
 import { randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { ObjectId, type Collection } from 'mongodb';
@@ -92,7 +93,7 @@ async function removeStoredPhotos(paths: string[]) {
     paths.length = 0;
 }
 
-export async function GET(request: Request) {
+async function GETHandler(request: Request) {
     try {
         const user = await getSessionUser();
         if (!user) {
@@ -192,7 +193,7 @@ export async function GET(request: Request) {
     }
 }
 
-export async function POST(request: Request) {
+async function POSTHandler(request: Request) {
     const storedPhotos: string[] = [];
     const transitionedAssetIds: ObjectId[] = [];
     let assetsForRollback: Collection<AssetDocument> | null = null;
@@ -398,3 +399,5 @@ export async function POST(request: Request) {
         return reportManagementError('return submission', error);
     }
 }
+export const GET = withActivity(GETHandler);
+export const POST = withActivity(POSTHandler);

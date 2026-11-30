@@ -1,7 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import SectionHeading from '../components/SectionHeading';
 import Icon from '../components/Icon';
-import { testimonials } from '../data/landing';
+import {
+    managementErrorMessage,
+    managementRequest,
+} from '../lib/management-client';
+import type { PublicLandingTestimonial } from '../types/landing-content';
 
 const testimonialTones = [
     {
@@ -41,6 +45,34 @@ const testimonialTones = [
 
 export default function TestimonialsSection() {
     const [active, setActive] = useState(0);
+    const [testimonials, setTestimonials] = useState<
+        PublicLandingTestimonial[]
+    >([]);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState('');
+
+    useEffect(() => {
+        let current = true;
+        managementRequest<{ testimonials: PublicLandingTestimonial[] }>(
+            '/api/landing/testimonials',
+        )
+            .then((result) => {
+                if (!current) return;
+                setTestimonials(result.testimonials);
+                setActive(0);
+                setLoadError('');
+            })
+            .catch((error: unknown) => {
+                if (current) setLoadError(managementErrorMessage(error));
+            })
+            .finally(() => {
+                if (current) setLoading(false);
+            });
+
+        return () => {
+            current = false;
+        };
+    }, []);
 
     const total = testimonials.length;
 
@@ -52,6 +84,21 @@ export default function TestimonialsSection() {
 
     function getTestimonial(index: number) {
         return testimonials[(active + index) % total];
+    }
+
+    if (loading) return null;
+
+    if (loadError) {
+        return (
+            <section
+                role="alert"
+                className="landing-section bg-surface-warm px-space-lg py-space-section text-center sm:py-space-section-lg lg:px-space-2xl"
+            >
+                <p className="mx-auto max-w-2xl rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+                    Testimoni belum dapat dimuat: {loadError}
+                </p>
+            </section>
+        );
     }
 
     if (total === 0) return null;
@@ -94,7 +141,7 @@ export default function TestimonialsSection() {
 
                             return (
                                 <article
-                                    key={`${active}-${index}`}
+                                    key={item.id}
                                     className={`group relative isolate flex min-h-[300px] flex-col overflow-hidden rounded-panel border border-white/60 bg-gradient-to-br ${tone.card} p-7 shadow-[0_12px_35px_rgba(124,45,18,0.08)] transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_20px_45px_rgba(124,45,18,0.15)] sm:p-space-2xl`}
                                 >
                                     {/* Decorative circles */}
@@ -150,7 +197,18 @@ export default function TestimonialsSection() {
                                         <span
                                             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-caption font-bold ${tone.initials}`}
                                         >
-                                            {item.initials}
+                                            {item.name
+                                                .trim()
+                                                .split(/\s+/)
+                                                .slice(0, 2)
+                                                .map((part) =>
+                                                    part
+                                                        .charAt(0)
+                                                        .toLocaleUpperCase(
+                                                            'id-ID',
+                                                        ),
+                                                )
+                                                .join('')}
                                         </span>
 
                                         <div className="min-w-0">
@@ -163,7 +221,10 @@ export default function TestimonialsSection() {
                                             <p
                                                 className={`mt-space-xs truncate text-caption ${tone.role}`}
                                             >
-                                                {item.role}
+                                                {[item.position, item.institution]
+                                                    .filter(Boolean)
+                                                    .join(' · ') ||
+                                                    'Pengguna FAMS'}
                                             </p>
                                         </div>
 
@@ -231,11 +292,6 @@ export default function TestimonialsSection() {
                     </div>
                 </div>
 
-                {/* Disclaimer */}
-                <p className="mt-space-2xl text-center text-caption leading-6 text-gray-400">
-                    Pernyataan di atas adalah ilustrasi kebutuhan pengguna,
-                    bukan testimoni nyata.
-                </p>
             </div>
         </section>
     );

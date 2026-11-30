@@ -1,6 +1,18 @@
 import Icon from '../components/Icon';
 
-const stats = [
+export type OverviewMetrics = {
+    totalAssets: number;
+    borrowedAssets: number;
+    inspectionRequired: number;
+    maintenanceAssets: number;
+    availableAssets: number;
+    pendingApprovals: number;
+    totalBorrowings: number;
+    damagedAssets: number;
+    isPersonalScope: boolean;
+};
+
+const demoStats = [
     {
         icon: 'box' as const,
         label: 'Total Aset',
@@ -66,7 +78,7 @@ const statTones = [
     },
 ];
 
-const additionalStats = [
+const demoAdditionalStats = [
     {
         icon: 'check' as const,
         label: 'Aset Tersedia',
@@ -89,7 +101,72 @@ const additionalStats = [
     },
 ];
 
-export default function OverviewSection() {
+export default function OverviewSection({
+    metrics,
+    isLive = false,
+    loadError = '',
+}: {
+    metrics?: OverviewMetrics;
+    isLive?: boolean;
+    loadError?: string;
+}) {
+    const stats = metrics
+        ? [
+              {
+                  icon: 'box' as const,
+                  label: 'Total Aset',
+                  value: String(metrics.totalAssets),
+                  description: 'Seluruh aset terdaftar',
+              },
+              {
+                  icon: 'calendar' as const,
+                  label: 'Dipinjam',
+                  value: String(metrics.borrowedAssets),
+                  description: 'Aset sedang digunakan',
+              },
+              {
+                  icon: 'search' as const,
+                  label: 'Perlu Diperiksa',
+                  value: String(metrics.inspectionRequired),
+                  description: 'Menunggu pemeriksaan',
+              },
+              {
+                  icon: 'wrench' as const,
+                  label: 'Maintenance',
+                  value: String(metrics.maintenanceAssets),
+                  description: 'Dalam pemeliharaan',
+              },
+          ]
+        : demoStats;
+    const additionalStats = metrics
+        ? [
+              {
+                  icon: 'check' as const,
+                  label: 'Aset Tersedia',
+                  value: String(metrics.availableAssets),
+              },
+              {
+                  icon: 'clock' as const,
+                  label: metrics.isPersonalScope
+                      ? 'Pengajuan Menunggu'
+                      : 'Menunggu Persetujuan',
+                  value: String(metrics.pendingApprovals),
+              },
+              {
+                  icon: 'file' as const,
+                  label: metrics.isPersonalScope
+                      ? 'Pengajuan Saya'
+                      : 'Pengajuan Peminjaman',
+                  value: String(metrics.totalBorrowings),
+              },
+              {
+                  icon: 'shield' as const,
+                  label: 'Laporan Kerusakan',
+                  value: String(metrics.damagedAssets),
+              },
+          ]
+        : demoAdditionalStats;
+
     return (
         <section
             id="overview"
@@ -146,12 +223,23 @@ export default function OverviewSection() {
                             <span className="h-2 w-2 rounded-pill bg-[#F97316]" />
 
                             <span className="text-micro font-medium text-orange-700">
-                                DATA DEMONSTRASI
+                                {isLive ? 'DATA TERKINI' : 'DATA DEMONSTRASI'}
                             </span>
                         </div>
                     </div>
 
                     <div className="p-5 sm:p-space-2xl">
+                        {loadError && (
+                            <p
+                                role="status"
+                                className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"
+                            >
+                                Data dashboard tidak dapat dimuat.{' '}
+                                {loadError} Ringkasan contoh ditampilkan
+                                sementara.
+                            </p>
+                        )}
+
                         {/* Main Statistics */}
                         <div className="grid gap-space-lg sm:grid-cols-2 xl:grid-cols-4">
                             {stats.map((stat, index) => {
@@ -255,8 +343,9 @@ export default function OverviewSection() {
                         {/* Dashboard Footer */}
                         <div className="mt-space-2xl flex flex-col gap-space-md border-t border-orange-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
                             <p className="text-caption leading-5 text-gray-400">
-                                Contoh ringkasan inventaris dan aktivitas
-                                pengelolaan aset fakultas.
+                                {isLive
+                                    ? 'Ringkasan diperbarui dari data aset dan peminjaman FAMS.'
+                                    : 'Contoh ringkasan inventaris dan aktivitas pengelolaan aset fakultas.'}
                             </p>
 
                             <div className="flex items-center gap-space-sm text-caption font-medium text-gray-700">

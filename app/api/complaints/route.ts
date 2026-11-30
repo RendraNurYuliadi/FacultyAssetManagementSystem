@@ -1,3 +1,4 @@
+import { withActivity } from '@/lib/server/activity';
 import { randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
@@ -28,7 +29,9 @@ type ComplaintHistoryEvent = {
 };
 
 export type MaintenanceScheduleDocument = {
-    date: string;
+    startDate: string;
+    endDate: string;
+    date?: string;
     startTime: string;
     endTime: string;
     technician: string;
@@ -83,12 +86,17 @@ function toIso(value: Date | string) {
     return Number.isNaN(date.getTime()) ? String(value) : date.toISOString();
 }
 
-function displayComplaint(complaint: ComplaintDocument) {
+function displayComplaint(
+    complaint: ComplaintDocument,
+    includeReporterId = true,
+) {
     return {
         id: complaint._id.toString(),
         code: complaint.code,
         reporter: complaint.reporter,
-        reporterId: complaint.reporterId,
+        ...(includeReporterId
+            ? { reporterId: complaint.reporterId }
+            : {}),
         assetId: complaint.assetId,
         assetCode: complaint.assetCode,
         assetName: complaint.assetName,
@@ -105,7 +113,14 @@ function displayComplaint(complaint: ComplaintDocument) {
         followUp: complaint.followUp,
         maintenanceSchedule: complaint.maintenanceSchedule
             ? {
-                  date: complaint.maintenanceSchedule.date,
+                  startDate:
+                      complaint.maintenanceSchedule.startDate ??
+                      complaint.maintenanceSchedule.date ??
+                      '',
+                  endDate:
+                      complaint.maintenanceSchedule.endDate ??
+                      complaint.maintenanceSchedule.date ??
+                      '',
                   startTime: complaint.maintenanceSchedule.startTime,
                   endTime: complaint.maintenanceSchedule.endTime,
                   technician: complaint.maintenanceSchedule.technician,
@@ -131,7 +146,7 @@ function complaintCode() {
         .toUpperCase()}`;
 }
 
-export async function GET() {
+async function GETHandler(_request: Request) {
     try {
         const user = await getSessionUser();
         if (!user || !ObjectId.isValid(user.id)) {
@@ -148,7 +163,7 @@ export async function GET() {
         const [complaints, assetDocuments] = await Promise.all([
             db
                 .collection<ComplaintDocument>('complaints')
-                .find(manager ? {} : { userId })
+                .find({})
                 .sort({ reportedAt: -1 })
                 .toArray(),
             db.collection<AssetDocument>('assets').find({}).toArray(),
@@ -157,7 +172,12 @@ export async function GET() {
 
         return NextResponse.json({
             canManage: manager,
-            complaints: complaints.map(displayComplaint),
+            complaints: complaints.map((complaint) =>
+                displayComplaint(
+                    complaint,
+                    manager || complaint.userId.equals(userId),
+                ),
+            ),
             reportableAssets: assetDisplays
                 .filter(
                     (asset) =>
@@ -179,7 +199,7 @@ export async function GET() {
     }
 }
 
-export async function POST(request: Request) {
+async function POSTHandler(request: Request) {
     try {
         const user = await getSessionUser();
         if (!user || !ObjectId.isValid(user.id)) {
@@ -276,6 +296,16 @@ export async function POST(request: Request) {
         const collection =
             db.collection<ComplaintDocument>('complaints');
         await collection.createIndex({ code: 1 }, { unique: true });
+        const existingActiveComplaint = await collection.findOne({
+            assetId: asset._id.toString(),
+            status: { $in: ['Menunggu', 'Diproses'] },
+        });
+        if (existingActiveComplaint) {
+            return errorResponse(
+                'Aset sudah memiliki pengajuan kerusakan yang masih aktif.',
+                409,
+            );
+        }
         let code = complaintCode();
         while (
             await collection.findOne({ code }, { projection: { _id: 1 } })
@@ -323,3 +353,5 @@ export async function POST(request: Request) {
         return reportManagementError('complaint submission', error);
     }
 }
+export const GET = withActivity(GETHandler);
+export const POST = withActivity(POSTHandler);

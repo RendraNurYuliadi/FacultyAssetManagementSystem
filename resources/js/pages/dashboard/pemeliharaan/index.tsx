@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
+import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
 import Icon from '../../../components/Icon';
 import {
@@ -12,7 +13,8 @@ type ComplaintStatus = 'Menunggu' | 'Diproses' | 'Selesai' | 'Ditolak';
 type ComplaintPriority = 'Rendah' | 'Sedang' | 'Tinggi' | 'Darurat';
 
 type MaintenanceSchedule = {
-    date: string;
+    startDate: string;
+    endDate: string;
     startTime: string;
     endTime: string;
     technician: string;
@@ -174,6 +176,7 @@ export default function DataPemeliharaan() {
             value: complaints.filter((item) => item.status === 'Diproses')
                 .length,
             icon: 'wrench' as const,
+            description: 'Masih ditangani',
         },
         {
             label: 'Belum Dijadwalkan',
@@ -183,6 +186,7 @@ export default function DataPemeliharaan() {
                     !item.maintenanceSchedule,
             ).length,
             icon: 'calendar' as const,
+            description: 'Perlu jadwal kerja',
         },
         {
             label: 'Prioritas Tinggi',
@@ -193,6 +197,7 @@ export default function DataPemeliharaan() {
                         item.priority === 'Darurat'),
             ).length,
             icon: 'alert-circle' as const,
+            description: 'Butuh prioritas',
         },
     ];
 
@@ -205,8 +210,9 @@ export default function DataPemeliharaan() {
                     contextLabel="Tindak lanjut maintenance"
                     icon="wrench"
                     statusLabel="Aset dalam pemeliharaan"
-                    metrics={metrics}
+                    metrics={[]}
                 />
+                <DashboardMetricGrid metrics={metrics} />
 
                 {notice && (
                     <div
@@ -329,6 +335,14 @@ export default function DataPemeliharaan() {
                                                     ?.technician ?? 'Belum ditentukan'}
                                             </span>
                                         </p>
+                                        <p className="text-neutral-600">
+                                            Jadwal:{' '}
+                                            <span className="font-semibold text-neutral-800">
+                                                {item.maintenanceSchedule
+                                                    ? `${formatDate(item.maintenanceSchedule.startDate)} ${item.maintenanceSchedule.startTime} – ${formatDate(item.maintenanceSchedule.endDate)} ${item.maintenanceSchedule.endTime}`
+                                                    : 'Belum ditentukan'}
+                                            </span>
+                                        </p>
                                     </div>
                                     {item.followUp && (
                                         <p className="mt-3 text-sm text-neutral-600">
@@ -336,12 +350,6 @@ export default function DataPemeliharaan() {
                                         </p>
                                     )}
                                     <div className="mt-4 flex flex-wrap justify-end gap-2">
-                                        <a
-                                            href="/dashboard/pemeliharaan/jadwal"
-                                            className="rounded-lg border border-neutral-200 px-3 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
-                                        >
-                                            Atur jadwal
-                                        </a>
                                         <button
                                             type="button"
                                             onClick={() => openCase(item)}
@@ -405,11 +413,13 @@ export default function DataPemeliharaan() {
                                         <p className="font-semibold text-neutral-800">
                                             Jadwal{' '}
                                             {formatDate(
-                                                selected.maintenanceSchedule.date,
+                                                selected.maintenanceSchedule.startDate,
                                             )}{' '}
-                                            ·{' '}
                                             {selected.maintenanceSchedule.startTime}
-                                            -
+                                            {' – '}
+                                            {formatDate(
+                                                selected.maintenanceSchedule.endDate,
+                                            )}{' '}
                                             {selected.maintenanceSchedule.endTime}
                                         </p>
                                         <p className="mt-1 text-neutral-600">

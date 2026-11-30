@@ -24,6 +24,7 @@ export type ManagedUserDocument = {
     borrowing_context?: string | null;
     address?: string | null;
     avatar?: string;
+    hasAvatar?: boolean;
     createdAt?: Date | string;
 };
 
@@ -119,7 +120,9 @@ export function displayManagedUser(user: ManagedUserDocument) {
             typeof user.avatar === 'string' &&
             user.avatar.startsWith('/assets/uploads/management/users/')
                 ? user.avatar
-                : '',
+                : user.avatar || user.hasAvatar
+                  ? '/api/profile/avatar'
+                  : '',
         createdAt: displayDate(user.createdAt),
     };
 }

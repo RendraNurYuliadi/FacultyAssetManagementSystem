@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { Asset } from '../data/landing';
 import Icon from './Icon';
+import ModalImageGallery from './ModalImageGallery';
 import StatusBadge from './dashboard/StatusBadge';
 
 type Props = {
@@ -38,25 +39,32 @@ export default function AssetDetailModal({ asset, onClose }: Props) {
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="asset-modal-title"
-                className="my-auto w-full max-w-2xl overflow-hidden rounded-panel bg-white shadow-2xl"
+                className="relative my-auto grid max-h-[92vh] w-full max-w-6xl grid-cols-1 overflow-y-auto rounded-panel bg-white shadow-2xl lg:grid-cols-2"
             >
-                <div className="relative aspect-[16/8] bg-gray-100">
-                    <img
-                        src={asset.image}
-                        alt={asset.name}
-                        className="h-full w-full object-cover"
+                <div className="min-w-0 bg-surface-warm p-4 sm:p-6">
+                    <ModalImageGallery
+                        key={asset.code}
+                        images={
+                            asset.images?.length
+                                ? asset.images
+                                : asset.image
+                                  ? [asset.image]
+                                  : []
+                        }
+                        label="Foto aset"
+                        altText={asset.name}
                     />
+                </div>
+
+                <div className="relative min-w-0 p-space-xl sm:p-space-2xl">
                     <button
                         type="button"
                         onClick={onClose}
                         aria-label="Tutup detail aset"
-                        className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-pill bg-white shadow"
+                        className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-pill bg-gray-100 text-gray-700 transition hover:bg-gray-200"
                     >
                         <Icon name="close" />
                     </button>
-                </div>
-
-                <div className="p-space-xl sm:p-space-2xl">
                     <p className="text-caption font-semibold tracking-[0.2em] text-gray-500 uppercase">
                         {asset.category} / {asset.code}
                     </p>

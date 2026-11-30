@@ -19,10 +19,6 @@ function findBreadcrumb(
             href: item.href,
         }];
 
-        if (item.href === pathname) {
-            return current;
-        }
-
         if (item.children) {
             const result = findBreadcrumb(
                 item.children,
@@ -31,6 +27,10 @@ function findBreadcrumb(
             );
 
             if (result) return result;
+        }
+
+        if (item.href === pathname) {
+            return current;
         }
     }
 
@@ -43,33 +43,52 @@ export default function Breadcrumb() {
 
     const items = [...dashboardMenu, ...settingsMenu];
 
-    const breadcrumbs = findBreadcrumb(items, pathname) ?? [
-        { title: 'Dashboard', href: '/dashboard' },
-        {
-            title: pathname.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') ?? 'Halaman',
-            href: pathname,
-        },
-    ];
+    const matchedBreadcrumbs = findBreadcrumb(items, pathname);
+    const breadcrumbs = matchedBreadcrumbs
+        ? matchedBreadcrumbs.length > 1
+            ? [{ title: 'Dashboard', href: '/dashboard' }, ...matchedBreadcrumbs]
+            : matchedBreadcrumbs
+        : [
+              {
+                  title:
+                      pathname
+                          .split('/')
+                          .filter(Boolean)
+                          .pop()
+                          ?.replace(/-/g, ' ') ?? 'Halaman',
+                  href: pathname,
+              },
+          ];
 
     return (
-        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 overflow-hidden text-xs">
+        <nav
+            aria-label="Breadcrumb"
+            className="flex min-w-0 items-center gap-1 overflow-hidden text-xs sm:gap-2"
+        >
             {breadcrumbs.map((item, index) => {
                 const active = index === breadcrumbs.length - 1;
 
                 return (
-                    <div key={`${item.href}-${index}`} className="flex min-w-0 items-center gap-2">
+                    <div
+                        key={`${item.href}-${index}`}
+                        className="flex min-w-0 items-center gap-1 sm:gap-2"
+                    >
                         {index > 0 && (
-                            <span className="shrink-0 text-neutral-300">/</span>
+                            <span className="shrink-0 text-white/40">&gt;</span>
                         )}
 
                         {active ? (
-                            <span className="truncate font-semibold capitalize text-neutral-900">
-                                {item.title}
+                            <span
+                                aria-current="page"
+                                className="flex min-w-0 items-center gap-2 truncate font-semibold capitalize text-white"
+                            >
+                                <span className="size-2 shrink-0 rounded-full bg-primary-500" />
+                                <span className="truncate">{item.title}</span>
                             </span>
                         ) : (
                             <Link
                                 href={item.href}
-                                className="truncate capitalize text-neutral-400 transition hover:text-neutral-900"
+                                className="truncate capitalize text-white/55 transition hover:text-white"
                             >
                                 {item.title}
                             </Link>

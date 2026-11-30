@@ -1,3 +1,4 @@
+import { withActivity } from '@/lib/server/activity';
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/server/db';
 import {
@@ -17,7 +18,7 @@ import {
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function DELETE(request: Request) {
+async function DELETEHandler(request: Request) {
     try {
         const access = await requireAdmin();
         if (access.response) return access.response;
@@ -79,3 +80,4 @@ export async function DELETE(request: Request) {
         return reportManagementError('asset clearing', error);
     }
 }
+export const DELETE = withActivity(DELETEHandler);

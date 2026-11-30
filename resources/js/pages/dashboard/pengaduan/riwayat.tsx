@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
+import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
 import Icon from '../../../components/Icon';
 import {
@@ -137,24 +138,28 @@ export default function PengaduanRiwayat() {
             label: 'Total Riwayat',
             value: complaints.length,
             icon: 'history' as const,
+            description: 'Semua laporan kerusakan',
         },
         {
             label: 'Menunggu',
             value: complaints.filter((item) => item.status === 'Menunggu')
                 .length,
             icon: 'clock' as const,
+            description: 'Menunggu persetujuan',
         },
         {
             label: 'Maintenance',
             value: complaints.filter((item) => item.status === 'Diproses')
                 .length,
             icon: 'wrench' as const,
+            description: 'Sedang ditangani',
         },
         {
             label: 'Selesai',
             value: complaints.filter((item) => item.status === 'Selesai')
                 .length,
             icon: 'check-circle' as const,
+            description: 'Pemeliharaan selesai',
         },
     ];
 
@@ -162,19 +167,20 @@ export default function PengaduanRiwayat() {
         <DashboardLayout>
             <div className="space-y-6 p-4 md:p-6">
                 <AssetManagementBanner
-                    title="Riwayat Pengaduan."
-                    description="Lihat setiap laporan dan catatan tindak lanjutnya secara berurutan."
-                    contextLabel="Jejak penanganan"
+                    title="Riwayat Pengajuan."
+                    description="Lihat semua pengajuan kerusakan dan catatan tindak lanjutnya secara berurutan."
+                    contextLabel="Riwayat pengajuan"
                     icon="history"
                     statusLabel="Riwayat tersimpan"
-                    metrics={metrics}
+                    metrics={[]}
                 />
+                <DashboardMetricGrid metrics={metrics} />
 
                 <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
                     <div className="flex flex-col gap-3 border-b border-neutral-100 p-5 lg:flex-row lg:items-center lg:justify-between">
                         <div>
                             <h2 className="text-base font-semibold text-neutral-900">
-                                Riwayat laporan
+                                Riwayat pengajuan
                             </h2>
                             <p className="mt-1 text-sm text-neutral-500">
                                 Setiap perubahan status disertai pelaku, waktu,
@@ -320,10 +326,10 @@ export default function PengaduanRiwayat() {
                                 className="mx-auto text-neutral-400"
                             />
                             <p className="mt-3 text-sm font-semibold text-neutral-800">
-                                Riwayat pengaduan belum tersedia
+                                Riwayat pengajuan belum tersedia
                             </p>
                             <p className="mt-1 text-sm text-neutral-500">
-                                Laporan dan tindak lanjut akan muncul di sini.
+                                Pengajuan dan tindak lanjut akan muncul di sini.
                             </p>
                         </div>
                     )}

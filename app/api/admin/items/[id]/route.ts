@@ -1,3 +1,4 @@
+import { withActivity } from '@/lib/server/activity';
 import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import {
@@ -206,7 +207,7 @@ function errorResponse(message: string, status = 422) {
     return NextResponse.json({ message }, { status });
 }
 
-export async function PATCH(request: Request, { params }: RouteContext) {
+async function PATCHHandler(request: Request, { params }: RouteContext) {
     const storedImages: string[] = [];
     let imagesPersisted = false;
     try {
@@ -315,7 +316,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     }
 }
 
-export async function DELETE(_request: Request, { params }: RouteContext) {
+async function DELETEHandler(_request: Request, { params }: RouteContext) {
     try {
         const access = await requireAdmin();
         if (access.response) return access.response;
@@ -354,3 +355,5 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
         return reportManagementError('item deletion', error);
     }
 }
+export const PATCH = withActivity(PATCHHandler);
+export const DELETE = withActivity(DELETEHandler);

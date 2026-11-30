@@ -272,24 +272,6 @@ export default function PersetujuanPeminjaman() {
                     ]}
                 />
 
-                <div>
-                    <div className="mb-2 flex items-center gap-2 text-xs text-neutral-400">
-                        <span>Manajemen Peminjaman</span>
-                        <Icon name="chevron-right" size={13} />
-                        <span className="font-semibold text-neutral-700">
-                            Persetujuan Peminjaman
-                        </span>
-                    </div>
-                    <h1 className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
-                        Persetujuan Peminjaman
-                    </h1>
-                    <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-500">
-                        Seluruh pengajuan dari semua peminjam ditampilkan dalam
-                        satu daftar. Pengajuan yang menunggu keputusan dapat
-                        disetujui atau ditolak.
-                    </p>
-                </div>
-
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {metrics.map((metric, index) => (
                         <DashboardMetricCard

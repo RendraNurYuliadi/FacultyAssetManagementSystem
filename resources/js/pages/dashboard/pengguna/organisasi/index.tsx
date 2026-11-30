@@ -444,27 +444,7 @@ export default function DataOrganisasi() {
                     ]}
                 />
 
-                {/* PAGE HEADING */}
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                    <div>
-                        <div className="mb-2 flex items-center gap-2 text-xs text-neutral-400">
-                            <span>Manajemen Pengguna</span>
-                            <Icon name="chevron-right" size={13} />
-                            <span className="font-semibold text-neutral-700">
-                                Organisasi
-                            </span>
-                        </div>
-
-                        <h1 className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
-                            Data Organisasi
-                        </h1>
-
-                        <p className="mt-2 max-w-xl text-sm leading-6 text-neutral-500">
-                            Kelola informasi organisasi, himpunan, dan unit kegiatan
-                            yang terdaftar dalam sistem peminjaman aset fakultas.
-                        </p>
-                    </div>
-
+                <div className="flex justify-end">
                     <button
                         type="button"
                         onClick={openCreateModal}

@@ -1,3 +1,4 @@
+import { withActivity } from '@/lib/server/activity';
 import { NextResponse, type NextRequest } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { getSessionUser } from '@/lib/server/auth';
@@ -6,7 +7,7 @@ import { getDb } from '@/lib/server/db';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function GET(request: NextRequest) {
+async function GETHandler(request: NextRequest) {
     const user = await getSessionUser();
     if (!user || !ObjectId.isValid(user.id)) {
         return new NextResponse(null, { status: 401 });
@@ -33,3 +34,4 @@ export async function GET(request: NextRequest) {
         },
     });
 }
+export const GET = withActivity(GETHandler);

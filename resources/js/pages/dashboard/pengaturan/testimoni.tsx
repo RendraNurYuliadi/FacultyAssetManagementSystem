@@ -1,0 +1,693 @@
+import {
+    useCallback,
+    useEffect,
+    useState,
+    type FormEvent,
+} from 'react';
+import { Head } from '@/lib/next-compat';
+import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
+import Icon from '../../../components/Icon';
+import {
+    managementErrorMessage,
+    managementRequest,
+} from '../../../lib/management-client';
+import { showMutationFeedback } from '../../../lib/mutation-feedback';
+import type { LandingTestimonial } from '../../../types/landing-content';
+
+type TestimonialInput = Pick<
+    LandingTestimonial,
+    'name' | 'position' | 'institution' | 'quote' | 'showOnLanding' | 'sortOrder'
+>;
+
+type TestimonialResponse = {
+    testimonials: LandingTestimonial[];
+    displayLimit: number;
+};
+
+const emptyTestimonial: TestimonialInput = {
+    name: '',
+    position: '',
+    institution: '',
+    quote: '',
+    showOnLanding: false,
+    sortOrder: 1,
+};
+
+const inputClass =
+    'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition focus:border-neutral-500 focus:ring-2 focus:ring-neutral-100';
+
+function formatDate(value: string) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Tanggal tidak tersedia';
+    return new Intl.DateTimeFormat('id-ID', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    }).format(date);
+}
+
+export default function LandingTestimonials() {
+    const [testimonials, setTestimonials] = useState<LandingTestimonial[]>([]);
+    const [displayLimit, setDisplayLimit] = useState(10);
+    const [limitDraft, setLimitDraft] = useState('10');
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
+    const [editorOpen, setEditorOpen] = useState(false);
+    const [editingId, setEditingId] = useState<string | null>(null);
+    const [testimonial, setTestimonial] =
+        useState<TestimonialInput>(emptyTestimonial);
+    const [deleteTarget, setDeleteTarget] =
+        useState<LandingTestimonial | null>(null);
+
+    const loadTestimonials = useCallback(async () => {
+        setLoading(true);
+        setError('');
+        try {
+            const result = await managementRequest<TestimonialResponse>(
+                '/api/admin/landing/testimonials',
+            );
+            setTestimonials(result.testimonials);
+            setDisplayLimit(result.displayLimit);
+            setLimitDraft(String(result.displayLimit));
+        } catch (requestError: unknown) {
+            const message = managementErrorMessage(requestError);
+            setError(message);
+            showMutationFeedback('error', message);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        void loadTestimonials();
+    }, [loadTestimonials]);
+
+    const selectedCount = testimonials.filter(
+        (item) => item.showOnLanding,
+    ).length;
+
+    function resetEditor() {
+        setEditorOpen(false);
+        setEditingId(null);
+        setTestimonial(emptyTestimonial);
+        setError('');
+    }
+
+    function startCreate() {
+        setTestimonial({
+            ...emptyTestimonial,
+            sortOrder: testimonials.length + 1,
+        });
+        setEditingId(null);
+        setError('');
+        setEditorOpen(true);
+    }
+
+    function startEdit(item: LandingTestimonial) {
+        setTestimonial({
+            name: item.name,
+            position: item.position,
+            institution: item.institution,
+            quote: item.quote,
+            showOnLanding: item.showOnLanding,
+            sortOrder: item.sortOrder,
+        });
+        setEditingId(item.id);
+        setError('');
+        setEditorOpen(true);
+    }
+
+    async function saveTestimonial(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        setSaving(true);
+        setError('');
+        try {
+            await managementRequest(
+                editingId
+                    ? `/api/admin/landing/testimonials/${editingId}`
+                    : '/api/admin/landing/testimonials',
+                {
+                    method: editingId ? 'PATCH' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(testimonial),
+                },
+            );
+            const message = editingId
+                ? 'Testimoni berhasil diperbarui.'
+                : 'Testimoni berhasil ditambahkan.';
+            resetEditor();
+            showMutationFeedback('success', message);
+            await loadTestimonials();
+        } catch (requestError: unknown) {
+            const message = managementErrorMessage(requestError);
+            setError(message);
+            showMutationFeedback('error', message);
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    async function saveDisplayLimit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        setSaving(true);
+        setError('');
+        try {
+            const result = await managementRequest<{ displayLimit: number }>(
+                '/api/admin/landing/testimonials/settings',
+                {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        displayLimit: Number(limitDraft),
+                    }),
+                },
+            );
+            setDisplayLimit(result.displayLimit);
+            setLimitDraft(String(result.displayLimit));
+            showMutationFeedback(
+                'success',
+                'Jumlah testimoni landing page berhasil disimpan.',
+            );
+        } catch (requestError: unknown) {
+            const message = managementErrorMessage(requestError);
+            setError(message);
+            showMutationFeedback('error', message);
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    async function updateVisibility(
+        item: LandingTestimonial,
+        showOnLanding: boolean,
+    ) {
+        setSaving(true);
+        setError('');
+        try {
+            await managementRequest(
+                `/api/admin/landing/testimonials/${item.id}`,
+                {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: item.name,
+                        position: item.position,
+                        institution: item.institution,
+                        quote: item.quote,
+                        showOnLanding,
+                        sortOrder: item.sortOrder,
+                    }),
+                },
+            );
+            showMutationFeedback(
+                'success',
+                showOnLanding
+                    ? 'Testimoni dipilih untuk landing page.'
+                    : 'Testimoni disembunyikan dari landing page.',
+            );
+            await loadTestimonials();
+        } catch (requestError: unknown) {
+            const message = managementErrorMessage(requestError);
+            setError(message);
+            showMutationFeedback('error', message);
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    async function deleteTestimonial() {
+        if (!deleteTarget) return;
+        setSaving(true);
+        setError('');
+        try {
+            await managementRequest(
+                `/api/admin/landing/testimonials/${deleteTarget.id}`,
+                { method: 'DELETE' },
+            );
+            setDeleteTarget(null);
+            showMutationFeedback('success', 'Testimoni berhasil dihapus.');
+            await loadTestimonials();
+        } catch (requestError: unknown) {
+            const message = managementErrorMessage(requestError);
+            setError(message);
+            showMutationFeedback('error', message);
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    return (
+        <DashboardLayout>
+            <Head title="Kelola Testimoni | FAMS" />
+            <div className="space-y-6 pb-8">
+                <section className="relative isolate overflow-hidden rounded-2xl bg-charcoal-900 p-6 text-white sm:p-8">
+                    <div className="absolute -right-10 -top-20 -z-10 size-64 rounded-full border border-white/10" />
+                    <div className="absolute right-24 -bottom-28 -z-10 size-64 rounded-full bg-primary-500/20 blur-3xl" />
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-300">
+                        Panduan & Pengaturan
+                    </p>
+                    <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                            <h1 className="text-2xl font-bold sm:text-3xl">
+                                Kelola Testimoni
+                            </h1>
+                            <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
+                                Tinjau kiriman pengguna, pilih testimoni yang
+                                tampil, dan atur jumlah yang dipublikasikan di
+                                landing page.
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={startCreate}
+                            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition hover:bg-primary-600"
+                        >
+                            <Icon name="plus" size={17} />
+                            Tambah Testimoni
+                        </button>
+                    </div>
+                </section>
+
+                <DashboardMetricGrid
+                    metrics={[
+                        {
+                            label: 'Semua Testimoni',
+                            value: testimonials.length,
+                            icon: 'quote',
+                            description: 'Kiriman dan data tersimpan',
+                        },
+                        {
+                            label: 'Dipilih untuk Landing',
+                            value: selectedCount,
+                            icon: 'eye',
+                            description: `Maksimal ${displayLimit} tampil`,
+                        },
+                        {
+                            label: 'Akan Ditampilkan',
+                            value: Math.min(selectedCount, displayLimit),
+                            icon: 'list-checks',
+                            description: 'Mengikuti urutan tampil',
+                        },
+                    ]}
+                />
+
+                {error && !editorOpen && (
+                    <p
+                        role="alert"
+                        className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                    >
+                        {error}
+                    </p>
+                )}
+
+                <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h2 className="font-bold text-neutral-900">
+                                Jumlah testimoni di landing page
+                            </h2>
+                            <p className="mt-1 text-sm text-neutral-500">
+                                Pilih jumlah maksimum 1–10. Testimoni terpilih
+                                ditampilkan menurut urutan terkecil.
+                            </p>
+                        </div>
+                        <form
+                            onSubmit={saveDisplayLimit}
+                            className="flex gap-2"
+                        >
+                            <label>
+                                <span className="sr-only">
+                                    Jumlah testimoni yang ditampilkan
+                                </span>
+                                <select
+                                    value={limitDraft}
+                                    onChange={(event) =>
+                                        setLimitDraft(event.target.value)
+                                    }
+                                    className={`${inputClass} w-24`}
+                                >
+                                    {Array.from({ length: 10 }, (_, index) => (
+                                        <option
+                                            key={index + 1}
+                                            value={index + 1}
+                                        >
+                                            {index + 1}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <button
+                                type="submit"
+                                disabled={saving}
+                                className="rounded-xl bg-charcoal-900 px-4 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
+                            >
+                                Simpan
+                            </button>
+                        </form>
+                    </div>
+                </section>
+
+                <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+                    <div className="border-b border-neutral-100 p-5">
+                        <h2 className="text-lg font-bold text-neutral-900">
+                            Daftar Testimoni
+                        </h2>
+                        <p className="mt-1 text-sm text-neutral-500">
+                            Kiriman baru tidak tampil sampai dipilih oleh admin.
+                        </p>
+                    </div>
+                    {loading ? (
+                        <p className="p-8 text-center text-sm text-neutral-500">
+                            Memuat testimoni...
+                        </p>
+                    ) : testimonials.length ? (
+                        <div className="divide-y divide-neutral-100">
+                            {testimonials.map((item) => (
+                                <article
+                                    key={item.id}
+                                    className="flex flex-col gap-4 p-5"
+                                >
+                                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <h3 className="font-semibold text-neutral-900">
+                                                    {item.name}
+                                                </h3>
+                                                <span
+                                                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                                                        item.showOnLanding
+                                                            ? 'bg-emerald-100 text-emerald-800'
+                                                            : 'bg-neutral-100 text-neutral-600'
+                                                    }`}
+                                                >
+                                                    {item.showOnLanding
+                                                        ? 'Dipilih'
+                                                        : 'Belum dipilih'}
+                                                </span>
+                                            </div>
+                                            <p className="mt-1 text-xs text-neutral-500">
+                                                {[item.position, item.institution]
+                                                    .filter(Boolean)
+                                                    .join(' · ') ||
+                                                    'Peran / instansi tidak dicantumkan'}
+                                            </p>
+                                            <blockquote className="mt-3 whitespace-pre-wrap text-sm leading-6 text-neutral-700">
+                                                “{item.quote}”
+                                            </blockquote>
+                                            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-500">
+                                                <span>
+                                                    Urutan {item.sortOrder}
+                                                </span>
+                                                <span>
+                                                    Dikirim{' '}
+                                                    {formatDate(item.createdAt)}
+                                                </span>
+                                                {item.submitterEmail && (
+                                                    <span>
+                                                        Akun: {item.submittedByName}{' '}
+                                                        ({item.submitterEmail})
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                            <label className="sr-only">
+                                                Status tampil untuk {item.name}
+                                            </label>
+                                            <select
+                                                aria-label={`Status tampil ${item.name}`}
+                                                value={
+                                                    item.showOnLanding
+                                                        ? 'show'
+                                                        : 'hide'
+                                                }
+                                                disabled={saving}
+                                                onChange={(event) =>
+                                                    void updateVisibility(
+                                                        item,
+                                                        event.target.value ===
+                                                            'show',
+                                                    )
+                                                }
+                                                className="min-h-10 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-700"
+                                            >
+                                                <option value="hide">
+                                                    Arsipkan
+                                                </option>
+                                                <option value="show">
+                                                    Tampilkan
+                                                </option>
+                                            </select>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    startEdit(item)
+                                                }
+                                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
+                                            >
+                                                Edit
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setDeleteTarget(item)
+                                                }
+                                                aria-label={`Hapus testimoni ${item.name}`}
+                                                className="inline-flex size-9 items-center justify-center rounded-lg border border-neutral-200 text-neutral-500 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                                            >
+                                                <Icon
+                                                    name="trash-2"
+                                                    size={15}
+                                                />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="p-10 text-center">
+                            <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-500">
+                                <Icon name="quote" size={22} />
+                            </span>
+                            <h3 className="mt-4 font-semibold text-neutral-900">
+                                Belum ada testimoni
+                            </h3>
+                            <p className="mt-1 text-sm text-neutral-500">
+                                Testimoni yang dikirim pengguna akan masuk ke
+                                daftar ini untuk ditinjau.
+                            </p>
+                        </div>
+                    )}
+                </section>
+            </div>
+
+            {editorOpen && (
+                <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 p-4">
+                    <form
+                        onSubmit={saveTestimonial}
+                        className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+                    >
+                        <div className="flex items-start justify-between gap-4 border-b border-neutral-100 p-5 sm:p-6">
+                            <div>
+                                <h2 className="text-xl font-bold text-neutral-900">
+                                    {editingId
+                                        ? 'Edit Testimoni'
+                                        : 'Tambah Testimoni'}
+                                </h2>
+                                <p className="mt-1 text-sm text-neutral-500">
+                                    Tinjau identitas dan isi sebelum
+                                    dipublikasikan.
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={resetEditor}
+                                aria-label="Tutup form testimoni"
+                                className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100"
+                            >
+                                <Icon name="x" size={18} />
+                            </button>
+                        </div>
+                        <div className="space-y-4 p-5 sm:p-6">
+                            {error && (
+                                <p
+                                    role="alert"
+                                    className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                                >
+                                    {error}
+                                </p>
+                            )}
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <label className="block space-y-2">
+                                    <span className="text-sm font-semibold text-neutral-700">
+                                        Nama yang ditampilkan
+                                    </span>
+                                    <input
+                                        required
+                                        minLength={2}
+                                        maxLength={100}
+                                        value={testimonial.name}
+                                        onChange={(event) =>
+                                            setTestimonial({
+                                                ...testimonial,
+                                                name: event.target.value,
+                                            })
+                                        }
+                                        className={inputClass}
+                                    />
+                                </label>
+                                <label className="block space-y-2">
+                                    <span className="text-sm font-semibold text-neutral-700">
+                                        Jabatan / peran
+                                    </span>
+                                    <input
+                                        maxLength={100}
+                                        value={testimonial.position}
+                                        onChange={(event) =>
+                                            setTestimonial({
+                                                ...testimonial,
+                                                position: event.target.value,
+                                            })
+                                        }
+                                        className={inputClass}
+                                    />
+                                </label>
+                                <label className="block space-y-2 sm:col-span-2">
+                                    <span className="text-sm font-semibold text-neutral-700">
+                                        Fakultas / organisasi
+                                    </span>
+                                    <input
+                                        maxLength={150}
+                                        value={testimonial.institution}
+                                        onChange={(event) =>
+                                            setTestimonial({
+                                                ...testimonial,
+                                                institution: event.target.value,
+                                            })
+                                        }
+                                        className={inputClass}
+                                    />
+                                </label>
+                                <label className="block space-y-2 sm:col-span-2">
+                                    <span className="text-sm font-semibold text-neutral-700">
+                                        Isi testimoni
+                                    </span>
+                                    <textarea
+                                        required
+                                        minLength={10}
+                                        maxLength={1200}
+                                        rows={5}
+                                        value={testimonial.quote}
+                                        onChange={(event) =>
+                                            setTestimonial({
+                                                ...testimonial,
+                                                quote: event.target.value,
+                                            })
+                                        }
+                                        className={`${inputClass} resize-y`}
+                                    />
+                                </label>
+                                <label className="block space-y-2">
+                                    <span className="text-sm font-semibold text-neutral-700">
+                                        Urutan tampil
+                                    </span>
+                                    <input
+                                        required
+                                        type="number"
+                                        min={1}
+                                        max={9999}
+                                        value={testimonial.sortOrder}
+                                        onChange={(event) =>
+                                            setTestimonial({
+                                                ...testimonial,
+                                                sortOrder: Number(
+                                                    event.target.value,
+                                                ),
+                                            })
+                                        }
+                                        className={inputClass}
+                                    />
+                                </label>
+                                <label className="flex items-center gap-3 rounded-xl border border-neutral-200 p-3 sm:self-end">
+                                    <input
+                                        type="checkbox"
+                                        checked={testimonial.showOnLanding}
+                                        onChange={(event) =>
+                                            setTestimonial({
+                                                ...testimonial,
+                                                showOnLanding:
+                                                    event.target.checked,
+                                            })
+                                        }
+                                        className="size-4 accent-orange-600"
+                                    />
+                                    <span className="text-sm font-medium text-neutral-700">
+                                        Tampilkan di landing page
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+                        <div className="flex flex-col-reverse gap-3 border-t border-neutral-100 p-5 sm:flex-row sm:justify-end sm:px-6">
+                            <button
+                                type="button"
+                                onClick={resetEditor}
+                                className="rounded-xl border border-neutral-200 px-5 py-3 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={saving}
+                                className="rounded-xl bg-charcoal-900 px-5 py-3 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
+                            >
+                                {saving ? 'Menyimpan...' : 'Simpan Testimoni'}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
+
+            {deleteTarget && (
+                <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4">
+                    <section
+                        role="alertdialog"
+                        aria-modal="true"
+                        aria-labelledby="delete-testimonial-title"
+                        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+                    >
+                        <h2
+                            id="delete-testimonial-title"
+                            className="text-lg font-bold text-neutral-900"
+                        >
+                            Hapus testimoni?
+                        </h2>
+                        <p className="mt-2 text-sm leading-6 text-neutral-600">
+                            Testimoni dari {deleteTarget.name} akan dihapus
+                            permanen.
+                        </p>
+                        <div className="mt-6 flex justify-end gap-3">
+                            <button
+                                type="button"
+                                disabled={saving}
+                                onClick={() => setDeleteTarget(null)}
+                                className="rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="button"
+                                disabled={saving}
+                                onClick={() => void deleteTestimonial()}
+                                className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                            >
+                                {saving ? 'Menghapus...' : 'Ya, hapus'}
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            )}
+        </DashboardLayout>
+    );
+}

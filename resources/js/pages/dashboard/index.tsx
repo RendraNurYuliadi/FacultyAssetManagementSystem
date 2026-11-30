@@ -1,253 +1,219 @@
-
-import { Head } from '@/lib/next-compat';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import DashboardLayout from '../../components/layouts/DashboardLayout';
+import AssetImagePlaceholder from '../../components/AssetImagePlaceholder';
 import DashboardMetricCard from '../../components/dashboard/DashboardMetricCard';
-import StatusBadge from '../../components/dashboard/StatusBadge';
 import Icon from '../../components/Icon';
 import type { IconName } from '../../components/Icon';
+import ModalImageGallery from '../../components/ModalImageGallery';
+import { Head, usePage } from '../../lib/next-compat';
+import {
+    managementErrorMessage,
+    managementRequest,
+} from '../../lib/management-client';
 
-// ======================================================
-// DATA DEMONSTRASI
-// ======================================================
-
-const stats = [
-    {
-        title: 'Total Aset',
-        value: '120',
-        description: 'Seluruh aset terdaftar',
-        icon: 'building',
-        color: '#F97316',
-        light: '#FFF0E5',
-        trend: '+8 aset',
-    },
-    {
-        title: 'Aset Tersedia',
-        value: '82',
-        description: 'Siap untuk dipinjam',
-        icon: 'shield',
-        color: '#EA580C',
-        light: '#FFF0E5',
-        trend: '68,3% dari total',
-    },
-    {
-        title: 'Sedang Dipinjam',
-        value: '25',
-        description: 'Aset dalam peminjaman',
-        icon: 'users',
-        color: '#FB923C',
-        light: '#FFF7ED',
-        trend: '20,8% dari total',
-    },
-    {
-        title: 'Perlu Pemeriksaan',
-        value: '8',
-        description: 'Membutuhkan pengecekan',
-        icon: 'clock',
-        color: '#242424',
-        light: '#F2DFCC',
-        trend: 'Perlu tindak lanjut',
-    },
-] as const;
-
-const activities = [
-    {
-        title: 'Pengajuan peminjaman baru',
-        detail: 'Proyektor Epson · Rendra Nur Yuliadi',
-        time: '09.45',
-        status: 'Menunggu',
-        color: '#F97316',
-        light: '#FFF0E5',
-    },
-    {
-        title: 'Pengembalian aset',
-        detail: 'Kamera Canon · Amelia Puji Lestari',
-        time: '09.20',
-        status: 'Pemeriksaan',
-        color: '#FB923C',
-        light: '#FFF7ED',
-    },
-    {
-        title: 'Laporan kerusakan',
-        detail: 'Kursi ruang kelas · Herliana Tri Cahyanti',
-        time: '08.50',
-        status: 'Dilaporkan',
-        color: '#EA580C',
-        light: '#FFF0E5',
-    },
-    {
-        title: 'Peminjaman disetujui',
-        detail: 'Laptop Lenovo · Wulan Nurfitriani',
-        time: '08.15',
-        status: 'Disetujui',
-        color: '#16A34A',
-        light: '#F0FDF4',
-    },
-];
-
-const assetCategories = [
-    { name: 'Elektronik', total: 45, percentage: 38, color: '#F97316' },
-    { name: 'Peralatan Kelas', total: 32, percentage: 27, color: '#FB923C' },
-    { name: 'Furniture', total: 25, percentage: 21, color: '#EA580C' },
-    { name: 'Lainnya', total: 18, percentage: 14, color: '#242424' },
-];
-
-type Booking = {
-    id: number;
-    asset: string;
-    assetCode: string;
+type UserRole = 'admin' | 'pengelola' | 'peminjam';
+type DashboardUser = {
+    id: string;
+    name: string;
+    role: UserRole;
+};
+type Asset = {
+    id: string;
+    code: string;
+    name: string;
     category: string;
+    quantity: number;
+    condition: string;
+    status: string;
+    images?: string[];
+    source?: BorrowedAsset['source'];
+    location?: BorrowedAsset['locationDetails'] & { id?: string };
+};
+type BorrowedAsset = {
+    id?: string;
+    code?: string;
+    name: string;
+    quantity: number;
+    type?: string;
+    image?: string;
+    location?: string;
+    condition?: string;
+    summary?: string;
+    images?: string[];
+    acquisitionDate?: string;
+    price?: number;
+    fundingSource?: string;
+    source?: {
+        kind?: string;
+        category?: string;
+        code?: string;
+        name?: string;
+        brand?: string;
+        model?: string;
+        specification?: string;
+        unit?: string;
+        floor?: string;
+        roomNumber?: string;
+        capacity?: number;
+        area?: number;
+        responsiblePerson?: string;
+        facilities?: string[];
+        status?: string;
+        description?: string;
+        images?: string[];
+        createdAt?: string;
+        updatedAt?: string;
+    } | null;
+    locationDetails?: {
+        id?: string;
+        code?: string;
+        name?: string;
+        type?: string;
+        address?: string;
+        area?: string;
+        responsible?: string;
+        phone?: string;
+        description?: string;
+        images?: string[];
+        createdAt?: string;
+        updatedAt?: string;
+    } | null;
+};
+type Borrowing = {
+    id: string;
+    code: string;
     borrower: string;
-    borrowerType: 'Mahasiswa' | 'Dosen' | 'Organisasi' | 'Staf';
-    identity: string;
+    borrowerType: string;
+    assets: BorrowedAsset[];
+    asset: string;
+    assetType?: string;
+    quantity: number;
+    borrowingCategory?: string;
+    activityName?: string;
+    purpose: string;
+    borrowDate: string;
+    startTime: string;
+    endDate: string;
+    endTime: string;
+    returnDate: string;
+    usageLocation?: string;
+    participantCount?: string;
+    approvalStatus: string;
+    submittedAt: string;
+    identity?: string;
+    phone?: string;
+    email?: string;
+    faculty?: string;
+    studyProgram?: string;
+    position?: string;
+    address?: string;
     organization?: string;
-    phone: string;
-    email: string;
+    responsiblePerson?: string;
+    responsiblePhone?: string;
+    documents?: Record<string, string>;
+};
+type ReturnRequest = {
+    id: string;
+    code: string;
+    borrower: string;
+    assets: (BorrowedAsset & { inspectionCondition?: string })[];
+    returnDate: string;
+    submittedAt: string;
+};
+type Complaint = {
+    id: string;
+    code: string;
+    reporter: string;
+    reporterId?: string;
+    assetName: string;
+    status: string;
+    title: string;
+    reportedAt: string;
+};
+type DashboardData = {
+    assets: Asset[];
+    borrowings: Borrowing[];
+    returns: ReturnRequest[];
+    complaints: Complaint[];
+};
+type Booking = {
+    id: string;
+    code: string;
+    borrower: string;
+    borrowerType: string;
+    asset: string;
+    assets: BorrowedAsset[];
+    assetType: string;
     purpose: string;
     start: string;
+    startTime: string;
     end: string;
-    color: string;
-    colorLight: string;
-    status: 'Disetujui' | 'Berlangsung' | 'Menunggu';
+    borrowEnd: string;
+    returnDate: string;
+    endTime: string;
+    status: string;
+    borrowingCategory: string;
+    activityName: string;
+    usageLocation: string;
+    participantCount: string;
+    identity: string;
+    phone: string;
+    email: string;
+    faculty: string;
+    studyProgram: string;
+    position: string;
+    address: string;
+    organization: string;
+    responsiblePerson: string;
+    responsiblePhone: string;
+    borrowerImage: string;
 };
-
-type CalendarDay = {
-    day: number;
+type CalendarCell = { day: number; date: string; outside: boolean };
+type Activity = {
+    id: string;
+    title: string;
+    detail: string;
     date: string;
-    outside: boolean;
+    status: string;
+    color: string;
+    icon: IconName;
+    href: string;
 };
-
-const bookings: Booking[] = [
-    {
-        id: 1,
-        asset: 'Laptop ASUS ROG',
-        assetCode: 'AST-001',
-        category: 'Elektronik',
-        borrower: 'Rendra Nur Yuliadi',
-        borrowerType: 'Mahasiswa',
-        identity: '240160121104',
-        phone: '081234567890',
-        email: 'rendra@example.com',
-        purpose: 'Kebutuhan kegiatan dan dokumentasi UKM.',
-        start: '2026-11-03',
-        end: '2026-11-07',
-        color: '#F97316',
-        colorLight: '#FFF0E5',
-        status: 'Disetujui',
-    },
-    {
-        id: 2,
-        asset: 'Proyektor Epson',
-        assetCode: 'AST-002',
-        category: 'Elektronik',
-        borrower: 'Amelia Puji Lestari',
-        borrowerType: 'Mahasiswa',
-        identity: '240160121007',
-        phone: '081234567891',
-        email: 'amelia@example.com',
-        purpose: 'Presentasi kegiatan akademik.',
-        start: '2026-11-05',
-        end: '2026-11-09',
-        color: '#FB923C',
-        colorLight: '#FFF7ED',
-        status: 'Disetujui',
-    },
-    {
-        id: 3,
-        asset: 'Kamera Canon',
-        assetCode: 'AST-003',
-        category: 'Elektronik',
-        borrower: 'Herliana Tri Cahyanti',
-        borrowerType: 'Mahasiswa',
-        identity: '240160121044',
-        phone: '081234567892',
-        email: 'herliana@example.com',
-        purpose: 'Dokumentasi kegiatan fakultas.',
-        start: '2026-11-12',
-        end: '2026-11-15',
-        color: '#EA580C',
-        colorLight: '#FFF0E5',
-        status: 'Berlangsung',
-    },
-    {
-        id: 4,
-        asset: 'Sound System',
-        assetCode: 'AST-004',
-        category: 'Audio',
-        borrower: 'UKM TahuNgoding',
-        borrowerType: 'Organisasi',
-        identity: '-',
-        organization: 'UKM TahuNgoding',
-        phone: '081234567893',
-        email: 'tahungoding@example.com',
-        purpose: 'Kebutuhan acara TahuConnect.',
-        start: '2026-11-18',
-        end: '2026-11-21',
-        color: '#C2410C',
-        colorLight: '#FED7AA',
-        status: 'Disetujui',
-    },
-    {
-        id: 5,
-        asset: 'Laptop Lenovo',
-        assetCode: 'AST-005',
-        category: 'Elektronik',
-        borrower: 'Jajang Didin',
-        borrowerType: 'Mahasiswa',
-        identity: '240160121120',
-        phone: '081234567894',
-        email: 'jajang@example.com',
-        purpose: 'Praktikum dan penyusunan tugas.',
-        start: '2026-11-24',
-        end: '2026-11-27',
-        color: '#FDBA74',
-        colorLight: '#FFF7ED',
-        status: 'Disetujui',
-    },
-];
-
-const borrowerStats = [
-    { name: 'Mahasiswa', total: 68, percentage: 68, color: '#F97316', light: '#FFF0E5' },
-    { name: 'Dosen', total: 18, percentage: 18, color: '#FB923C', light: '#FFF7ED' },
-    { name: 'Staf', total: 9, percentage: 9, color: '#EA580C', light: '#FFF0E5' },
-    { name: 'Organisasi', total: 5, percentage: 5, color: '#242424', light: '#F2DFCC' },
-];
-
-const frequentBorrowers = [
-    { name: 'Rendra Nur Yuliadi', type: 'Mahasiswa', identity: '240160121104', total: 12, color: '#F97316' },
-    { name: 'Amelia Puji Lestari', type: 'Mahasiswa', identity: '240160121007', total: 9, color: '#FB923C' },
-    { name: 'Herliana Tri Cahyanti', type: 'Mahasiswa', identity: '240160121044', total: 8, color: '#EA580C' },
-    { name: 'Jajang Didin', type: 'Mahasiswa', identity: '240160121120', total: 6, color: '#242424' },
-];
-
-const frequentAssets = [
-    { name: 'Proyektor Epson', category: 'Elektronik', total: 28, percentage: 92 },
-    { name: 'Laptop ASUS ROG', category: 'Elektronik', total: 24, percentage: 80 },
-    { name: 'Kamera Canon', category: 'Elektronik', total: 19, percentage: 63 },
-    { name: 'Sound System', category: 'Audio', total: 15, percentage: 50 },
-];
 
 const monthNames = [
-    'Januari', 'Februari', 'Maret', 'April',
-    'Mei', 'Juni', 'Juli', 'Agustus',
-    'September', 'Oktober', 'November', 'Desember',
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
 ];
-
 const weekdays = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const chartColors = ['#F97316', '#FB923C', '#EA580C', '#242424', '#FDBA74', '#C2410C'];
 
-// ======================================================
-// HELPER
-// ======================================================
-
-function getLocalDateString(date: Date): string {
+function localDateString(date: Date) {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
-
     return `${year}-${month}-${day}`;
 }
 
-function formatDate(date: string): string {
+function dateOnly(value?: string) {
+    if (!value) return '';
+    const candidate = value.slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(candidate) ? candidate : '';
+}
+
+function formatDate(value: string) {
+    const date = dateOnly(value);
+    if (!date) return 'Tanggal tidak tersedia';
     return new Date(`${date}T00:00:00`).toLocaleDateString('id-ID', {
         day: 'numeric',
         month: 'long',
@@ -255,139 +221,288 @@ function formatDate(date: string): string {
     });
 }
 
-function getGreeting(): string {
+function greeting() {
     const hour = new Date().getHours();
-
     if (hour < 11) return 'Selamat pagi';
     if (hour < 15) return 'Selamat siang';
     if (hour < 18) return 'Selamat sore';
     return 'Selamat malam';
 }
 
-// ======================================================
-// STAT CARD
-// ======================================================
-
-function StatCard({
-    title,
-    value,
-    description,
-    icon,
-    trend,
-    index,
-}: {
-    title: string;
-    value: string;
-    description: string;
-    icon: IconName;
-    trend: string;
-    index: number;
-}) {
-    return (
-        <DashboardMetricCard
-            label={title}
-            value={value}
-            description={description}
-            icon={icon}
-            trend={trend}
-            index={index}
-        />
-    );
+function displayStatus(status: string) {
+    return status || 'Tidak diketahui';
 }
 
-// ======================================================
-// KALENDER PEMINJAMAN
-// ======================================================
+function buildBookings(
+    borrowings: Borrowing[],
+    catalogAssets: Asset[],
+): Booking[] {
+    return borrowings.flatMap((borrowing) => {
+        if (
+            !['Disetujui', 'Menunggu Persetujuan'].includes(
+                borrowing.approvalStatus,
+            )
+        ) {
+            return [];
+        }
+        const start = dateOnly(borrowing.borrowDate);
+        const end =
+            dateOnly(borrowing.returnDate) ||
+            dateOnly(borrowing.endDate) ||
+            start;
+        if (!start || !end) return [];
+        const selectedAssets =
+            borrowing.assets?.length > 0
+                ? borrowing.assets
+                : [
+                      {
+                          name: borrowing.asset || 'Aset',
+                          quantity: borrowing.quantity || 1,
+                      },
+                  ];
+        const assets = selectedAssets.map((asset) => {
+            const currentAsset = catalogAssets.find(
+                (catalogAsset) => catalogAsset.id === asset.id,
+            );
+            return {
+                ...asset,
+                image:
+                    asset.image ||
+                    asset.images?.[0] ||
+                    currentAsset?.images?.[0] ||
+                    currentAsset?.source?.images?.[0] ||
+                    currentAsset?.location?.images?.[0] ||
+                    '',
+                images:
+                    asset.images?.length
+                        ? asset.images
+                        : currentAsset?.images ?? [],
+                source: asset.source ?? currentAsset?.source ?? null,
+                locationDetails:
+                    asset.locationDetails ?? currentAsset?.location ?? null,
+                location:
+                    asset.location ||
+                    currentAsset?.location?.name ||
+                    '',
+            };
+        });
+        return [
+            {
+                id: borrowing.id,
+                code: borrowing.code,
+                borrower: borrowing.borrower,
+                borrowerType: borrowing.borrowerType || '',
+                asset:
+                    assets.length > 1
+                        ? `${assets[0].name} +${assets.length - 1}`
+                        : assets[0].name,
+                assets,
+                assetType: borrowing.assetType || assets[0].type || 'Barang',
+                purpose: borrowing.purpose,
+                start,
+                startTime: borrowing.startTime,
+                end,
+                borrowEnd: dateOnly(borrowing.endDate) || end,
+                returnDate: dateOnly(borrowing.returnDate) || end,
+                endTime: borrowing.endTime,
+                status: borrowing.approvalStatus,
+                borrowingCategory: borrowing.borrowingCategory || '',
+                activityName: borrowing.activityName || '',
+                usageLocation: borrowing.usageLocation || '',
+                participantCount: borrowing.participantCount || '',
+                identity: borrowing.identity ?? '',
+                phone: borrowing.phone ?? '',
+                email: borrowing.email ?? '',
+                faculty: borrowing.faculty ?? '',
+                studyProgram: borrowing.studyProgram ?? '',
+                position: borrowing.position ?? '',
+                address: borrowing.address ?? '',
+                organization: borrowing.organization ?? '',
+                responsiblePerson: borrowing.responsiblePerson ?? '',
+                responsiblePhone: borrowing.responsiblePhone ?? '',
+                borrowerImage: borrowing.documents?.photo ?? '',
+            },
+        ];
+    });
+}
 
-function BookingCalendarSection() {
-    const [today] = useState(() => getLocalDateString(new Date()));
+function getCalendarCells(year: number, month: number): CalendarCell[] {
+    const firstWeekday = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const cells: CalendarCell[] = [];
+    for (let index = 0; index < firstWeekday; index += 1) {
+        cells.push({ day: 0, date: '', outside: true });
+    }
+    for (let day = 1; day <= daysInMonth; day += 1) {
+        cells.push({
+            day,
+            date: `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+            outside: false,
+        });
+    }
+    while (cells.length % 7 !== 0) {
+        cells.push({ day: 0, date: '', outside: true });
+    }
+    return cells;
+}
+
+function bookingColor(status: string) {
+    return status === 'Disetujui' ? '#EA580C' : '#F59E0B';
+}
+
+function getBorrowingAssetDetails(asset: BorrowedAsset) {
+    const details: [string, string][] = [];
+    const add = (label: string, value: string | number | undefined) => {
+        if (value !== undefined && String(value).trim()) {
+            details.push([label, String(value)]);
+        }
+    };
+
+    add('Kode sumber', asset.source?.code);
+    add('Nama sumber', asset.source?.name);
+    add('Jenis sumber', asset.source?.kind || asset.source?.category);
+    add('Merek', asset.source?.brand);
+    add('Model', asset.source?.model);
+    add('Spesifikasi', asset.source?.specification);
+    add('Satuan', asset.source?.unit);
+    add('Lantai', asset.source?.floor);
+    add('Nomor ruangan', asset.source?.roomNumber);
+    add('Kapasitas', asset.source?.capacity);
+    add('Luas sumber', asset.source?.area);
+    add('Penanggung jawab sumber', asset.source?.responsiblePerson);
+    add('Fasilitas', asset.source?.facilities?.join(', '));
+    add('Status sumber', asset.source?.status);
+    add('Keterangan sumber', asset.source?.description);
+    add('Dibuat', asset.source?.createdAt);
+    add('Diperbarui', asset.source?.updatedAt);
+    add('Tanggal perolehan aset', asset.acquisitionDate);
+    add(
+        'Harga perolehan',
+        asset.price === undefined
+            ? undefined
+            : new Intl.NumberFormat('id-ID', {
+                  style: 'currency',
+                  currency: 'IDR',
+                  maximumFractionDigits: 0,
+              }).format(asset.price),
+    );
+    add('Sumber dana', asset.fundingSource);
+    add('Kode lokasi', asset.locationDetails?.code);
+    add('Nama lokasi', asset.locationDetails?.name);
+    add('Jenis lokasi', asset.locationDetails?.type);
+    add('Alamat lokasi', asset.locationDetails?.address);
+    add('Luas lokasi', asset.locationDetails?.area);
+    add('Penanggung jawab lokasi', asset.locationDetails?.responsible);
+    add('Telepon lokasi', asset.locationDetails?.phone);
+    add('Keterangan lokasi', asset.locationDetails?.description);
+    add('Dibuat', asset.locationDetails?.createdAt);
+    add('Diperbarui', asset.locationDetails?.updatedAt);
+
+    return details;
+}
+
+function BookingCalendar({ bookings }: { bookings: Booking[] }) {
+    const [today] = useState(() => localDateString(new Date()));
     const [currentDate, setCurrentDate] = useState(() => new Date());
     const [selectedDate, setSelectedDate] = useState(today);
-
+    const [selectedBookingId, setSelectedBookingId] = useState('');
+    const [isDetailOpen, setIsDetailOpen] = useState(false);
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
-
-    const calendarDays = useMemo<CalendarDay[]>(() => {
-        const firstDay = new Date(year, month, 1).getDay();
-        const totalDays = new Date(year, month + 1, 0).getDate();
-        const cells: CalendarDay[] = [];
-
-        for (let i = 0; i < firstDay; i++) {
-            cells.push({ day: 0, date: '', outside: true });
-        }
-
-        for (let day = 1; day <= totalDays; day++) {
-            const date = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-            cells.push({ day, date, outside: false });
-        }
-
-        const remaining = (7 - (cells.length % 7)) % 7;
-
-        for (let i = 0; i < remaining; i++) {
-            cells.push({ day: 0, date: '', outside: true });
-        }
-
-        return cells;
-    }, [year, month]);
-
-    const selectedBookings = bookings.filter(
-        (booking) =>
-            selectedDate >= booking.start &&
-            selectedDate <= booking.end,
-    );
-
+    const cells = useMemo(() => getCalendarCells(year, month), [year, month]);
     const monthlyBookings = bookings.filter((booking) => {
         const monthStart = `${year}-${String(month + 1).padStart(2, '0')}-01`;
-        const monthEnd = getLocalDateString(new Date(year, month + 1, 0));
-
+        const monthEnd = localDateString(new Date(year, month + 1, 0));
         return booking.start <= monthEnd && booking.end >= monthStart;
     });
+    const selectedBookings = bookings.filter(
+        (booking) =>
+            selectedDate >= booking.start && selectedDate <= booking.end,
+    );
+    const selectedBooking =
+        selectedBookings.find((booking) => booking.id === selectedBookingId) ??
+        selectedBookings[0] ??
+        null;
+    const selectedBookingIndex = Math.max(
+        0,
+        selectedBookings.findIndex(
+            (booking) => booking.id === selectedBooking?.id,
+        ),
+    );
 
-    const changeMonth = (amount: number) => {
+    useEffect(() => {
+        if (!isDetailOpen) return;
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setIsDetailOpen(false);
+        };
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        window.addEventListener('keydown', handleKeyDown);
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [isDetailOpen]);
+
+    function changeMonth(amount: number) {
         setCurrentDate(new Date(year, month + amount, 1));
-    };
+    }
 
-    const changeYear = (amount: number) => {
-        setCurrentDate(new Date(year + amount, month, 1));
-    };
+    function selectDate(date: string) {
+        setSelectedDate(date);
+        const firstBooking = bookings.find(
+            (booking) => date >= booking.start && date <= booking.end,
+        );
+        setSelectedBookingId(firstBooking?.id ?? '');
+    }
 
-    const goToToday = () => {
+    function selectBooking(booking: Booking, date: string) {
+        setSelectedDate(date);
+        setSelectedBookingId(booking.id);
+        setIsDetailOpen(true);
+    }
+
+    function goToToday() {
         const now = new Date();
+        const date = localDateString(now);
         setCurrentDate(new Date(now.getFullYear(), now.getMonth(), 1));
-        setSelectedDate(getLocalDateString(now));
-    };
+        selectDate(date);
+    }
 
     return (
-        <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
-            <div className="mb-7 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+        <section className="relative isolate overflow-hidden rounded-[1.75rem] border border-orange-200/80 bg-surface-warm p-4 shadow-[0_12px_45px_rgba(194,65,12,0.07)] sm:p-6">
+            <div className="pointer-events-none absolute -top-32 -right-32 -z-10 size-80 rounded-full bg-orange-200/50 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-40 -left-32 -z-10 size-80 rounded-full bg-white/80 blur-3xl" />
+            <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
                 <div>
-                    <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1.5">
-                        <span className="size-2 rounded-full bg-neutral-900" />
-                        <span className="text-[9px] font-semibold uppercase tracking-widest text-neutral-500">
-                            Jadwal Peminjaman
-                        </span>
-                    </div>
-
-                    <h2 className="text-xl font-semibold tracking-tight text-neutral-950">
-                        Kalender Peminjaman Aset
+                    <span className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-3 py-1.5 text-[9px] font-semibold uppercase tracking-widest text-orange-800">
+                        <span className="size-2 rounded-full bg-orange-500" />
+                        Jadwal Peminjaman
+                    </span>
+                    <h2 className="mt-3 text-xl font-bold tracking-tight text-[#171717] sm:text-2xl">
+                        Kalender Peminjaman <span className="text-orange-600">Aset</span>
                     </h2>
-                    <p className="mt-1 max-w-xl text-[11px] leading-5 text-neutral-400">
-                        Pilih tanggal untuk melihat aset yang sedang dipinjam,
-                        identitas peminjam, kontak, dan periode pengembalian.
+                    <p className="mt-1 max-w-xl text-xs leading-5 text-gray-600">
+                        Pilih tanggal untuk melihat pengajuan yang disetujui atau
+                        masih menunggu persetujuan. Klik nama aset untuk membuka
+                        detail lengkap.
                     </p>
                 </div>
-
                 <div className="flex items-center gap-2">
-                    <div className="rounded-xl border border-neutral-200 px-3 py-2">
-                        <p className="text-[9px] text-neutral-400">Jadwal bulan ini</p>
-                        <p className="mt-0.5 text-sm font-semibold text-neutral-900">
+                    <div className="rounded-xl border border-orange-200 bg-white px-3 py-2">
+                        <p className="text-[9px] text-gray-400">
+                            Jadwal bulan ini
+                        </p>
+                        <p className="mt-0.5 text-sm font-semibold text-[#171717]">
                             {monthlyBookings.length} peminjaman
                         </p>
                     </div>
                     <button
                         type="button"
                         onClick={goToToday}
-                        className="rounded-xl bg-neutral-900 px-4 py-3 text-[10px] font-semibold text-white transition hover:bg-neutral-700"
+                        className="rounded-xl bg-charcoal-900 px-4 py-3 text-[10px] font-semibold text-white transition hover:bg-orange-600"
                     >
                         Hari ini
                     </button>
@@ -395,66 +510,70 @@ function BookingCalendarSection() {
             </div>
 
             <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_330px]">
-                <div className="min-w-0 rounded-xl border border-neutral-200 p-3 sm:p-5">
-                    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0 overflow-hidden rounded-[1.5rem] border border-orange-200/80 bg-white shadow-[0_12px_45px_rgba(194,65,12,0.05)]">
+                    <div className="relative mb-0 flex items-center justify-between gap-3 overflow-hidden bg-charcoal-900 px-4 py-5 text-white sm:px-6">
+                        <div className="pointer-events-none absolute -top-24 -right-8 size-56 rounded-full bg-orange-500/20 blur-3xl" />
                         <div>
-                            <p className="text-[9px] font-semibold uppercase tracking-widest text-neutral-400">
-                                Kalender
+                            <p className="text-[9px] font-semibold uppercase tracking-widest text-orange-300">
+                                Kalender overview
                             </p>
-                            <h3 className="mt-1 text-xl font-semibold tracking-tight text-neutral-950">
-                                {monthNames[month]} {year}
+                            <h3 className="mt-1 text-xl font-bold tracking-tight text-white sm:text-2xl">
+                                {monthNames[month]} <span className="text-orange-400">{year}</span>
                             </h3>
-                            <p className="mt-1 text-[10px] text-neutral-400">
-                                {monthlyBookings.length} jadwal peminjaman terdaftar
+                            <p className="mt-1 text-[10px] text-gray-400">
+                                {monthlyBookings.length} jadwal pada bulan ini
                             </p>
                         </div>
-
-                        <div className="flex items-center gap-1.5">
-                            <button
-                                type="button"
-                                onClick={() => changeYear(-1)}
-                                className="flex size-9 items-center justify-center rounded-lg border border-neutral-200 text-sm text-neutral-600 transition hover:bg-neutral-100"
-                                aria-label="Tahun sebelumnya"
-                            >
-                                «
-                            </button>
+                        <div className="relative flex items-center gap-1">
                             <button
                                 type="button"
                                 onClick={() => changeMonth(-1)}
-                                className="flex size-9 items-center justify-center rounded-lg border border-neutral-200 text-lg text-neutral-600 transition hover:bg-neutral-100"
                                 aria-label="Bulan sebelumnya"
+                                className="flex size-9 items-center justify-center rounded-lg border border-white/15 text-lg text-gray-300 transition hover:border-orange-400 hover:bg-orange-500 hover:text-white"
                             >
                                 ‹
                             </button>
                             <button
                                 type="button"
                                 onClick={() => changeMonth(1)}
-                                className="flex size-9 items-center justify-center rounded-lg border border-neutral-200 text-lg text-neutral-600 transition hover:bg-neutral-100"
                                 aria-label="Bulan berikutnya"
+                                className="flex size-9 items-center justify-center rounded-lg border border-white/15 text-lg text-gray-300 transition hover:border-orange-400 hover:bg-orange-500 hover:text-white"
                             >
                                 ›
                             </button>
-                            <button
-                                type="button"
-                                onClick={() => changeYear(1)}
-                                className="flex size-9 items-center justify-center rounded-lg border border-neutral-200 text-sm text-neutral-600 transition hover:bg-neutral-100"
-                                aria-label="Tahun berikutnya"
-                            >
-                                »
-                            </button>
                         </div>
                     </div>
-
-                    <div className="grid grid-cols-7 border-b border-neutral-100 pb-3">
+                    <div className="p-3 sm:p-5">
+                    <div className="mb-4 flex flex-wrap gap-4 rounded-xl bg-[#FFF7ED] px-4 py-3">
+                        {[
+                            { label: 'Tanggal dipilih', color: '#F97316' },
+                            { label: 'Hari ini', color: '#EA580C' },
+                            { label: 'Peminjaman', color: '#C2410C' },
+                        ].map((item, index) => (
+                            <span
+                                key={item.label}
+                                className="inline-flex items-center gap-2 text-[10px] font-medium text-gray-700"
+                            >
+                                <span
+                                    className={`size-2.5 rounded-full ${index === 1 ? 'border-2 border-orange-600 bg-white' : ''}`}
+                                    style={index === 1 ? undefined : { backgroundColor: item.color }}
+                                />
+                                {item.label}
+                            </span>
+                        ))}
+                    </div>
+                    <div className="grid grid-cols-7 border-b border-orange-100 pb-3">
                         {weekdays.map((day) => (
-                            <div key={day} className="text-center text-[10px] font-bold text-neutral-400 sm:text-xs">
+                            <div
+                                key={day}
+                                className="text-center text-[10px] font-bold text-neutral-400"
+                            >
                                 {day}
                             </div>
                         ))}
                     </div>
-
                     <div className="grid grid-cols-7">
-                        {calendarDays.map((cell, index) => {
+                        {cells.map((cell, index) => {
                             const dayBookings = cell.date
                                 ? bookings.filter(
                                       (booking) =>
@@ -462,348 +581,738 @@ function BookingCalendarSection() {
                                           cell.date <= booking.end,
                                   )
                                 : [];
-
                             const isToday = cell.date === today;
                             const isSelected = cell.date === selectedDate;
-
                             return (
-                                <button
+                                <div
                                     key={cell.date || `empty-${index}`}
-                                    type="button"
-                                    disabled={cell.outside}
-                                    onClick={() => setSelectedDate(cell.date)}
-                                    aria-label={
-                                        cell.date
-                                            ? `${cell.day} ${monthNames[month]} ${year}, ${dayBookings.length} peminjaman`
-                                            : undefined
-                                    }
-                                    className={`group relative min-h-[76px] border-b border-r border-neutral-100 p-1 text-left transition sm:min-h-[105px] sm:p-2 ${
+                                    className={`group relative min-h-[94px] border-b border-r border-orange-100/70 p-1.5 text-left transition sm:min-h-[126px] sm:p-2 ${
                                         cell.outside
-                                            ? 'cursor-default bg-neutral-50/40'
-                                            : 'cursor-pointer hover:bg-neutral-50'
-                                    } ${isSelected ? 'bg-neutral-100' : ''}`}
+                                            ? 'cursor-default bg-gray-50/50'
+                                            : 'cursor-pointer hover:bg-orange-50/60'
+                                    } ${isSelected ? 'z-10 bg-orange-50 ring-2 ring-inset ring-orange-500' : ''}`}
                                 >
-                                    <div className="flex items-center justify-between gap-1">
+                                    <button
+                                        type="button"
+                                        disabled={cell.outside}
+                                        onClick={() => selectDate(cell.date)}
+                                        aria-label={
+                                            cell.date
+                                                ? `${cell.day} ${monthNames[month]} ${year}, ${dayBookings.length} jadwal`
+                                                : undefined
+                                        }
+                                        aria-pressed={isSelected}
+                                        className="absolute inset-0 z-0 h-full w-full rounded-none"
+                                    >
                                         <span
-                                            className={`flex size-7 items-center justify-center rounded-full text-[10px] font-semibold transition sm:size-8 sm:text-sm ${
+                                            className={`absolute left-1 top-1 flex size-7 items-center justify-center rounded-full text-[10px] font-semibold transition sm:left-2 sm:top-2 sm:size-8 sm:text-sm ${
                                                 isSelected
-                                                    ? 'bg-neutral-950 text-white'
+                                                    ? 'bg-orange-500 text-white shadow-sm'
                                                     : isToday
-                                                      ? 'border-2 border-neutral-950 bg-white text-neutral-950'
-                                                      : 'text-neutral-700 group-hover:bg-neutral-200'
+                                                      ? 'border-2 border-orange-600 text-orange-800'
+                                                      : 'text-neutral-700 group-hover:bg-orange-100'
                                             }`}
                                         >
                                             {cell.day || ''}
                                         </span>
-                                        {isToday && (
-                                            <span className="hidden text-[8px] font-bold uppercase tracking-wider text-neutral-900 sm:inline">
-                                                Hari ini
+                                    </button>
+                                    <div className="pointer-events-none relative z-10 mt-10 space-y-1.5 sm:mt-12">
+                                        {dayBookings.slice(0, 1).map((booking) => (
+                                            <button
+                                                key={booking.id}
+                                                type="button"
+                                                tabIndex={cell.outside ? -1 : 0}
+                                                title={`${booking.asset} — ${booking.borrower}`}
+                                                onClick={() =>
+                                                    selectBooking(
+                                                        booking,
+                                                        cell.date,
+                                                    )
+                                                }
+                                                aria-label={`Peminjaman ${booking.code}, ${booking.asset}, oleh ${booking.borrower}`}
+                                                aria-pressed={
+                                                    selectedBooking?.id ===
+                                                        booking.id &&
+                                                    selectedDate === cell.date
+                                                }
+                                                className={`pointer-events-auto flex w-full min-w-0 items-center gap-1.5 truncate rounded-md border px-1.5 py-1 text-left text-[9px] font-semibold transition sm:px-2 sm:text-[10px] ${
+                                                    selectedBooking?.id ===
+                                                        booking.id &&
+                                                    selectedDate === cell.date
+                                                        ? 'ring-1 ring-orange-600'
+                                                        : 'hover:ring-1 hover:ring-orange-300'
+                                                }`}
+                                                style={{
+                                                    backgroundColor:
+                                                        booking.status ===
+                                                        'Disetujui'
+                                                            ? '#FFF0E5'
+                                                            : '#FEF3C7',
+                                                    borderColor:
+                                                        booking.status ===
+                                                        'Disetujui'
+                                                            ? '#FED7AA'
+                                                            : '#FDE68A',
+                                                    color: bookingColor(
+                                                        booking.status,
+                                                    ),
+                                                }}
+                                            >
+                                                {booking.assets[0]?.image ? (
+                                                    <img
+                                                        src={
+                                                            booking.assets[0]
+                                                                .image
+                                                        }
+                                                        alt=""
+                                                        loading="lazy"
+                                                        className="size-5 shrink-0 rounded object-cover sm:size-6"
+                                                    />
+                                                ) : (
+                                                    <span className="flex size-5 shrink-0 items-center justify-center rounded bg-white/70 sm:size-6">
+                                                        <Icon
+                                                            name="image"
+                                                            size={11}
+                                                        />
+                                                    </span>
+                                                )}
+                                                <span className="block truncate">
+                                                    {booking.asset}
+                                                </span>
+                                            </button>
+                                        ))}
+                                        {dayBookings.length > 1 && (
+                                            <span className="block px-1 text-[9px] font-medium text-neutral-500">
+                                                +{dayBookings.length - 1} lainnya
                                             </span>
                                         )}
                                     </div>
-
-                                    <div className="mt-2 space-y-1">
-                                        {dayBookings.slice(0, 2).map((booking) => (
-                                            <div
-                                                key={booking.id}
-                                                className="truncate rounded-md px-1 py-1 text-[8px] font-semibold sm:px-1.5 sm:text-[9px]"
-                                                style={{
-                                                    backgroundColor: booking.colorLight,
-                                                    color: booking.color,
-                                                }}
-                                                title={booking.asset}
-                                            >
-                                                <span className="hidden sm:inline">{booking.asset}</span>
-                                                <span className="sm:hidden">●</span>
-                                            </div>
-                                        ))}
-                                        {dayBookings.length > 2 && (
-                                            <p className="px-1 text-[8px] font-medium text-neutral-400">
-                                                +{dayBookings.length - 2} lainnya
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    {isToday && !isSelected && (
-                                        <span className="absolute bottom-1 right-2 size-1.5 rounded-full bg-neutral-950" />
-                                    )}
-                                </button>
+                                </div>
                             );
                         })}
                     </div>
-
-                    <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-neutral-100 pt-5">
+                    <div className="mt-4 flex flex-wrap gap-4 border-t border-orange-100 pt-4">
                         {[
-                            { label: 'Peminjaman 1', color: '#F97316' },
-                            { label: 'Peminjaman 2', color: '#FB923C' },
-                            { label: 'Peminjaman 3', color: '#EA580C' },
-                            { label: 'Peminjaman 4', color: '#242424' },
-                            { label: 'Peminjaman 5', color: '#FDBA74' },
+                            { label: 'Disetujui', color: '#EA580C' },
+                            { label: 'Menunggu persetujuan', color: '#F59E0B' },
                         ].map((item) => (
-                            <div key={item.label} className="flex items-center gap-2">
-                                <span className="size-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                                <span className="text-[10px] text-neutral-500">{item.label}</span>
-                            </div>
+                            <span
+                                key={item.label}
+                                className="inline-flex items-center gap-2 text-[10px] text-gray-600"
+                            >
+                                <span
+                                    className="size-2.5 rounded-full"
+                                    style={{ backgroundColor: item.color }}
+                                />
+                                {item.label}
+                            </span>
                         ))}
                     </div>
                 </div>
+                </div>
 
-                <aside className="flex min-w-0 flex-col rounded-xl border border-neutral-200 bg-neutral-50/70 p-4 sm:p-5">
-                    <div>
-                        <div className="flex items-center justify-between gap-2">
-                            <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
-                                Detail Peminjaman
-                            </p>
-                            {selectedDate === today && (
-                                <span className="rounded-full bg-neutral-950 px-2.5 py-1 text-[9px] font-semibold text-white">
-                                    Hari Ini
-                                </span>
-                            )}
-                        </div>
-                        <h3 className="mt-3 text-lg font-semibold text-neutral-950">
-                            {formatDate(selectedDate)}
-                        </h3>
-                        <p className="mt-1 text-[10px] text-neutral-500">
-                            {selectedBookings.length} peminjaman pada tanggal ini
-                        </p>
-                    </div>
-
-                    <div className="my-4 h-px bg-neutral-200" />
-
-                    {selectedBookings.length > 0 ? (
-                        <div className="space-y-4">
-                            {selectedBookings.map((booking) => (
-                                <div
-                                    key={booking.id}
-                                    className="overflow-hidden rounded-xl border border-neutral-200 bg-white transition hover:border-neutral-300 hover:shadow-sm"
+                <aside className="flex min-w-0 flex-col rounded-[1.5rem] border border-orange-200/80 bg-white p-4 shadow-[0_12px_45px_rgba(194,65,12,0.05)] sm:p-5">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-orange-700">
+                        Peminjaman tanggal terpilih
+                    </span>
+                    <h3 className="mt-2 text-lg font-semibold text-[#171717]">
+                        {formatDate(selectedDate)}
+                    </h3>
+                    <p className="mt-1 text-[10px] text-gray-500">
+                        {selectedBookings.length} jadwal pada tanggal ini
+                    </p>
+                    {selectedBookings.length > 1 && (
+                        <div className="mt-3 flex items-center justify-between">
+                            <span className="text-[10px] text-neutral-500">
+                                {selectedBookingIndex + 1} dari{' '}
+                                {selectedBookings.length}
+                            </span>
+                            <div className="flex items-center gap-1">
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setSelectedBookingId(
+                                            selectedBookings[
+                                                (selectedBookingIndex -
+                                                    1 +
+                                                    selectedBookings.length) %
+                                                    selectedBookings.length
+                                            ].id,
+                                        )
+                                    }
+                                    aria-label="Peminjaman sebelumnya"
+                                    className="flex size-8 items-center justify-center rounded-lg border border-orange-100 text-neutral-600 transition hover:bg-orange-50"
                                 >
-                                    <div className="border-b border-neutral-100 p-3">
-                                        <div className="mb-2 flex items-center justify-between gap-2">
-                                            <StatusBadge status={booking.status} className="px-2 py-1 text-[9px]" />
-                                            <span className="text-[9px] font-medium text-neutral-400">
-                                                #{String(booking.id).padStart(3, '0')}
+                                    <Icon name="chevron-left" size={16} />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setSelectedBookingId(
+                                            selectedBookings[
+                                                (selectedBookingIndex + 1) %
+                                                    selectedBookings.length
+                                            ].id,
+                                        )
+                                    }
+                                    aria-label="Peminjaman berikutnya"
+                                    className="flex size-8 items-center justify-center rounded-lg border border-orange-100 text-neutral-600 transition hover:bg-orange-50"
+                                >
+                                    <Icon name="chevron-right" size={16} />
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                    <div className="my-4 h-px bg-orange-100" />
+                    {selectedBookings.length ? (
+                        <div className="space-y-2">
+                            {selectedBookings
+                                .slice(
+                                    selectedBookingIndex,
+                                    selectedBookingIndex + 1,
+                                )
+                                .map((booking) => (
+                                    <button
+                                        key={booking.id}
+                                        type="button"
+                                        onClick={() => {
+                                            setSelectedBookingId(booking.id);
+                                            setIsDetailOpen(true);
+                                        }}
+                                        aria-pressed={
+                                            selectedBooking?.id === booking.id
+                                        }
+                                        className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition ${
+                                            selectedBooking?.id === booking.id
+                                                ? 'border-orange-400 bg-orange-50'
+                                                : 'border-orange-100 bg-white hover:border-orange-300 hover:bg-orange-50/60'
+                                        }`}
+                                    >
+                                        {booking.assets[0]?.image ? (
+                                            <img
+                                                src={booking.assets[0].image}
+                                                alt=""
+                                                className="size-12 shrink-0 rounded-lg object-cover"
+                                            />
+                                        ) : (
+                                            <span className="size-12 shrink-0 overflow-hidden rounded-lg">
+                                                <AssetImagePlaceholder compact />
                                             </span>
-                                        </div>
-                                        <h4 className="text-sm font-semibold text-neutral-900">
-                                            {booking.asset}
-                                        </h4>
-                                        <p className="mt-1 text-[10px] text-neutral-400">
-                                            {booking.assetCode} · {booking.category}
-                                        </p>
-                                    </div>
-
-                                    <div className="space-y-3 p-3">
-                                        <div>
-                                            <p className="mb-1.5 text-[9px] font-bold uppercase tracking-wider text-neutral-400">
-                                                Informasi Peminjam
-                                            </p>
-                                            <p className="text-xs font-semibold text-neutral-900">
-                                                {booking.borrower}
-                                            </p>
-                                            <span className="mt-1 inline-flex rounded-md bg-neutral-100 px-2 py-1 text-[9px] font-medium text-neutral-600">
-                                                {booking.borrowerType}
+                                        )}
+                                        <span className="min-w-0">
+                                            <span className="block truncate text-xs font-semibold text-neutral-900">
+                                                {booking.asset}
                                             </span>
-                                        </div>
-
-                                        <div className="grid grid-cols-2 gap-2">
-                                            <div className="rounded-lg bg-neutral-50 p-2">
-                                                <p className="text-[9px] text-neutral-400">NIM / NIP</p>
-                                                <p className="mt-1 break-all text-[10px] font-semibold text-neutral-700">
-                                                    {booking.identity}
-                                                </p>
-                                            </div>
-                                            {booking.organization && (
-                                                <div className="rounded-lg bg-neutral-50 p-2">
-                                                    <p className="text-[9px] text-neutral-400">Organisasi</p>
-                                                    <p className="mt-1 text-[10px] font-semibold text-neutral-700">
-                                                        {booking.organization}
-                                                    </p>
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        <div className="space-y-2 border-t border-neutral-100 pt-3">
-                                            <p className="text-[9px] font-bold uppercase tracking-wider text-neutral-400">
-                                                Informasi Kontak
-                                            </p>
-                                            <a
-                                                href={`tel:${booking.phone}`}
-                                                className="flex items-center gap-2 text-[10px] text-neutral-600 transition hover:text-neutral-950"
-                                            >
-                                                <span className="flex size-7 items-center justify-center rounded-lg bg-neutral-100">
-                                                    <Icon name="phone" size={13} />
-                                                </span>
-                                                {booking.phone}
-                                            </a>
-                                            <a
-                                                href={`mailto:${booking.email}`}
-                                                className="flex min-w-0 items-center gap-2 text-[10px] text-neutral-600 transition hover:text-neutral-950"
-                                            >
-                                                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-neutral-100">
-                                                    <Icon name="mail" size={13} />
-                                                </span>
-                                                <span className="truncate">{booking.email}</span>
-                                            </a>
-                                        </div>
-
-                                        <div className="rounded-lg bg-neutral-50 p-3">
-                                            <p className="text-[9px] font-bold uppercase tracking-wider text-neutral-400">
-                                                Periode Peminjaman
-                                            </p>
-                                            <div className="mt-2 flex items-center justify-between gap-2">
-                                                <div>
-                                                    <p className="text-[9px] text-neutral-400">Tanggal pinjam</p>
-                                                    <p className="mt-1 text-[10px] font-semibold text-neutral-800">
-                                                        {formatDate(booking.start)}
-                                                    </p>
-                                                </div>
-                                                <span className="text-neutral-400">→</span>
-                                                <div className="text-right">
-                                                    <p className="text-[9px] text-neutral-400">Batas kembali</p>
-                                                    <p className="mt-1 text-[10px] font-semibold text-neutral-800">
-                                                        {formatDate(booking.end)}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div>
-                                            <p className="text-[9px] font-bold uppercase tracking-wider text-neutral-400">
-                                                Keperluan Peminjaman
-                                            </p>
-                                            <p className="mt-1 text-[10px] leading-5 text-neutral-600">
-                                                {booking.purpose}
-                                            </p>
-                                        </div>
-
-                                        <div className="grid grid-cols-2 gap-2 border-t border-neutral-100 pt-3">
-                                            <a
-                                                href={`tel:${booking.phone}`}
-                                                className="flex items-center justify-center gap-2 rounded-lg border border-neutral-200 px-2 py-2.5 text-[10px] font-semibold text-neutral-700 transition hover:bg-neutral-100"
-                                            >
-                                                <Icon name="phone" size={13} />
-                                                Telepon
-                                            </a>
-                                            <a
-                                                href={`mailto:${booking.email}`}
-                                                className="flex items-center justify-center gap-2 rounded-lg bg-neutral-900 px-2 py-2.5 text-[10px] font-semibold text-white transition hover:bg-neutral-700"
-                                            >
-                                                <Icon name="mail" size={13} />
-                                                Email
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
+                                            <span className="mt-1 block truncate text-[10px] text-neutral-500">
+                                                {booking.borrower} ·{' '}
+                                                {booking.code}
+                                            </span>
+                                        </span>
+                                        <span
+                                            className="shrink-0 rounded-full px-2 py-1 text-[9px] font-semibold"
+                                            style={{
+                                                backgroundColor:
+                                                    booking.status === 'Disetujui'
+                                                        ? '#FFF0E5'
+                                                        : '#FEF3C7',
+                                                color: bookingColor(
+                                                    booking.status,
+                                                ),
+                                            }}
+                                        >
+                                            {displayStatus(booking.status)}
+                                        </span>
+                                    </button>
+                                ))}
                         </div>
                     ) : (
-                        <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-neutral-300 bg-white px-5 py-10 text-center">
-                            <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-neutral-100 text-neutral-500">
-                                <Icon name="calendar" size={22} />
-                            </div>
-                            <h4 className="text-xs font-semibold text-neutral-800">
+                        <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-orange-200 bg-[#FFFAF5] px-5 py-10 text-center">
+                            <Icon
+                                name="calendar"
+                                size={22}
+                                className="text-orange-500"
+                            />
+                            <h4 className="mt-3 text-xs font-semibold text-neutral-800">
                                 Tidak ada peminjaman
                             </h4>
-                            <p className="mt-2 max-w-52 text-[10px] leading-5 text-neutral-400">
-                                Belum ada jadwal peminjaman aset pada tanggal ini.
-                                Pilih tanggal lain untuk melihat jadwal.
+                            <p className="mt-2 max-w-52 text-[10px] leading-5 text-neutral-500">
+                                Pilih tanggal lain untuk melihat jadwal yang
+                                tercatat.
                             </p>
                         </div>
                     )}
-
-                    <div className="mt-5 border-t border-neutral-200 pt-4">
-                        <p className="text-[10px] leading-5 text-neutral-400">
-                            Informasi peminjam ditampilkan untuk membantu
-                            pengelola melakukan konfirmasi dan koordinasi
-                            pengembalian aset.
-                        </p>
-                    </div>
                 </aside>
             </div>
+            {selectedBooking &&
+                isDetailOpen &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                <div
+                    className="fixed inset-0 z-[100] flex items-center justify-center bg-neutral-950/60 p-4 backdrop-blur-sm"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={`Detail peminjaman ${selectedBooking.code}`}
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) {
+                            setIsDetailOpen(false);
+                        }
+                    }}
+                >
+                    <article className="max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-2xl border border-white/10 bg-white p-4 shadow-2xl sm:p-6">
+                                    <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-orange-100 pb-4">
+                                        <div className="min-w-0">
+                                            <p className="text-[9px] font-bold uppercase tracking-widest text-orange-700">
+                                                Detail peminjaman
+                                            </p>
+                                            <h2 className="mt-1 text-lg font-bold text-neutral-950">
+                                                {selectedBooking.asset}
+                                            </h2>
+                                            <p className="mt-1 text-xs text-neutral-500">
+                                                {formatDate(selectedBooking.start)} ·{' '}
+                                                {selectedBooking.code}
+                                            </p>
+                                        </div>
+                                        <span
+                                            className="rounded-full px-3 py-1.5 text-[10px] font-semibold"
+                                            style={{
+                                                backgroundColor:
+                                                    selectedBooking.status === 'Disetujui'
+                                                        ? '#FFF0E5'
+                                                        : '#FEF3C7',
+                                                color: bookingColor(
+                                                    selectedBooking.status,
+                                                ),
+                                            }}
+                                        >
+                                            {displayStatus(selectedBooking.status)}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <p className="text-[9px] font-semibold uppercase tracking-wider text-neutral-400">
+                                                Peminjam
+                                            </p>
+                                            <div className="mt-2 flex items-center gap-3">
+                                                {selectedBooking.borrowerImage ? (
+                                                    <img
+                                                        src={selectedBooking.borrowerImage}
+                                                        alt=""
+                                                        className="size-12 rounded-full object-cover"
+                                                    />
+                                                ) : (
+                                                    <span className="flex size-12 items-center justify-center rounded-full bg-orange-50 text-sm font-bold text-orange-700">
+                                                        {selectedBooking.borrower
+                                                            .split(/\s+/)
+                                                            .slice(0, 2)
+                                                            .map((part) => part[0])
+                                                            .join('')
+                                                            .toUpperCase()}
+                                                    </span>
+                                                )}
+                                                <div>
+                                                    <p className="text-sm font-semibold text-neutral-900">
+                                                        {selectedBooking.borrower}
+                                                    </p>
+                                                    <p className="mt-0.5 text-xs text-neutral-500">
+                                                        {selectedBooking.borrowerType}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="shrink-0 rounded-full bg-orange-50 px-3 py-1.5 text-[10px] font-semibold text-orange-800">
+                                                {selectedBooking.code}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => setIsDetailOpen(false)}
+                                                className="flex size-9 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600 transition hover:bg-neutral-200"
+                                                aria-label="Tutup detail peminjaman"
+                                            >
+                                                <Icon name="close" size={17} />
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid gap-4 lg:grid-cols-2">
+                                    <div className="min-w-0">
+                                    <div className="mt-3 space-y-2">
+                                        {selectedBooking.assets.map(
+                                            (asset, index) => {
+                                                const sourceImages =
+                                                    Array.from(
+                                                        new Set([
+                                                            ...(asset.images ??
+                                                                []),
+                                                            ...(asset.source
+                                                                ?.images ??
+                                                                []),
+                                                        ]),
+                                                    );
+                                                const locationImages =
+                                                    asset.locationDetails
+                                                        ?.images ?? [];
+                                                const detailRows =
+                                                    getBorrowingAssetDetails(
+                                                        asset,
+                                                    );
+
+                                                return (
+                                                <div
+                                                    key={
+                                                        asset.id ??
+                                                        `${asset.name}-${index}`
+                                                    }
+                                                    className="rounded-lg border border-neutral-100 bg-neutral-50 p-2"
+                                                >
+                                                    <div className="flex gap-2">
+                                                        {asset.image ? (
+                                                            <img
+                                                                src={asset.image}
+                                                                alt={`Foto ${asset.name}`}
+                                                                loading="lazy"
+                                                                className="size-14 shrink-0 rounded-lg object-cover"
+                                                            />
+                                                        ) : (
+                                                            <span className="size-14 shrink-0 overflow-hidden rounded-lg">
+                                                                <AssetImagePlaceholder compact />
+                                                            </span>
+                                                        )}
+                                                        <div className="min-w-0">
+                                                            <p className="text-[9px] font-semibold uppercase tracking-wider text-neutral-400">
+                                                                {asset.type ||
+                                                                    selectedBooking.assetType}
+                                                            </p>
+                                                            <p className="mt-0.5 break-words text-[11px] font-semibold text-neutral-900">
+                                                                {asset.name}
+                                                            </p>
+                                                            <p className="mt-0.5 text-[9px] text-neutral-500">
+                                                                {asset.code
+                                                                    ? `${asset.code} · `
+                                                                    : ''}
+                                                                Jumlah:{' '}
+                                                                {asset.quantity}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                    <div className="mt-2 space-y-1 border-t border-neutral-200 pt-2 text-[9px] leading-4 text-neutral-600">
+                                                        <p>
+                                                            Lokasi aset:{' '}
+                                                            {asset.location ||
+                                                                'Tidak tersedia'}
+                                                        </p>
+                                                        {asset.condition && (
+                                                            <p>
+                                                                Kondisi:{' '}
+                                                                {asset.condition}
+                                                            </p>
+                                                        )}
+                                                        {asset.summary && (
+                                                            <p className="break-words">
+                                                                Detail:{' '}
+                                                                {asset.summary}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                    {(sourceImages.length > 0 ||
+                                                        locationImages.length >
+                                                            0) && (
+                                                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                                                            {sourceImages.length >
+                                                                0 && (
+                                                                <ModalImageGallery
+                                                                    key={`${asset.id ?? asset.name}-source`}
+                                                                    images={sourceImages}
+                                                                    label={`Foto ${(asset.type || selectedBooking.assetType).toLowerCase()}`}
+                                                                    altText={asset.name}
+                                                                />
+                                                            )}
+                                                            {locationImages.length >
+                                                                0 && (
+                                                                <ModalImageGallery
+                                                                    key={`${asset.id ?? asset.name}-location`}
+                                                                    images={locationImages}
+                                                                    label="Foto lokasi"
+                                                                    altText={`Foto lokasi ${asset.locationDetails?.name || asset.location}`}
+                                                                />
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                    {detailRows.length > 0 && (
+                                                        <dl className="mt-3 grid gap-x-4 gap-y-2 border-t border-neutral-200 pt-3 sm:grid-cols-2">
+                                                            {detailRows.map(
+                                                                (
+                                                                    [
+                                                                        label,
+                                                                        value,
+                                                                    ],
+                                                                    index,
+                                                                ) => (
+                                                                    <div
+                                                                        key={
+                                                                            `${label}-${index}`
+                                                                        }
+                                                                        className="min-w-0"
+                                                                    >
+                                                                        <dt className="text-[9px] text-neutral-400">
+                                                                            {
+                                                                                label
+                                                                            }
+                                                                        </dt>
+                                                                        <dd className="mt-0.5 break-words text-[10px] font-medium text-neutral-800">
+                                                                            {
+                                                                                value
+                                                                            }
+                                                                        </dd>
+                                                                    </div>
+                                                                ),
+                                                            )}
+                                                        </dl>
+                                                    )}
+                                                </div>
+                                                );
+                                            },
+                                        )}
+                                    </div>
+                                    </div>
+
+                                    <div className="min-w-0">
+                                    <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-neutral-100 pt-3 text-[9px]">
+                                        <div>
+                                            <dt className="text-neutral-400">
+                                                Jenis peminjaman
+                                            </dt>
+                                            <dd className="mt-0.5 font-medium text-neutral-800">
+                                                {selectedBooking.assetType}
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-neutral-400">
+                                                Status
+                                            </dt>
+                                            <dd className="mt-0.5 font-medium text-neutral-800">
+                                                {displayStatus(
+                                                    selectedBooking.status,
+                                                )}
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-neutral-400">
+                                                Jadwal
+                                            </dt>
+                                            <dd className="mt-0.5 leading-4 font-medium text-neutral-800">
+                                                {formatDate(
+                                                    selectedBooking.start,
+                                                )}{' '}
+                                                {selectedBooking.startTime ||
+                                                    '--:--'}{' '}
+                                                –{' '}
+                                                {formatDate(
+                                                    selectedBooking.borrowEnd,
+                                                )}{' '}
+                                                {selectedBooking.endTime ||
+                                                    '--:--'}
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-neutral-400">
+                                                Batas pengembalian
+                                            </dt>
+                                            <dd className="mt-0.5 font-medium text-neutral-800">
+                                                {formatDate(
+                                                    selectedBooking.returnDate,
+                                                )}
+                                            </dd>
+                                        </div>
+                                        {selectedBooking.usageLocation && (
+                                            <div className="col-span-2">
+                                                <dt className="text-neutral-400">
+                                                    Lokasi penggunaan
+                                                </dt>
+                                                <dd className="mt-0.5 font-medium text-neutral-800">
+                                                    {
+                                                        selectedBooking.usageLocation
+                                                    }
+                                                </dd>
+                                            </div>
+                                        )}
+                                        {selectedBooking.activityName && (
+                                            <div className="col-span-2">
+                                                <dt className="text-neutral-400">
+                                                    Kegiatan
+                                                </dt>
+                                                <dd className="mt-0.5 font-medium text-neutral-800">
+                                                    {
+                                                        selectedBooking.activityName
+                                                    }
+                                                </dd>
+                                            </div>
+                                        )}
+                                        {selectedBooking.participantCount && (
+                                            <div>
+                                                <dt className="text-neutral-400">
+                                                    Jumlah peserta
+                                                </dt>
+                                                <dd className="mt-0.5 font-medium text-neutral-800">
+                                                    {
+                                                        selectedBooking.participantCount
+                                                    }
+                                                </dd>
+                                            </div>
+                                        )}
+                                        {selectedBooking.borrowingCategory && (
+                                            <div>
+                                                <dt className="text-neutral-400">
+                                                    Kategori
+                                                </dt>
+                                                <dd className="mt-0.5 font-medium text-neutral-800">
+                                                    {
+                                                        selectedBooking.borrowingCategory
+                                                    }
+                                                </dd>
+                                            </div>
+                                        )}
+                                    </dl>
+                                    <div className="mt-4 rounded-xl border border-orange-100 bg-[#FFF7ED] p-4">
+                                        <h4 className="text-[10px] font-bold uppercase tracking-wider text-orange-800">
+                                            Informasi peminjam
+                                        </h4>
+                                        <dl className="mt-3 grid gap-3 text-[10px] sm:grid-cols-2">
+                                            {[
+                                                ['NIM / NIP / NIK', selectedBooking.identity],
+                                                ['Nomor telepon', selectedBooking.phone],
+                                                ['Email', selectedBooking.email],
+                                                ['Fakultas / instansi', selectedBooking.faculty],
+                                                ['Program studi', selectedBooking.studyProgram],
+                                                ['Jabatan', selectedBooking.position],
+                                                ['Organisasi', selectedBooking.organization],
+                                                ['Penanggung jawab', selectedBooking.responsiblePerson],
+                                                ['Telepon penanggung jawab', selectedBooking.responsiblePhone],
+                                                ['Alamat', selectedBooking.address],
+                                            ]
+                                                .filter(([, value]) => value)
+                                                .map(([label, value]) => (
+                                                    <div key={label} className="min-w-0">
+                                                        <dt className="text-neutral-500">
+                                                            {label}
+                                                        </dt>
+                                                        <dd className="mt-0.5 break-words font-medium text-neutral-900">
+                                                            {value}
+                                                        </dd>
+                                                    </div>
+                                                ))}
+                                        </dl>
+                                    </div>
+                                    {selectedBooking.purpose && (
+                                        <div className="mt-3 border-t border-neutral-100 pt-3 text-[9px] leading-4 text-neutral-600">
+                                            <p className="font-semibold text-neutral-500">
+                                                Tujuan
+                                            </p>
+                                            <p className="mt-1 break-words">
+                                                {selectedBooking.purpose}
+                                            </p>
+                                        </div>
+                                    )}
+                                    </div>
+                                    </div>
+                    </article>
+                </div>,
+                document.body,
+            )}
         </section>
     );
 }
 
-// ======================================================
-// CHART TREN PEMINJAMAN
-// ======================================================
-
-function BorrowingChart() {
+function BorrowingChart({ borrowings }: { borrowings: Borrowing[] }) {
     const [period, setPeriod] = useState<'mingguan' | 'bulanan'>('bulanan');
-
-    const weeklyData = [
-        { label: 'Sen', value: 12 },
-        { label: 'Sel', value: 18 },
-        { label: 'Rab', value: 10 },
-        { label: 'Kam', value: 25 },
-        { label: 'Jum', value: 19 },
-        { label: 'Sab', value: 14 },
-        { label: 'Min', value: 8 },
-    ];
-
-    const monthlyData = [
-        { label: 'Jun', value: 32 },
-        { label: 'Jul', value: 45 },
-        { label: 'Agu', value: 38 },
-        { label: 'Sep', value: 57 },
-        { label: 'Okt', value: 49 },
-        { label: 'Nov', value: 68 },
-    ];
-
-    const data = period === 'mingguan' ? weeklyData : monthlyData;
-    const maxValue = Math.max(...data.map((item) => item.value));
+    const now = new Date();
+    const data = useMemo(() => {
+        if (period === 'mingguan') {
+            return Array.from({ length: 7 }, (_, index) => {
+                const date = new Date(
+                    now.getFullYear(),
+                    now.getMonth(),
+                    now.getDate() - 6 + index,
+                );
+                const key = localDateString(date);
+                return {
+                    label: date.toLocaleDateString('id-ID', {
+                        weekday: 'short',
+                    }),
+                    value: borrowings.filter(
+                        (booking) => dateOnly(booking.submittedAt) === key,
+                    ).length,
+                };
+            });
+        }
+        return Array.from({ length: 6 }, (_, index) => {
+            const date = new Date(
+                now.getFullYear(),
+                now.getMonth() - 5 + index,
+                1,
+            );
+            const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+            return {
+                label: date.toLocaleDateString('id-ID', { month: 'short' }),
+                value: borrowings.filter((booking) =>
+                    dateOnly(booking.submittedAt).startsWith(monthKey),
+                ).length,
+            };
+        });
+    }, [borrowings, period, now.getDate(), now.getMonth(), now.getFullYear()]);
+    const maxValue = Math.max(1, ...data.map((item) => item.value));
+    const total = data.reduce((sum, item) => sum + item.value, 0);
 
     return (
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
+        <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-neutral-900" />
-                        <span className="text-[9px] font-semibold uppercase tracking-widest text-neutral-400">
-                            Analitik Peminjaman
-                        </span>
-                    </div>
+                    <span className="text-[9px] font-semibold uppercase tracking-widest text-neutral-400">
+                        Analitik Peminjaman
+                    </span>
                     <h2 className="mt-2 text-sm font-semibold text-neutral-900">
-                        Tren Peminjaman Aset
+                        Tren Pengajuan Peminjaman
                     </h2>
                     <p className="mt-1 text-[10px] text-neutral-400">
-                        Jumlah transaksi peminjaman berdasarkan periode.
+                        Jumlah pengajuan berdasarkan waktu pengiriman.
                     </p>
                 </div>
-
                 <div className="flex rounded-lg bg-neutral-100 p-1">
-                    {(['mingguan', 'bulanan'] as const).map((item) => (
+                    {(['mingguan', 'bulanan'] as const).map((value) => (
                         <button
-                            key={item}
+                            key={value}
                             type="button"
-                            onClick={() => setPeriod(item)}
+                            onClick={() => setPeriod(value)}
                             className={`rounded-md px-3 py-1.5 text-[10px] font-semibold capitalize transition ${
-                                period === item
+                                period === value
                                     ? 'bg-white text-neutral-950 shadow-sm'
                                     : 'text-neutral-500 hover:text-neutral-900'
                             }`}
                         >
-                            {item}
+                            {value}
                         </button>
                     ))}
                 </div>
             </div>
-
-            <div className="mt-7 flex items-end justify-between gap-3">
+            <div className="mt-6 flex items-end justify-between">
                 <div>
-                    <p className="text-[10px] text-neutral-400">Total peminjaman</p>
+                    <p className="text-[10px] text-neutral-400">
+                        Pengajuan pada periode
+                    </p>
                     <p className="mt-1 text-3xl font-bold tracking-tight text-neutral-950">
-                        {data.reduce((sum, item) => sum + item.value, 0)}
+                        {total}
                     </p>
                 </div>
-                <span className="rounded-full bg-neutral-100 px-3 py-1.5 text-[10px] font-semibold text-neutral-700">
-                    +12,8% dari periode lalu
+                <span className="text-[10px] text-neutral-400">
+                    Data transaksi aktual
                 </span>
             </div>
-
-            <div className="mt-6 flex h-48 items-end gap-3 border-b border-neutral-100 pb-2">
+            <div className="mt-6 flex h-48 items-end justify-between gap-3 border-b border-neutral-100 pb-2">
                 {data.map((item, index) => (
-                    <div key={item.label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
+                    <div
+                        key={`${period}-${item.label}`}
+                        className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"
+                    >
                         <span className="text-[9px] font-semibold text-neutral-500">
                             {item.value}
                         </span>
@@ -812,10 +1321,11 @@ function BorrowingChart() {
                                 className="w-full rounded-t-lg transition-all duration-500 hover:opacity-75"
                                 style={{
                                     height: `${(item.value / maxValue) * 100}%`,
-                                    minHeight: '8px',
-                                    backgroundColor: ['#F97316', '#FB923C', '#EA580C', '#242424', '#FDBA74', '#F97316', '#FB923C'][index],
+                                    minHeight: item.value ? '8px' : '0',
+                                    backgroundColor:
+                                        chartColors[index % chartColors.length],
                                 }}
-                                title={`${item.value} peminjaman`}
+                                title={`${item.value} pengajuan`}
                             />
                         </div>
                         <span className="text-[9px] font-medium text-neutral-400">
@@ -824,285 +1334,369 @@ function BorrowingChart() {
                     </div>
                 ))}
             </div>
-
-            <div className="mt-4 flex flex-wrap gap-4">
-                <div className="flex items-center gap-2">
-                    <span className="size-2 rounded-full bg-neutral-900" />
-                    <span className="text-[10px] text-neutral-500">Transaksi peminjaman</span>
-                </div>
-                <div className="flex items-center gap-2">
-                    <span className="size-2 rounded-full bg-neutral-200" />
-                    <span className="text-[10px] text-neutral-500">Data ilustrasi</span>
-                </div>
-            </div>
-        </div>
+        </section>
     );
 }
 
-// ======================================================
-// STATISTIK JENIS PEMINJAM
-// ======================================================
-
-function BorrowerDistribution() {
+function BorrowerDistribution({ borrowings }: { borrowings: Borrowing[] }) {
     const [selectedType, setSelectedType] = useState('Semua');
-
-    const total = borrowerStats.reduce((sum, item) => sum + item.total, 0);
-
-    const filteredBorrowers =
-        selectedType === 'Semua'
-            ? frequentBorrowers
-            : frequentBorrowers.filter((item) => item.type === selectedType);
+    const distribution = useMemo(() => {
+        const counts = new Map<string, number>();
+        for (const borrowing of borrowings) {
+            const label = borrowing.borrowerType || 'Lainnya';
+            counts.set(label, (counts.get(label) ?? 0) + 1);
+        }
+        return Array.from(counts, ([name, total]) => ({ name, total })).sort(
+            (left, right) => right.total - left.total,
+        );
+    }, [borrowings]);
+    const total = distribution.reduce((sum, item) => sum + item.total, 0);
+    const visible = distribution.filter(
+        (item) => selectedType === 'Semua' || item.name === selectedType,
+    );
+    let start = 0;
+    const gradient = distribution.length
+        ? distribution
+              .map((item, index) => {
+                  const end = start + (item.total / total) * 100;
+                  const section = `${chartColors[index % chartColors.length]} ${start}% ${end}%`;
+                  start = end;
+                  return section;
+              })
+              .join(', ')
+        : '#E5E7EB 0% 100%';
 
     return (
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
-            <div>
-                <span className="text-[9px] font-semibold uppercase tracking-widest text-neutral-400">
-                    Statistik Pengguna
-                </span>
-                <h2 className="mt-2 text-sm font-semibold text-neutral-900">
-                    Distribusi Peminjam
-                </h2>
-                <p className="mt-1 text-[10px] text-neutral-400">
-                    Perbandingan peminjaman berdasarkan jenis pengguna.
-                </p>
-            </div>
-
+        <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
+            <span className="text-[9px] font-semibold uppercase tracking-widest text-neutral-400">
+                Statistik Pengguna
+            </span>
+            <h2 className="mt-2 text-sm font-semibold text-neutral-900">
+                Distribusi Peminjam
+            </h2>
+            <p className="mt-1 text-[10px] text-neutral-400">
+                Jumlah pengajuan menurut kategori peminjam.
+            </p>
             <div className="mt-6 flex flex-col items-center gap-6 sm:flex-row">
                 <div
                     className="relative flex size-40 shrink-0 items-center justify-center rounded-full"
-                    style={{
-                        background: `conic-gradient(
-                            #F97316 0% 68%,
-                            #FB923C 68% 86%,
-                            #EA580C 86% 95%,
-                            #242424 95% 100%
-                        )`,
-                    }}
+                    style={{ background: `conic-gradient(${gradient})` }}
+                    aria-label={`${total} pengajuan peminjaman`}
                 >
                     <div className="flex size-28 flex-col items-center justify-center rounded-full bg-white">
-                        <span className="text-3xl font-bold text-neutral-950">{total}</span>
-                        <span className="text-[9px] text-neutral-400">Total peminjam</span>
+                        <span className="text-3xl font-bold text-neutral-950">
+                            {total}
+                        </span>
+                        <span className="text-[9px] text-neutral-400">
+                            Total pengajuan
+                        </span>
                     </div>
                 </div>
-
-                <div className="w-full flex-1 space-y-4">
-                    {borrowerStats.map((item) => (
-                        <div key={item.name}>
-                            <div className="mb-1.5 flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                    <span className="size-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                                    <span className="text-[10px] font-medium text-neutral-600">{item.name}</span>
-                                </div>
-                                <span className="text-[10px] font-semibold text-neutral-900">
-                                    {item.total} ({item.percentage}%)
-                                </span>
-                            </div>
-                            <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
-                                <div
-                                    className="h-full rounded-full transition-all"
-                                    style={{ width: `${item.percentage}%`, backgroundColor: item.color }}
-                                />
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </div>
-
-            <div className="mt-7 border-t border-neutral-100 pt-5">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h3 className="text-xs font-semibold text-neutral-900">
-                            Peminjam Teraktif
-                        </h3>
-                        <p className="mt-1 text-[10px] text-neutral-400">
-                            Pengguna dengan frekuensi peminjaman tertinggi.
-                        </p>
-                    </div>
-                    <select
-                        value={selectedType}
-                        onChange={(event) => setSelectedType(event.target.value)}
-                        className="rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-[10px] text-neutral-600 outline-none focus:border-neutral-400"
-                    >
-                        <option value="Semua">Semua pengguna</option>
-                        <option value="Mahasiswa">Mahasiswa</option>
-                        <option value="Dosen">Dosen</option>
-                        <option value="Staf">Staf</option>
-                    </select>
-                </div>
-
-                <div className="space-y-3">
-                    {filteredBorrowers.length > 0 ? (
-                        filteredBorrowers.map((person, index) => (
-                            <div key={person.name} className="flex items-center gap-3">
-                                <div
-                                    className="flex size-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold"
-                                    style={{
-                                        backgroundColor: `${person.color}15`,
-                                        color: person.color,
-                                    }}
+                <div className="w-full flex-1 space-y-3">
+                    {distribution.length ? (
+                        distribution.map((item, index) => {
+                            const percentage =
+                                total > 0
+                                    ? Math.round((item.total / total) * 100)
+                                    : 0;
+                            return (
+                                <button
+                                    type="button"
+                                    key={item.name}
+                                    onClick={() =>
+                                        setSelectedType(
+                                            selectedType === item.name
+                                                ? 'Semua'
+                                                : item.name,
+                                        )
+                                    }
+                                    className="block w-full text-left"
+                                    aria-pressed={selectedType === item.name}
                                 >
-                                    {person.name.split(' ').map((word) => word[0]).slice(0, 2).join('')}
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <p className="truncate text-[11px] font-semibold text-neutral-800">
-                                        {person.name}
-                                    </p>
-                                    <p className="mt-0.5 text-[9px] text-neutral-400">
-                                        {person.type} · {person.identity}
-                                    </p>
-                                </div>
-                                <div className="text-right">
-                                    <p className="text-sm font-bold text-neutral-900">{person.total}x</p>
-                                    <p className="text-[9px] text-neutral-400">Peminjaman</p>
-                                </div>
-                                {index === 0 && (
-                                    <span className="rounded-md bg-neutral-100 px-2 py-1 text-[8px] font-bold text-neutral-700">
-                                        TOP
+                                    <span className="mb-1.5 flex items-center justify-between">
+                                        <span className="flex items-center gap-2 text-[10px] font-medium text-neutral-600">
+                                            <span
+                                                className="size-2.5 rounded-full"
+                                                style={{
+                                                    backgroundColor:
+                                                        chartColors[
+                                                            index %
+                                                                chartColors.length
+                                                        ],
+                                                }}
+                                            />
+                                            {item.name}
+                                        </span>
+                                        <span className="text-[10px] font-semibold text-neutral-900">
+                                            {item.total} ({percentage}%)
+                                        </span>
                                     </span>
-                                )}
-                            </div>
-                        ))
+                                    <span className="block h-1.5 overflow-hidden rounded-full bg-neutral-100">
+                                        <span
+                                            className="block h-full rounded-full transition-all"
+                                            style={{
+                                                width: `${percentage}%`,
+                                                backgroundColor:
+                                                    chartColors[
+                                                        index %
+                                                            chartColors.length
+                                                    ],
+                                            }}
+                                        />
+                                    </span>
+                                </button>
+                            );
+                        })
                     ) : (
-                        <p className="rounded-lg bg-neutral-50 p-4 text-center text-[10px] text-neutral-400">
-                            Belum ada data peminjam untuk kategori ini.
+                        <p className="text-xs text-neutral-400">
+                            Belum ada data peminjaman.
                         </p>
                     )}
                 </div>
             </div>
-        </div>
-    );
-}
-
-// ======================================================
-// ASET PALING SERING DIPINJAM
-// ======================================================
-
-function PopularAssets() {
-    return (
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
-            <div className="flex items-start justify-between gap-3">
-                <div>
-                    <span className="text-[9px] font-semibold uppercase tracking-widest text-neutral-400">
-                        Statistik Aset
+            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-4">
+                <button
+                    type="button"
+                    onClick={() => setSelectedType('Semua')}
+                    className={`rounded-lg px-3 py-1.5 text-[10px] font-semibold ${
+                        selectedType === 'Semua'
+                            ? 'bg-neutral-900 text-white'
+                            : 'bg-neutral-100 text-neutral-600'
+                    }`}
+                >
+                    Semua
+                </button>
+                {visible.map((item) => (
+                    <span
+                        key={item.name}
+                        className="rounded-lg bg-neutral-100 px-3 py-1.5 text-[10px] text-neutral-600"
+                    >
+                        {item.name}: {item.total}
                     </span>
-                    <h2 className="mt-2 text-sm font-semibold text-neutral-900">
-                        Aset Paling Sering Dipinjam
-                    </h2>
-                    <p className="mt-1 text-[10px] text-neutral-400">
-                        Daftar aset dengan aktivitas peminjaman tertinggi.
-                    </p>
-                </div>
-                <div className="flex size-10 items-center justify-center rounded-xl bg-neutral-100 text-neutral-800">
-                    <Icon name="building" size={19} />
-                </div>
-            </div>
-
-            <div className="mt-6 space-y-5">
-                {frequentAssets.map((asset, index) => (
-                    <div key={asset.name}>
-                        <div className="mb-2 flex items-center justify-between gap-3">
-                            <div className="min-w-0">
-                                <p className="truncate text-xs font-semibold text-neutral-800">
-                                    {index + 1}. {asset.name}
-                                </p>
-                                <p className="mt-0.5 text-[9px] text-neutral-400">
-                                    {asset.category}
-                                </p>
-                            </div>
-                            <span className="shrink-0 text-xs font-bold text-neutral-900">
-                                {asset.total}x
-                            </span>
-                        </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-neutral-100">
-                            <div
-                                className="h-full rounded-full transition-all duration-500"
-                                style={{
-                                    width: `${asset.percentage}%`,
-                                    backgroundColor: ['#F97316', '#FB923C', '#EA580C', '#242424'][index],
-                                }}
-                            />
-                        </div>
-                    </div>
                 ))}
             </div>
-
-            <div className="mt-6 rounded-xl bg-neutral-50 p-4">
-                <p className="text-[10px] font-semibold text-neutral-700">
-                    Informasi pengelolaan
-                </p>
-                <p className="mt-1 text-[10px] leading-5 text-neutral-500">
-                    Aset dengan frekuensi peminjaman tinggi sebaiknya mendapat
-                    pemeriksaan kondisi secara berkala.
-                </p>
-            </div>
-        </div>
+        </section>
     );
 }
 
-// ======================================================
-// DISTRIBUSI KATEGORI ASET
-// ======================================================
+function AssetCategoryCard({ assets }: { assets: Asset[] }) {
+    const categories = useMemo(() => {
+        const counts = new Map<string, number>();
+        for (const asset of assets) {
+            const category = asset.category || 'Lainnya';
+            counts.set(category, (counts.get(category) ?? 0) + 1);
+        }
+        return Array.from(counts, ([name, total]) => ({ name, total })).sort(
+            (left, right) => right.total - left.total,
+        );
+    }, [assets]);
+    const max = Math.max(1, ...categories.map((category) => category.total));
 
-function AssetCategoryCard() {
     return (
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
+        <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
             <div className="flex items-start justify-between gap-3">
                 <div>
                     <h2 className="text-sm font-semibold text-neutral-900">
                         Distribusi Kategori Aset
                     </h2>
                     <p className="mt-1 text-[10px] text-neutral-400">
-                        Persebaran aset berdasarkan kategori.
+                        Berdasarkan data katalog aset saat ini.
                     </p>
                 </div>
                 <span className="rounded-lg border border-neutral-200 px-3 py-1.5 text-[9px] text-neutral-500">
-                    120 aset
+                    {assets.length} aset
                 </span>
             </div>
-
-            <div className="mt-7 space-y-5">
-                {assetCategories.map((category) => (
-                    <div key={category.name}>
-                        <div className="mb-2 flex items-center justify-between text-xs">
-                            <span className="font-medium text-neutral-700">
-                                {category.name}
-                            </span>
-                            <span className="text-neutral-400">
-                                {category.total} aset · {category.percentage}%
-                            </span>
+            <div className="mt-6 space-y-4">
+                {categories.length ? (
+                    categories.map((category, index) => (
+                        <div key={category.name}>
+                            <div className="mb-1.5 flex justify-between gap-3 text-[10px]">
+                                <span className="font-medium text-neutral-700">
+                                    {category.name}
+                                </span>
+                                <span className="text-neutral-400">
+                                    {category.total} aset ·{' '}
+                                    {assets.length
+                                        ? Math.round(
+                                              (category.total /
+                                                  assets.length) *
+                                                  100,
+                                          )
+                                        : 0}
+                                    %
+                                </span>
+                            </div>
+                            <div className="h-2 overflow-hidden rounded-full bg-neutral-100">
+                                <div
+                                    className="h-full rounded-full transition-all"
+                                    style={{
+                                        width: `${(category.total / max) * 100}%`,
+                                        backgroundColor:
+                                            chartColors[
+                                                index % chartColors.length
+                                            ],
+                                    }}
+                                />
+                            </div>
                         </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-neutral-100">
-                            <div
-                                className="h-full rounded-full transition-all"
-                                style={{
-                                    width: `${category.percentage}%`,
-                                    backgroundColor: category.color,
-                                }}
-                            />
-                        </div>
-                    </div>
-                ))}
+                    ))
+                ) : (
+                    <p className="py-6 text-center text-xs text-neutral-400">
+                        Belum ada aset terdaftar.
+                    </p>
+                )}
             </div>
-
-            <div className="mt-8 grid grid-cols-2 gap-3 border-t border-neutral-100 pt-5">
+            <div className="mt-6 grid grid-cols-2 gap-3 border-t border-neutral-100 pt-4">
                 <div>
-                    <p className="text-[10px] text-neutral-400">Total kategori</p>
-                    <p className="mt-1 text-xl font-semibold text-neutral-900">4</p>
+                    <p className="text-[10px] text-neutral-400">
+                        Total kategori
+                    </p>
+                    <p className="mt-1 text-xl font-semibold text-neutral-900">
+                        {categories.length}
+                    </p>
                 </div>
                 <div>
-                    <p className="text-[10px] text-neutral-400">Total keseluruhan</p>
-                    <p className="mt-1 text-xl font-semibold text-neutral-900">120</p>
+                    <p className="text-[10px] text-neutral-400">
+                        Total aset
+                    </p>
+                    <p className="mt-1 text-xl font-semibold text-neutral-900">
+                        {assets.length}
+                    </p>
                 </div>
             </div>
-        </div>
+        </section>
     );
 }
 
-// ======================================================
-// AKTIVITAS TERBARU
-// ======================================================
+function PopularAssets({ borrowings }: { borrowings: Borrowing[] }) {
+    const popular = useMemo(() => {
+        const counts = new Map<string, { name: string; count: number }>();
+        for (const borrowing of borrowings) {
+            const borrowedAssets =
+                borrowing.assets?.length > 0
+                    ? borrowing.assets
+                    : [
+                          {
+                              name: borrowing.asset || 'Aset',
+                              quantity: borrowing.quantity || 1,
+                          },
+                      ];
+            for (const asset of borrowedAssets) {
+                const current = counts.get(asset.name) ?? {
+                    name: asset.name,
+                    count: 0,
+                };
+                current.count += asset.quantity || 1;
+                counts.set(asset.name, current);
+            }
+        }
+        return Array.from(counts.values())
+            .sort((left, right) => right.count - left.count)
+            .slice(0, 5);
+    }, [borrowings]);
+    const max = Math.max(1, ...popular.map((asset) => asset.count));
 
-function RecentActivities() {
+    return (
+        <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+                <div>
+                    <span className="text-[9px] font-semibold uppercase tracking-widest text-neutral-400">
+                        Statistik Aset
+                    </span>
+                    <h2 className="mt-2 text-sm font-semibold text-neutral-900">
+                        Aset Paling Sering Diajukan
+                    </h2>
+                    <p className="mt-1 text-[10px] text-neutral-400">
+                        Dihitung dari item pada data peminjaman.
+                    </p>
+                </div>
+                <span className="flex size-10 items-center justify-center rounded-xl bg-neutral-100 text-neutral-800">
+                    <Icon name="building" size={19} />
+                </span>
+            </div>
+            <div className="mt-6 space-y-4">
+                {popular.length ? (
+                    popular.map((asset, index) => (
+                        <div key={asset.name}>
+                            <div className="mb-1.5 flex items-center justify-between gap-3">
+                                <p className="truncate text-xs font-semibold text-neutral-800">
+                                    {index + 1}. {asset.name}
+                                </p>
+                                <span className="shrink-0 text-xs font-bold text-neutral-900">
+                                    {asset.count}x
+                                </span>
+                            </div>
+                            <div className="h-2 overflow-hidden rounded-full bg-neutral-100">
+                                <div
+                                    className="h-full rounded-full transition-all"
+                                    style={{
+                                        width: `${(asset.count / max) * 100}%`,
+                                        backgroundColor:
+                                            chartColors[
+                                                index % chartColors.length
+                                            ],
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    ))
+                ) : (
+                    <p className="py-6 text-center text-xs text-neutral-400">
+                        Belum ada riwayat peminjaman untuk dirangkum.
+                    </p>
+                )}
+            </div>
+            <p className="mt-6 rounded-xl bg-neutral-50 p-4 text-[10px] leading-5 text-neutral-500">
+                Data ini membantu mengidentifikasi aset dengan permintaan tinggi
+                untuk prioritas pemeriksaan dan perencanaan ketersediaan.
+            </p>
+        </section>
+    );
+}
+
+function buildActivities(data: DashboardData): Activity[] {
+    const activities: Activity[] = [
+        ...data.borrowings.map((borrowing) => ({
+            id: `borrowing-${borrowing.id}`,
+            title: 'Pengajuan peminjaman',
+            detail: `${borrowing.asset || borrowing.assets?.[0]?.name || 'Aset'} · ${borrowing.borrower}`,
+            date: dateOnly(borrowing.submittedAt),
+            status: borrowing.approvalStatus,
+            color: '#F97316',
+            icon: 'clipboard-list' as const,
+            href: '/dashboard/peminjaman',
+        })),
+        ...data.returns.map((request) => ({
+            id: `return-${request.id}`,
+            title: 'Pengajuan pengembalian',
+            detail: `${request.assets.map((asset) => asset.name).join(', ') || request.code} · ${request.borrower}`,
+            date: dateOnly(request.submittedAt),
+            status: request.assets.some((asset) => asset.inspectionCondition)
+                ? 'Diperiksa'
+                : 'Menunggu Pemeriksaan',
+            color: '#EA580C',
+            icon: 'package' as const,
+            href: '/dashboard/pengembalian',
+        })),
+        ...data.complaints.map((complaint) => ({
+            id: `complaint-${complaint.id}`,
+            title: 'Laporan kerusakan',
+            detail: `${complaint.assetName} · ${complaint.reporter}`,
+            date: dateOnly(complaint.reportedAt),
+            status: complaint.status,
+            color: '#C2410C',
+            icon: 'wrench' as const,
+            href: '/dashboard/pengaduan',
+        })),
+    ];
+    return activities
+        .filter((activity) => activity.date)
+        .sort((left, right) => right.date.localeCompare(left.date))
+        .slice(0, 7);
+}
+
+function RecentActivities({ activities }: { activities: Activity[] }) {
     return (
         <section className="rounded-2xl border border-neutral-200 bg-white">
             <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-5 sm:px-6">
@@ -1111,169 +1705,341 @@ function RecentActivities() {
                         Aktivitas Terbaru
                     </h2>
                     <p className="mt-1 text-[10px] text-neutral-400">
-                        Aktivitas operasional yang tercatat di FAMS.
+                        Aktivitas transaksi terbaru dari modul FAMS.
                     </p>
                 </div>
                 <span className="rounded-lg bg-neutral-100 px-3 py-2 text-[9px] font-semibold text-neutral-600">
-                    Hari ini
+                    {activities.length} aktivitas
                 </span>
             </div>
-
-            <div className="divide-y divide-neutral-100">
-                {activities.map((activity) => (
-                    <div
-                        key={activity.title}
-                        className="flex flex-col gap-3 px-5 py-4 transition hover:bg-neutral-50/70 sm:flex-row sm:items-center sm:px-6"
-                    >
-                        <div
-                            className="flex size-9 shrink-0 items-center justify-center rounded-xl"
-                            style={{
-                                backgroundColor: activity.light,
-                                color: activity.color,
-                            }}
+            {activities.length ? (
+                <div className="divide-y divide-neutral-100">
+                    {activities.map((activity) => (
+                        <a
+                            key={activity.id}
+                            href={activity.href}
+                            className="flex flex-col gap-3 px-5 py-4 transition hover:bg-neutral-50 sm:flex-row sm:items-center sm:px-6"
                         >
-                            <Icon name="clock" size={16} />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                            <p className="text-xs font-semibold text-neutral-800">
-                                {activity.title}
-                            </p>
-                            <p className="mt-1 truncate text-[10px] text-neutral-400">
-                                {activity.detail}
-                            </p>
-                        </div>
-                        <div className="flex items-center justify-between gap-4 sm:justify-end">
-                            <span className="text-[10px] text-neutral-400">
-                                {activity.time}
+                            <span
+                                className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-neutral-100"
+                                style={{ color: activity.color }}
+                            >
+                                <Icon name={activity.icon} size={16} />
                             </span>
-                            <StatusBadge status={activity.status} className="rounded-full px-3 py-1 text-[9px]" />
-                        </div>
-                    </div>
-                ))}
-            </div>
+                            <span className="min-w-0 flex-1">
+                                <span className="block text-xs font-semibold text-neutral-800">
+                                    {activity.title}
+                                </span>
+                                <span className="mt-1 block truncate text-[10px] text-neutral-400">
+                                    {activity.detail}
+                                </span>
+                            </span>
+                            <span className="flex items-center justify-between gap-4 sm:justify-end">
+                                <span className="text-[10px] text-neutral-400">
+                                    {formatDate(activity.date)}
+                                </span>
+                                <span className="rounded-full bg-neutral-100 px-3 py-1 text-[9px] font-semibold text-neutral-600">
+                                    {displayStatus(activity.status)}
+                                </span>
+                            </span>
+                        </a>
+                    ))}
+                </div>
+            ) : (
+                <p className="p-8 text-center text-xs text-neutral-400">
+                    Belum ada aktivitas transaksi.
+                </p>
+            )}
         </section>
     );
 }
 
-// ======================================================
-// MAIN DASHBOARD
-// ======================================================
+function SummaryCard({
+    title,
+    description,
+    value,
+    icon,
+    href,
+}: {
+    title: string;
+    description: string;
+    value: number;
+    icon: IconName;
+    href: string;
+}) {
+    return (
+        <a
+            href={href}
+            className="group flex items-center gap-4 rounded-2xl border border-neutral-200 bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md"
+        >
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-700 transition group-hover:scale-105">
+                <Icon name={icon} size={20} />
+            </span>
+            <span className="min-w-0">
+                <span className="block text-xs font-semibold text-neutral-900">
+                    {title}
+                </span>
+                <span className="mt-1 block text-[10px] leading-5 text-neutral-500">
+                    {value} {description}
+                </span>
+            </span>
+            <Icon
+                name="arrow-up-right"
+                size={15}
+                className="ml-auto shrink-0 text-neutral-300 transition group-hover:text-neutral-700"
+            />
+        </a>
+    );
+}
 
 export default function DashboardIndex() {
-    const today = new Date();
+    const { auth } = usePage<{
+        auth: { user: DashboardUser | null };
+    }>().props;
+    const user = auth.user;
+    const role = user?.role ?? 'peminjam';
+    const [data, setData] = useState<DashboardData>({
+        assets: [],
+        borrowings: [],
+        returns: [],
+        complaints: [],
+    });
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [refreshKey, setRefreshKey] = useState(0);
 
-    const formattedDate = today.toLocaleDateString('id-ID', {
+    const refresh = useCallback(async () => {
+        setLoading(true);
+        setError('');
+        const scope = role === 'peminjam' ? '' : '?scope=all';
+        try {
+            const [assetResult, borrowingResult, returnResult, complaintResult] =
+                await Promise.all([
+                    managementRequest<{ assets: Asset[] }>(
+                        '/api/catalog/assets',
+                    ),
+                    managementRequest<{ borrowings: Borrowing[] }>(
+                        `/api/borrowings${scope}`,
+                    ),
+                    managementRequest<{ returns: ReturnRequest[] }>(
+                        `/api/returns${scope}`,
+                    ),
+                    managementRequest<{ complaints: Complaint[] }>(
+                        '/api/complaints',
+                    ),
+                ]);
+            const complaints =
+                role === 'peminjam'
+                    ? complaintResult.complaints.filter(
+                          (complaint) => complaint.reporterId === user?.id,
+                      )
+                    : complaintResult.complaints;
+            setData({
+                assets: assetResult.assets,
+                borrowings: borrowingResult.borrowings,
+                returns: returnResult.returns,
+                complaints,
+            });
+        } catch (requestError) {
+            setError(managementErrorMessage(requestError));
+        } finally {
+            setLoading(false);
+        }
+    }, [role, user?.id]);
+
+    useEffect(() => {
+        void refresh();
+    }, [refresh, refreshKey]);
+
+    const bookings = useMemo(
+        () => buildBookings(data.borrowings, data.assets),
+        [data.borrowings, data.assets],
+    );
+    const activities = useMemo(() => buildActivities(data), [data]);
+    const totalAssets = data.assets.length;
+    const availableAssets = data.assets.filter(
+        (asset) => asset.status === 'Tersedia',
+    ).length;
+    const borrowedAssets = data.assets.filter(
+        (asset) => asset.status === 'Dipinjam',
+    ).length;
+    const maintenanceAssets = data.assets.filter(
+        (asset) => asset.status === 'Maintenance',
+    ).length;
+    const pendingBorrowings = data.borrowings.filter(
+        (borrowing) => borrowing.approvalStatus === 'Menunggu Persetujuan',
+    ).length;
+    const damagedAssets = data.assets.filter((asset) =>
+        ['Rusak Ringan', 'Rusak Berat'].includes(asset.condition),
+    ).length;
+    const formattedDate = new Date().toLocaleDateString('id-ID', {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
         year: 'numeric',
     });
+    const manager = role === 'admin' || role === 'pengelola';
+    const stats: {
+        title: string;
+        value: string;
+        description: string;
+        icon: IconName;
+        trend: string;
+    }[] = [
+        {
+            title: 'Total Aset',
+            value: String(totalAssets),
+            description: 'Aset terdaftar pada katalog',
+            icon: 'building',
+            trend: 'Data terkini',
+        },
+        {
+            title: 'Aset Tersedia',
+            value: String(availableAssets),
+            description: 'Siap digunakan atau dipinjam',
+            icon: 'shield',
+            trend: `${totalAssets ? Math.round((availableAssets / totalAssets) * 100) : 0}% dari total`,
+        },
+        {
+            title: 'Sedang Dipinjam',
+            value: String(borrowedAssets),
+            description: 'Aset dengan status dipinjam',
+            icon: 'users',
+            trend: `${data.borrowings.length} pengajuan tercatat`,
+        },
+        {
+            title: manager ? 'Menunggu Persetujuan' : 'Pengajuan Diproses',
+            value: String(pendingBorrowings),
+            description: 'Peminjaman belum diputuskan',
+            icon: 'clock',
+            trend: 'Perlu ditinjau',
+        },
+    ];
+    const cards: {
+        title: string;
+        description: string;
+        value: number;
+        icon: IconName;
+        href: string;
+    }[] = [
+        {
+            title: manager ? 'Persetujuan Peminjaman' : 'Status Pengajuan',
+            description: manager
+                ? 'pengajuan menunggu tindak lanjut.'
+                : 'pengajuan menunggu keputusan.',
+            value: pendingBorrowings,
+            icon: 'clock',
+            href: manager
+                ? '/dashboard/peminjaman/persetujuan'
+                : '/dashboard/peminjaman',
+        },
+        {
+            title: 'Pemeriksaan Kerusakan',
+            description: 'aset dilaporkan rusak ringan atau berat.',
+            value: damagedAssets,
+            icon: 'shield',
+            href: '/dashboard/pengaduan',
+        },
+        {
+            title: 'Aset Maintenance',
+            description: 'aset sedang dalam pemeliharaan.',
+            value: maintenanceAssets,
+            icon: 'wrench',
+            href: manager ? '/dashboard/pemeliharaan' : '/dashboard/pengaduan',
+        },
+    ];
 
     return (
         <DashboardLayout>
             <Head title="Dashboard — FAMS" />
-
             <div className="w-full min-w-0 space-y-6">
-                {/* WELCOME BANNER */}
                 <section className="relative isolate min-h-[230px] overflow-hidden rounded-2xl bg-neutral-950 text-white">
-                    <div
-                        className="absolute inset-0 -z-20 bg-cover bg-center opacity-35"
-                        style={{
-                            backgroundImage:
-                                "url('https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1600&q=85')",
-                        }}
-                    />
-                    <div className="absolute inset-0 -z-10 bg-gradient-to-r from-neutral-950 via-neutral-950/90 to-neutral-950/30" />
-
-                    <div className="absolute -right-12 -top-20 size-64 rounded-full border border-white/10" />
-                    <div className="absolute -right-2 -top-10 size-44 rounded-full border border-white/10" />
-                    <div className="absolute bottom-[-90px] right-[20%] size-52 rounded-full bg-white/5 blur-2xl" />
-
-                    <div className="relative flex min-h-[230px] flex-col justify-between gap-8 p-6 sm:p-8 lg:flex-row lg:items-center">
-                        <div className="max-w-xl">
-                            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 backdrop-blur-sm">
-                                <span className="size-1.5 rounded-full bg-neutral-300" />
-                                <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/80">
-                                    Faculty Asset Management System
-                                </span>
-                            </div>
-
+                    <div className="absolute -right-12 -top-20 -z-10 size-64 rounded-full border border-white/10" />
+                    <div className="absolute -right-2 -top-10 -z-10 size-44 rounded-full border border-white/10" />
+                    <div className="absolute bottom-[-90px] right-[20%] -z-10 size-52 rounded-full bg-primary-500/15 blur-2xl" />
+                    <div className="relative flex min-h-[230px] flex-col justify-between gap-8 p-6 sm:p-8">
+                        <div className="max-w-3xl">
+                            <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/80">
+                                <span className="size-1.5 rounded-full bg-primary-400" />
+                                Faculty Asset Management System
+                            </span>
                             <p className="text-sm font-medium text-white/60">
-                                {getGreeting()}, Admin!
+                                {greeting()}.
                             </p>
                             <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
-                                Selamat datang kembali.
+                                Selamat datang kembali,{' '}
+                                {user?.name ?? 'Pengguna'}!
                             </h1>
                             <p className="mt-3 max-w-lg text-xs leading-6 text-white/65 sm:text-sm">
-                                Kelola aset, pantau aktivitas peminjaman, dan
-                                pastikan seluruh fasilitas fakultas tetap
-                                terorganisir dalam satu sistem.
+                                Pantau ringkasan aset dan aktivitas terbaru FAMS
+                                yang diperbarui dari data operasional.
                             </p>
-
                             <div className="mt-6 flex flex-wrap items-center gap-3">
                                 <span className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-[10px] font-semibold text-neutral-950 shadow-lg">
                                     <Icon name="calendar" size={14} />
                                     {formattedDate}
                                 </span>
-                                <span className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 py-2.5 text-[10px] font-medium text-white/90 backdrop-blur-sm">
-                                    <span className="size-1.5 rounded-full bg-neutral-300" />
-                                    Sistem aktif
+                                <span className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 py-2.5 text-[10px] font-medium text-white/90">
+                                    <span className="size-1.5 rounded-full bg-green-400" />
+                                    Data operasional
                                 </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setRefreshKey((key) => key + 1)}
+                                    disabled={loading}
+                                    className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 py-2.5 text-[10px] font-medium text-white/90 transition hover:bg-white/15 disabled:opacity-50"
+                                >
+                                    <Icon
+                                        name="refresh-cw"
+                                        size={13}
+                                        className={loading ? 'animate-spin' : ''}
+                                    />
+                                    {loading ? 'Memuat data' : 'Perbarui data'}
+                                </button>
                             </div>
-                        </div>
-
-                        <div className="hidden shrink-0 flex-col items-end gap-3 lg:flex">
-                            <div className="rounded-2xl border border-white/20 bg-white/10 p-5 shadow-2xl backdrop-blur-md">
-                                <div className="flex items-center gap-3">
-                                    <div className="flex size-12 items-center justify-center rounded-xl bg-white text-neutral-950">
-                                        <Icon name="building" size={25} />
-                                    </div>
-                                    <div>
-                                        <p className="text-2xl font-bold tracking-[0.12em]">FAMS</p>
-                                        <p className="text-[9px] tracking-[0.18em] text-white/60">
-                                            ASSET MANAGEMENT
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="mt-5 flex items-center justify-between gap-8 border-t border-white/15 pt-4">
-                                    <div>
-                                        <p className="text-[9px] text-white/50">Total aset</p>
-                                        <p className="mt-1 text-lg font-bold">120</p>
-                                    </div>
-                                    <div>
-                                        <p className="text-[9px] text-white/50">Peminjaman aktif</p>
-                                        <p className="mt-1 text-lg font-bold">25</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <span className="rounded-full border border-white/15 bg-black/20 px-3 py-1.5 text-[9px] font-medium tracking-wider text-white/50 backdrop-blur-sm">
-                                MANAGE · MONITOR · MAINTAIN
-                            </span>
                         </div>
                     </div>
                 </section>
 
-                {/* STATISTICS */}
+                {error && (
+                    <div
+                        role="alert"
+                        className="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center"
+                    >
+                        <Icon name="alert-circle" size={18} />
+                        <p className="flex-1">{error}</p>
+                        <button
+                            type="button"
+                            onClick={() => setRefreshKey((key) => key + 1)}
+                            className="font-semibold underline"
+                        >
+                            Coba lagi
+                        </button>
+                    </div>
+                )}
+
                 <section>
-                    <div className="mb-4 flex items-center justify-between">
+                    <div className="mb-4 flex items-center justify-between gap-3">
                         <div>
                             <h2 className="text-sm font-semibold text-neutral-900">
-                                Ringkasan Aset
+                                Ringkasan Operasional
                             </h2>
                             <p className="mt-1 text-[10px] text-neutral-400">
-                                Kondisi umum aset fakultas saat ini.
+                                Statistik aset dan transaksi berdasarkan data
+                                terkini.
                             </p>
                         </div>
-                        <span className="rounded-full border border-neutral-200 px-3 py-1.5 text-[9px] text-neutral-400">
-                            Data ilustrasi
-                        </span>
+                        {loading && (
+                            <span className="text-[10px] text-neutral-400">
+                                Memperbarui...
+                            </span>
+                        )}
                     </div>
-
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         {stats.map((stat, index) => (
-                            <StatCard
+                            <DashboardMetricCard
                                 key={stat.title}
-                                title={stat.title}
+                                label={stat.title}
                                 value={stat.value}
                                 description={stat.description}
                                 icon={stat.icon}
@@ -1284,76 +2050,33 @@ export default function DashboardIndex() {
                     </div>
                 </section>
 
-                {/* CALENDAR */}
-                <BookingCalendarSection />
+                <BookingCalendar bookings={bookings} />
 
-                {/* CHART + BORROWER DISTRIBUTION */}
                 <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-                    <BorrowingChart />
-                    <BorrowerDistribution />
+                    <BorrowingChart borrowings={data.borrowings} />
+                    <BorrowerDistribution borrowings={data.borrowings} />
                 </section>
 
-                {/* ASSET CATEGORY + POPULAR ASSET */}
                 <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-                    <AssetCategoryCard />
-                    <PopularAssets />
+                    <AssetCategoryCard assets={data.assets} />
+                    <PopularAssets borrowings={data.borrowings} />
                 </section>
 
-                {/* RECENT ACTIVITIES */}
-                <RecentActivities />
+                <RecentActivities activities={activities} />
 
-                {/* BOTTOM INFORMATION */}
                 <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                    <div className="group flex items-center gap-4 rounded-2xl border border-neutral-200 bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md">
-                        <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-700 transition group-hover:scale-105">
-                            <Icon name="clock" size={20} />
-                        </div>
-                        <div>
-                            <h3 className="text-xs font-semibold text-neutral-900">
-                                Persetujuan Peminjaman
-                            </h3>
-                            <p className="mt-1 text-[10px] leading-5 text-neutral-500">
-                                6 pengajuan membutuhkan tindak lanjut.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="group flex items-center gap-4 rounded-2xl border border-neutral-200 bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md">
-                        <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-neutral-200 text-neutral-800 transition group-hover:scale-105">
-                            <Icon name="shield" size={20} />
-                        </div>
-                        <div>
-                            <h3 className="text-xs font-semibold text-neutral-900">
-                                Pemeriksaan Aset
-                            </h3>
-                            <p className="mt-1 text-[10px] leading-5 text-neutral-500">
-                                8 aset membutuhkan pemeriksaan kondisi.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="group flex items-center gap-4 rounded-2xl border border-neutral-200 bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md">
-                        <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-800 transition group-hover:scale-105">
-                            <Icon name="building" size={20} />
-                        </div>
-                        <div>
-                            <h3 className="text-xs font-semibold text-neutral-900">
-                                Ketersediaan Aset
-                            </h3>
-                            <p className="mt-1 text-[10px] leading-5 text-neutral-500">
-                                82 aset siap digunakan dan dipinjam.
-                            </p>
-                        </div>
-                    </div>
+                    {cards.map((card) => (
+                        <SummaryCard key={card.title} {...card} />
+                    ))}
                 </section>
 
-                {/* FOOTER NOTE */}
                 <div className="flex flex-col justify-between gap-2 border-t border-neutral-200 pt-4 sm:flex-row sm:items-center">
                     <p className="text-[9px] text-neutral-400">
                         FAMS · Faculty Asset Management System
                     </p>
                     <p className="text-[9px] text-neutral-400">
-                        Dashboard menggunakan data demonstrasi.
+                        Statistik, aktivitas, dan kalender bersumber dari data
+                        transaksi.
                     </p>
                 </div>
             </div>

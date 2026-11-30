@@ -7,7 +7,7 @@ type Props = {
     contextLabel: string;
     icon: IconName;
     statusLabel: string;
-    metrics: {
+    metrics?: {
         label: string;
         value: number | string;
     }[];
@@ -19,7 +19,6 @@ export default function AssetManagementBanner({
     contextLabel,
     icon,
     statusLabel,
-    metrics,
 }: Props) {
     return (
         <section className="relative isolate min-h-[230px] overflow-hidden rounded-2xl bg-charcoal-900 text-white">
@@ -36,7 +35,7 @@ export default function AssetManagementBanner({
             <div className="absolute -top-10 -right-2 size-44 rounded-full border border-white/10" />
             <div className="absolute right-[20%] bottom-[-90px] size-52 rounded-full bg-primary-500/15 blur-2xl" />
 
-            <div className="relative flex min-h-[230px] flex-col justify-between gap-8 p-6 sm:p-8 lg:flex-row lg:items-center">
+            <div className="relative flex min-h-[230px] flex-col justify-between gap-8 p-6 sm:p-8">
                 <div className="max-w-xl">
                     <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 backdrop-blur-sm">
                         <span className="size-1.5 rounded-full bg-primary-400" />
@@ -67,40 +66,6 @@ export default function AssetManagementBanner({
                     </div>
                 </div>
 
-                <div className="hidden shrink-0 flex-col items-end gap-3 lg:flex">
-                    <div className="rounded-2xl border border-white/20 bg-white/10 p-5 shadow-2xl backdrop-blur-md">
-                        <div className="flex items-center gap-3">
-                            <div className="flex size-12 items-center justify-center rounded-xl bg-primary-500 text-white">
-                                <Icon name={icon} size={25} />
-                            </div>
-                            <div>
-                                <p className="text-2xl font-bold tracking-[0.12em]">
-                                    FAMS
-                                </p>
-                                <p className="text-[9px] tracking-[0.18em] text-white/60">
-                                    ASSET MANAGEMENT
-                                </p>
-                            </div>
-                        </div>
-                        <div className="mt-5 flex items-center justify-between gap-8 border-t border-white/15 pt-4">
-                            {metrics.slice(0, 2).map((metric) => (
-                                <div key={metric.label}>
-                                    <p className="text-[9px] text-white/50">
-                                        {metric.label}
-                                    </p>
-                                    <p className="mt-1 text-lg font-bold">
-                                        {typeof metric.value === 'number'
-                                            ? metric.value.toLocaleString('id-ID')
-                                            : metric.value}
-                                    </p>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                    <span className="rounded-full border border-white/15 bg-black/20 px-3 py-1.5 text-[9px] font-medium tracking-wider text-white/50 backdrop-blur-sm">
-                        MANAGE · ORGANIZE · TRACK
-                    </span>
-                </div>
             </div>
         </section>
     );

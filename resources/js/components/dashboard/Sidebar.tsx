@@ -1,7 +1,12 @@
+import { useEffect, useState } from 'react';
 import { Link, usePage } from '@/lib/next-compat';
 import Icon from '../Icon';
 import SidebarMenu from './SidebarMenu';
 import { dashboardMenu, settingsMenu } from '../config/dashboard-menu';
+import {
+    managementErrorMessage,
+    managementRequest,
+} from '@/lib/management-client';
 
 type SidebarProps = {
     collapsed: boolean;
@@ -16,20 +21,96 @@ export default function Sidebar({
     mobileOpen,
     onCloseMobile,
 }: SidebarProps) {
-    const { auth } = usePage<{
-        auth: { user: { role: string } | null };
-    }>().props;
+    const page = usePage<{
+        auth: {
+            user: {
+                name: string;
+                role: string;
+                avatar?: string;
+            } | null;
+        };
+    }>();
+    const { auth } = page.props;
+    const { url } = page;
     const role = auth.user?.role;
+    const account = auth.user;
+    const [badgeCounts, setBadgeCounts] = useState<Record<string, number>>({});
+    const [badgeError, setBadgeError] = useState('');
+
+    useEffect(() => {
+        let active = true;
+        const loadCounts = async () => {
+            try {
+                const result = await managementRequest<{
+                    counts: Record<string, number>;
+                }>('/api/dashboard/menu-counts');
+                if (
+                    !result.counts ||
+                    typeof result.counts !== 'object' ||
+                    Array.isArray(result.counts) ||
+                    Object.values(result.counts).some(
+                        (count) =>
+                            !Number.isSafeInteger(count) || count < 0,
+                    )
+                ) {
+                    throw new Error('Data pengingat menu tidak valid.');
+                }
+                if (active) {
+                    setBadgeCounts(result.counts);
+                    setBadgeError('');
+                }
+            } catch (error: unknown) {
+                if (active) {
+                    setBadgeError(managementErrorMessage(error));
+                }
+            }
+        };
+
+        const onDataChanged = () => {
+            void loadCounts();
+        };
+        const onVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                void loadCounts();
+            }
+        };
+
+        void loadCounts();
+        const refreshTimer = window.setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                void loadCounts();
+            }
+        }, 60_000);
+        window.addEventListener('fams:data-changed', onDataChanged);
+        document.addEventListener('visibilitychange', onVisibilityChange);
+
+        return () => {
+            active = false;
+            window.clearInterval(refreshTimer);
+            window.removeEventListener('fams:data-changed', onDataChanged);
+            document.removeEventListener(
+                'visibilitychange',
+                onVisibilityChange,
+            );
+        };
+    }, [role, url]);
     const visibleDashboardMenu =
         role === 'admin'
             ? dashboardMenu
             : role === 'pengelola'
               ? dashboardMenu.filter(
-                    (item) => item.href !== '/dashboard/pengguna',
+                    (item) =>
+                        item.href !== '/dashboard/pengguna' &&
+                        item.href !== '/dashboard/log-aktivitas',
                 )
               : dashboardMenu
                     .map((item) => {
-                        if (item.href === '/dashboard') return item;
+                        if (
+                            item.href === '/dashboard' ||
+                            item.href === '/dashboard/notifikasi'
+                        ) {
+                            return item;
+                        }
                         const children = item.children?.filter(({ href }) =>
                             [
                                 '/dashboard/aset/katalog',
@@ -41,7 +122,12 @@ export default function Sidebar({
                                     section === '/dashboard/peminjaman' ||
                                     section === '/dashboard/pengembalian'
                                 ) {
-                                    return href === section;
+                                    return (
+                                        href === section ||
+                                        (section === '/dashboard/pengembalian' &&
+                                            href ===
+                                                '/dashboard/pengembalian/testimoni')
+                                    );
                                 }
                                 return (
                                     href === section ||
@@ -53,8 +139,25 @@ export default function Sidebar({
                         return children?.length ? { ...item, children } : null;
                     })
                     .filter((item) => item !== null);
-    const visibleSettingsMenu = role === 'peminjam' ? [] : settingsMenu;
-
+    const visibleSettingsMenu =
+        role === 'peminjam'
+            ? settingsMenu.filter(
+                  (item) => item.href === '/dashboard/pengaturan/profil',
+              )
+            : role === 'pengelola'
+              ? settingsMenu.map((item) =>
+                    item.href === '/dashboard/pengaturan'
+                        ? {
+                              ...item,
+                              children: item.children?.filter(
+                                  (child) =>
+                                      child.href ===
+                                      '/dashboard/pengaturan',
+                              ),
+                          }
+                        : item,
+                )
+              : settingsMenu;
     return (
         <>
             {/* Mobile overlay */}
@@ -153,11 +256,21 @@ export default function Sidebar({
                             <SidebarMenu
                                 key={item.href}
                                 item={item}
+                                badgeCounts={badgeCounts}
                                 collapsed={collapsed}
                                 onNavigate={onCloseMobile}
                             />
                         ))}
                     </nav>
+                    {badgeError && (
+                        <p
+                            role="status"
+                            title={badgeError}
+                            className="mt-3 px-3 text-[10px] leading-4 text-amber-300"
+                        >
+                            Pengingat menu belum dapat dimuat.
+                        </p>
+                    )}
                 </div>
 
                 {/* Preferences: fixed at bottom */}
@@ -178,6 +291,7 @@ export default function Sidebar({
                                 <SidebarMenu
                                     key={item.href}
                                     item={item}
+                                    badgeCounts={badgeCounts}
                                     collapsed={collapsed}
                                     onNavigate={onCloseMobile}
                                 />
@@ -185,23 +299,35 @@ export default function Sidebar({
                         </nav>
                     )}
 
-                    {!collapsed && role !== 'peminjam' && (
+                    {!collapsed && account && (
                         <div className="mt-4 flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-500 text-xs font-bold text-white">
-                                AD
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary-500 text-xs font-bold text-white">
+                                {account.avatar ? (
+                                    <img
+                                        src={account.avatar}
+                                        alt={account.name}
+                                        className="h-full w-full object-cover"
+                                    />
+                                ) : (
+                                    account.name.charAt(0).toUpperCase()
+                                )}
                             </div>
 
                             <div className="min-w-0 flex-1">
                                 <p className="truncate text-xs font-semibold text-white">
-                                    Admin FAMS
+                                    {account.name}
                                 </p>
                                 <p className="mt-0.5 truncate text-[10px] text-neutral-400">
-                                    Administrator
+                                    {account.role === 'admin'
+                                        ? 'Administrator'
+                                        : account.role === 'pengelola'
+                                          ? 'Pengelola'
+                                          : 'Peminjam'}
                                 </p>
                             </div>
 
                             <Icon
-                                name="shield"
+                                name={account.role === 'peminjam' ? 'users' : 'shield'}
                                 className="h-4 w-4 shrink-0 text-primary-400"
                             />
                         </div>

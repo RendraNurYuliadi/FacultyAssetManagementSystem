@@ -1,3 +1,4 @@
+import { withActivity } from '@/lib/server/activity';
 import { NextResponse } from 'next/server';
 import { ObjectId, type Filter } from 'mongodb';
 import { getSessionUser } from '@/lib/server/auth';
@@ -23,7 +24,7 @@ type RouteContext = {
     params: Promise<{ id: string }>;
 };
 
-export async function DELETE(_request: Request, { params }: RouteContext) {
+async function DELETEHandler(_request: Request, { params }: RouteContext) {
     try {
         const user = await getSessionUser();
         if (!user) {
@@ -99,7 +100,7 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
     }
 }
 
-export async function PATCH(request: Request, { params }: RouteContext) {
+async function PATCHHandler(request: Request, { params }: RouteContext) {
     try {
         const access = await requireBorrowingManager();
         if (access.response) return access.response;
@@ -274,3 +275,5 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         return reportManagementError('borrowing approval decision', error);
     }
 }
+export const DELETE = withActivity(DELETEHandler);
+export const PATCH = withActivity(PATCHHandler);

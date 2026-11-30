@@ -10,6 +10,7 @@ import { promisify } from 'node:util';
 import { cookies } from 'next/headers';
 import { ObjectId } from 'mongodb';
 import { getDb } from './db';
+import { getRequestActivityContext } from './request-activity-context';
 
 const scryptAsync = promisify(scrypt);
 const SESSION_COOKIE = 'fams_session';
@@ -137,6 +138,16 @@ export function createSession(user: SessionUser, remember: boolean) {
 }
 
 export async function getSessionUser(): Promise<SessionUser | null> {
+    const requestContext = getRequestActivityContext();
+    if (requestContext?.resolved) return requestContext.user;
+    const resolveForRequest = (user: SessionUser | null) => {
+        if (requestContext) {
+            requestContext.user = user;
+            requestContext.resolved = true;
+        }
+        return user;
+    };
+
     const token = (await cookies()).get(SESSION_COOKIE)?.value;
     const payload = verify(token, 'session');
     if (
@@ -144,7 +155,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
         !payload.jti ||
         !ObjectId.isValid(payload.id)
     ) {
-        return null;
+        return resolveForRequest(null);
     }
     const db = await getDb();
     const session = await db
@@ -158,7 +169,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
             userId: new ObjectId(payload.id),
             expiresAt: { $gt: new Date() },
         });
-    if (!session) return null;
+    if (!session) return resolveForRequest(null);
     const user = await db
         .collection<{
             _id: ObjectId;
@@ -181,9 +192,9 @@ export async function getSessionUser(): Promise<SessionUser | null> {
             },
         );
     if (!user || !['admin', 'pengelola', 'peminjam'].includes(user.role)) {
-        return null;
+        return resolveForRequest(null);
     }
-    return {
+    return resolveForRequest({
         id: user._id.toString(),
         name: user.name,
         email: user.email,
@@ -195,7 +206,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
                     ? user.avatar
                     : '/api/profile/avatar'
                 : undefined,
-    };
+    });
 }
 
 export function getSessionId(token: string | undefined) {

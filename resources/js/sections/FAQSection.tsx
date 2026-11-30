@@ -1,10 +1,37 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import SectionHeading from '../components/SectionHeading';
 import Icon from '../components/Icon';
-import { faqs } from '../data/landing';
+import {
+    managementErrorMessage,
+    managementRequest,
+} from '../lib/management-client';
+import type { LandingFAQ } from '../types/landing-content';
 
 export default function FAQSection() {
+    const [faqs, setFaqs] = useState<LandingFAQ[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState('');
     const [openIndex, setOpenIndex] = useState<number | null>(0);
+
+    useEffect(() => {
+        let current = true;
+        managementRequest<{ faqs: LandingFAQ[] }>('/api/landing/faqs')
+            .then((result) => {
+                if (!current) return;
+                setFaqs(result.faqs);
+                setLoadError('');
+            })
+            .catch((error: unknown) => {
+                if (current) setLoadError(managementErrorMessage(error));
+            })
+            .finally(() => {
+                if (current) setLoading(false);
+            });
+
+        return () => {
+            current = false;
+        };
+    }, []);
 
     return (
         <section
@@ -141,6 +168,17 @@ export default function FAQSection() {
                             </article>
                         );
                     })}
+                    {!faqs.length && (
+                        <div className="rounded-2xl border border-orange-100 bg-white p-7 text-center">
+                            <p className="text-sm leading-6 text-gray-600">
+                                {loading
+                                    ? 'Memuat pertanyaan...'
+                                    : loadError
+                                      ? `FAQ belum dapat dimuat: ${loadError}`
+                                      : 'Belum ada pertanyaan yang dipublikasikan.'}
+                            </p>
+                        </div>
+                    )}
                 </div>
             </div>
         </section>

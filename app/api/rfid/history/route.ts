@@ -1,3 +1,4 @@
+import { withActivity } from '@/lib/server/activity';
 import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import {
@@ -22,7 +23,7 @@ type RfidScanDocument = {
     scannedAt: Date;
 };
 
-export async function GET() {
+async function GETHandler(_request: Request) {
     try {
         const access = await requireBorrowingManager();
         if (access.response) return access.response;
@@ -52,3 +53,4 @@ export async function GET() {
         return reportManagementError('RFID scan history', error);
     }
 }
+export const GET = withActivity(GETHandler);

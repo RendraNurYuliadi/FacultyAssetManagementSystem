@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import DashboardLayout from '@/components/layouts/DashboardLayout';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
+import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import Icon from '@/components/Icon';
 import {
@@ -33,6 +34,26 @@ export default function RfidHistoryPage() {
     const [scans, setScans] = useState<RfidScan[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const metrics = [
+        {
+            label: 'Aktivitas tercatat',
+            value: scans.length,
+            icon: 'history' as const,
+            description: 'Riwayat perubahan terbaru',
+        },
+        {
+            label: 'Pemindaian RFID',
+            value: scans.filter((scan) => scan.method === 'rfid').length,
+            icon: 'rfid' as const,
+            description: 'Perubahan melalui pemindai',
+        },
+        {
+            label: 'Perubahan manual',
+            value: scans.filter((scan) => scan.method === 'manual').length,
+            icon: 'mouse-pointer-click' as const,
+            description: 'Perubahan oleh pengelola',
+        },
+    ];
 
     useEffect(() => {
         let active = true;
@@ -60,21 +81,9 @@ export default function RfidHistoryPage() {
                     contextLabel="RFID & IoT"
                     icon="history"
                     statusLabel="100 aktivitas terbaru"
-                    metrics={[
-                        { label: 'Aktivitas tercatat', value: scans.length },
-                        {
-                            label: 'Pemindaian RFID',
-                            value: scans.filter((scan) => scan.method === 'rfid')
-                                .length,
-                        },
-                        {
-                            label: 'Perubahan manual',
-                            value: scans.filter(
-                                (scan) => scan.method === 'manual',
-                            ).length,
-                        },
-                    ]}
+                    metrics={[]}
                 />
+                <DashboardMetricGrid metrics={metrics} />
                 <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
                     {error && (
                         <p

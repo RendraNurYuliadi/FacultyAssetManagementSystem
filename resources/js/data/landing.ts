@@ -2,12 +2,55 @@
 export type Asset = {
     id: number;
     name: string;
-    category: 'Elektronik' | 'Ruangan' | 'Peralatan';
+    category: string;
     location: string;
-    status: 'Tersedia' | 'Perlu Pemeriksaan' | 'Maintenance';
+    status: string;
+    condition?: string;
+    acquisitionDate?: string;
+    price?: number;
+    fundingSource?: string;
     description: string;
     image: string;
     code: string;
+    images?: string[];
+    source?: {
+        id?: string;
+        locationId?: string;
+        rfidCode?: string;
+        kind?: string;
+        code?: string;
+        name?: string;
+        type?: string;
+        brand?: string;
+        model?: string;
+        specification?: string;
+        unit?: string;
+        floor?: string;
+        roomNumber?: string;
+        capacity?: number;
+        area?: number;
+        responsiblePerson?: string;
+        facilities?: string[];
+        status?: string;
+        description?: string;
+        images?: string[];
+        createdAt?: string;
+        updatedAt?: string;
+    } | null;
+    locationDetails?: {
+        id?: string;
+        code?: string;
+        name?: string;
+        type?: string;
+        address?: string;
+        area?: string;
+        responsible?: string;
+        phone?: string;
+        description?: string;
+        images?: string[];
+        createdAt?: string;
+        updatedAt?: string;
+    } | null;
 };
 
 export const assets: Asset[] = [
@@ -153,27 +196,6 @@ export const articles = [
         Dukungan sistem informasi dapat membantu menyatukan berbagai informasi tersebut sehingga proses pengelolaan menjadi lebih mudah dipantau dan dipertanggungjawabkan.`,
         image: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=1200',
         href: '#',
-    },
-];
-
-export const testimonials = [
-    {
-        quote: 'Informasi aset yang terpusat dapat membantu proses pencarian dan pemantauan menjadi lebih terarah.',
-        name: 'Perspektif Pengelola',
-        role: 'Contoh kebutuhan pengguna',
-        initials: 'PG',
-    },
-    {
-        quote: 'Alur pengajuan dan jadwal pengembalian yang jelas membantu peminjam memahami tahapan yang perlu dilakukan.',
-        name: 'Perspektif Peminjam',
-        role: 'Contoh kebutuhan pengguna',
-        initials: 'PM',
-    },
-    {
-        quote: 'Catatan kondisi dan riwayat perawatan memudahkan penelusuran aset yang perlu diperiksa lebih lanjut.',
-        name: 'Perspektif Pemeliharaan',
-        role: 'Contoh kebutuhan pengguna',
-        initials: 'MT',
     },
 ];
 

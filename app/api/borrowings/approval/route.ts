@@ -1,3 +1,4 @@
+import { withActivity } from '@/lib/server/activity';
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/server/db';
 import {
@@ -14,7 +15,7 @@ import {
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+async function GETHandler(_request: Request) {
     try {
         const access = await requireBorrowingManager();
         if (access.response) return access.response;
@@ -35,3 +36,4 @@ export async function GET() {
         return reportManagementError('borrowing approval listing', error);
     }
 }
+export const GET = withActivity(GETHandler);

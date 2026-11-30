@@ -12,6 +12,8 @@ type MongoCache = typeof globalThis & {
     famsRoomIndexPromise?: Promise<void>;
     famsItemIndexPromise?: Promise<void>;
     famsAssetIndexPromise?: Promise<void>;
+    famsActivityIndexPromise?: Promise<void>;
+    famsLandingContentIndexPromise?: Promise<void>;
 };
 
 const cache = globalThis as MongoCache;
@@ -100,6 +102,68 @@ function ensureAssetIndexes(db: Db) {
     return cache.famsAssetIndexPromise;
 }
 
+function ensureActivityIndexes(db: Db) {
+    cache.famsActivityIndexPromise ??= Promise.all([
+        db.collection('activity_logs').createIndex(
+            { expiresAt: 1 },
+            { expireAfterSeconds: 0, name: 'activity_log_expiry' },
+        ),
+        db.collection('activity_logs').createIndex(
+            { createdAt: -1 },
+            { name: 'activity_log_created_at' },
+        ),
+        db.collection('activity_logs').createIndex(
+            { actorId: 1, createdAt: -1 },
+            { name: 'activity_log_actor_created_at' },
+        ),
+        db.collection('notifications').createIndex(
+            { userId: 1, createdAt: -1 },
+            { name: 'notification_user_created_at' },
+        ),
+    ])
+        .then(() => undefined)
+        .catch((error: unknown) => {
+            cache.famsActivityIndexPromise = undefined;
+            throw error;
+        });
+    return cache.famsActivityIndexPromise;
+}
+
+function ensureLandingContentIndexes(db: Db) {
+    cache.famsLandingContentIndexPromise ??= Promise.all([
+        db.collection('landing_articles').createIndex(
+            { isPublished: 1, sortOrder: 1, createdAt: -1 },
+            { name: 'landing_articles_published_order' },
+        ),
+        db.collection('landing_faqs').createIndex(
+            { showOnLanding: 1, sortOrder: 1 },
+            { name: 'landing_faqs_visible_order' },
+        ),
+        db.collection('landing_testimonials').createIndex(
+            { showOnLanding: 1, sortOrder: 1, createdAt: 1 },
+            { name: 'landing_testimonials_visible_order' },
+        ),
+        db.collection('landing_subscribers').createIndex(
+            { email: 1 },
+            { unique: true, name: 'landing_subscribers_email_unique' },
+        ),
+        db.collection('landing_subscribers').createIndex(
+            { subscribedAt: -1 },
+            { name: 'landing_subscribers_subscribed_at' },
+        ),
+        db.collection('contact_submissions').createIndex(
+            { status: 1, createdAt: -1 },
+            { name: 'contact_submissions_status_created_at' },
+        ),
+    ])
+        .then(() => undefined)
+        .catch((error: unknown) => {
+            cache.famsLandingContentIndexPromise = undefined;
+            throw error;
+        });
+    return cache.famsLandingContentIndexPromise;
+}
+
 export async function getDb(): Promise<Db> {
     if (cache.famsMongoDb) {
         await Promise.all([
@@ -107,6 +171,8 @@ export async function getDb(): Promise<Db> {
             ensureRoomIndexes(cache.famsMongoDb),
             ensureItemIndexes(cache.famsMongoDb),
             ensureAssetIndexes(cache.famsMongoDb),
+            ensureActivityIndexes(cache.famsMongoDb),
+            ensureLandingContentIndexes(cache.famsMongoDb),
         ]);
         return cache.famsMongoDb;
     }
@@ -214,11 +280,53 @@ export async function getDb(): Promise<Db> {
             { roomId: 1 },
             { name: 'assets_room_id' },
         ),
+        db.collection('activity_logs').createIndex(
+            { expiresAt: 1 },
+            { expireAfterSeconds: 0, name: 'activity_log_expiry' },
+        ),
+        db.collection('activity_logs').createIndex(
+            { createdAt: -1 },
+            { name: 'activity_log_created_at' },
+        ),
+        db.collection('activity_logs').createIndex(
+            { actorId: 1, createdAt: -1 },
+            { name: 'activity_log_actor_created_at' },
+        ),
+        db.collection('notifications').createIndex(
+            { userId: 1, createdAt: -1 },
+            { name: 'notification_user_created_at' },
+        ),
+        db.collection('landing_articles').createIndex(
+            { isPublished: 1, sortOrder: 1, createdAt: -1 },
+            { name: 'landing_articles_published_order' },
+        ),
+        db.collection('landing_faqs').createIndex(
+            { showOnLanding: 1, sortOrder: 1 },
+            { name: 'landing_faqs_visible_order' },
+        ),
+        db.collection('landing_testimonials').createIndex(
+            { showOnLanding: 1, sortOrder: 1, createdAt: 1 },
+            { name: 'landing_testimonials_visible_order' },
+        ),
+        db.collection('landing_subscribers').createIndex(
+            { email: 1 },
+            { unique: true, name: 'landing_subscribers_email_unique' },
+        ),
+        db.collection('landing_subscribers').createIndex(
+            { subscribedAt: -1 },
+            { name: 'landing_subscribers_subscribed_at' },
+        ),
+        db.collection('contact_submissions').createIndex(
+            { status: 1, createdAt: -1 },
+            { name: 'contact_submissions_status_created_at' },
+        ),
     ]);
     cache.famsMongoDb = db;
     cache.famsLocationIndexPromise = Promise.resolve();
     cache.famsRoomIndexPromise = Promise.resolve();
     cache.famsItemIndexPromise = Promise.resolve();
     cache.famsAssetIndexPromise = Promise.resolve();
+    cache.famsActivityIndexPromise = Promise.resolve();
+    cache.famsLandingContentIndexPromise = Promise.resolve();
     return db;
 }

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import DashboardLayout from '@/components/layouts/DashboardLayout';
 import Icon from '@/components/Icon';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
+import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import {
     managementErrorMessage,
@@ -136,6 +137,38 @@ export default function PemeriksaanPengembalian() {
             item.assets.filter((asset) => !asset.availableAt).length,
         0,
     );
+    const inspectedAssets = returns.reduce(
+        (total, item) =>
+            total +
+            item.assets.filter((asset) => asset.inspectedAt).length,
+        0,
+    );
+    const metrics = [
+        {
+            label: 'Pengembalian tercatat',
+            value: returns.length,
+            icon: 'clipboard-check' as const,
+            description: 'Seluruh data pengembalian',
+        },
+        {
+            label: 'Menunggu pemeriksaan',
+            value: pendingAssets,
+            icon: 'clock' as const,
+            description: 'Aset belum diperiksa',
+        },
+        {
+            label: 'Belum tersedia',
+            value: pendingAvailabilityAssets,
+            icon: 'alert-circle' as const,
+            description: 'Menunggu perubahan status',
+        },
+        {
+            label: 'Aset diperiksa',
+            value: inspectedAssets,
+            icon: 'check-circle' as const,
+            description: 'Kondisi telah dicatat',
+        },
+    ];
     const filteredReturns = useMemo(() => {
         const query = search.trim().toLowerCase();
         return returns.filter((item) => {
@@ -236,15 +269,9 @@ export default function PemeriksaanPengembalian() {
                     contextLabel="Pemeriksaan pengembalian"
                     icon="clipboard-check"
                     statusLabel="Data berasal dari pengembalian"
-                    metrics={[
-                        { label: 'Data pengembalian', value: returns.length },
-                        { label: 'Aset menunggu pemeriksaan', value: pendingAssets },
-                        {
-                            label: 'Aset belum tersedia',
-                            value: pendingAvailabilityAssets,
-                        },
-                    ]}
+                    metrics={[]}
                 />
+                <DashboardMetricGrid metrics={metrics} />
 
                 {notice && (
                     <div

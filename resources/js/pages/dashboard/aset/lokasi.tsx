@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, FormEvent, ReactNode } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import AssetImagePlaceholder from '../../../components/AssetImagePlaceholder';
 import Icon from '../../../components/Icon';
 import type { IconName } from '../../../components/Icon';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
@@ -9,6 +10,7 @@ import ClearManagementDataButton from '../../../components/dashboard/ClearManage
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
+import ModalImageGallery from '../../../components/ModalImageGallery';
 import {
     managementErrorMessage,
     managementRequest,
@@ -485,27 +487,7 @@ export default function DataLokasi() {
                     ]}
                 />
 
-                {/* PAGE HEADING */}
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                    <div>
-                        <div className="mb-2 flex items-center gap-2 text-xs text-neutral-400">
-                            <span>Manajemen Aset</span>
-                            <Icon name="chevron-right" size={13} />
-                            <span className="font-semibold text-neutral-700">
-                                Data Lokasi
-                            </span>
-                        </div>
-
-                        <h1 className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
-                            Data Lokasi
-                        </h1>
-
-                        <p className="mt-2 max-w-xl text-sm leading-6 text-neutral-500">
-                            Kelola data lokasi gedung dan area fakultas sebagai
-                            referensi penempatan aset dan ruangan.
-                        </p>
-                    </div>
-
+                <div className="flex justify-end">
                     <div className="flex flex-col gap-2 sm:flex-row">
                         <ClearManagementDataButton
                             endpoint="/api/admin/locations/clear"
@@ -652,11 +634,7 @@ export default function DataLokasi() {
                                                             className="h-full w-full object-cover"
                                                         />
                                                     ) : (
-                                                        <Icon
-                                                            name="image"
-                                                            size={18}
-                                                            className="text-neutral-400"
-                                                        />
+                                                        <AssetImagePlaceholder compact />
                                                     )}
                                                 </button>
 
@@ -1244,7 +1222,7 @@ export default function DataLokasi() {
                         }
                     }}
                 >
-                    <div className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+                    <div className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                         <div className="flex items-center justify-between border-b border-neutral-100 px-6 py-5">
                             <div>
                                 <h2 className="font-bold text-neutral-950">
@@ -1264,39 +1242,13 @@ export default function DataLokasi() {
                             </button>
                         </div>
 
-                        <div className="max-h-[75vh] space-y-5 overflow-y-auto p-6">
-                            {detailLocation.images.length > 0 && (
-                                <div className="space-y-2">
-                                    <p className="text-xs font-semibold text-neutral-700">
-                                        Foto Lokasi ({detailLocation.images.length})
-                                    </p>
-
-                                    <div className="grid grid-cols-3 gap-2">
-                                        {detailLocation.images.map(
-                                            (image, index) => (
-                                                <button
-                                                    key={index}
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setImagePreview({
-                                                            images: detailLocation.images,
-                                                            index,
-                                                            entityName: detailLocation.name,
-                                                        })
-                                                    }
-                                                    className="aspect-square overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100"
-                                                >
-                                                    <img
-                                                        src={image}
-                                                        alt={`Foto ${index + 1} ${detailLocation.name}`}
-                                                        className="h-full w-full object-cover transition hover:scale-105"
-                                                    />
-                                                </button>
-                                            ),
-                                        )}
-                                    </div>
-                                </div>
-                            )}
+                        <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto p-6 lg:grid-cols-2">
+                            <ModalImageGallery
+                                key={`${detailLocation.id}-location`}
+                                images={detailLocation.images}
+                                label="Foto lokasi"
+                                altText={detailLocation.name}
+                            />
 
                             <div>
                                 <p className="text-xs text-neutral-500">

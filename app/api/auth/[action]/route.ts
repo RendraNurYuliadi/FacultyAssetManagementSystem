@@ -1,3 +1,4 @@
+import { withActivity } from '@/lib/server/activity';
 import { randomInt } from 'node:crypto';
 import { createTransport } from 'nodemailer';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -638,7 +639,7 @@ async function resetPassword(request: NextRequest, fields: FormFields) {
     return response;
 }
 
-export async function POST(
+async function POSTHandler(
     request: NextRequest,
     { params }: { params: Promise<{ action: string }> },
 ) {
@@ -703,3 +704,4 @@ export async function POST(
         );
     }
 }
+export const POST = withActivity(POSTHandler);

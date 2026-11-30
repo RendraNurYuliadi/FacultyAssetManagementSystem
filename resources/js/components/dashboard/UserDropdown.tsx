@@ -16,10 +16,11 @@ export default function UserDropdown() {
         };
     }>().props;
     const user = auth.user;
+    const [account, setAccount] = useState(user);
 
-    const name = user?.name ?? 'Admin FAMS';
-    const email = user?.email ?? 'admin@fams.ac.id';
-    const role = user?.role ?? 'admin';
+    const name = account?.name ?? 'Admin FAMS';
+    const email = account?.email ?? 'admin@fams.ac.id';
+    const role = account?.role ?? 'admin';
     const roleLabel =
         role === 'peminjam'
             ? 'Peminjam'
@@ -27,6 +28,41 @@ export default function UserDropdown() {
               ? 'Pengelola'
               : 'Administrator';
     const initial = name.charAt(0).toUpperCase();
+
+    useEffect(() => {
+        setAccount(user);
+    }, [user]);
+
+    useEffect(() => {
+        const handleProfileUpdate = (event: Event) => {
+            const detail = (
+                event as CustomEvent<{
+                    name?: string;
+                    email?: string;
+                    role?: string;
+                    avatar?: string;
+                }>
+            ).detail;
+            if (!detail) return;
+            setAccount((current) =>
+                current
+                    ? {
+                          ...current,
+                          name: detail.name ?? current.name,
+                          email: detail.email ?? current.email,
+                          role: detail.role ?? current.role,
+                          avatar: detail.avatar,
+                      }
+                    : current,
+            );
+        };
+        window.addEventListener('fams:profile-updated', handleProfileUpdate);
+        return () =>
+            window.removeEventListener(
+                'fams:profile-updated',
+                handleProfileUpdate,
+            );
+    }, []);
 
     useEffect(() => {
         if (!open) return;
@@ -60,9 +96,9 @@ export default function UserDropdown() {
                 aria-label="Menu pengguna"
             >
                 <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-primary-500 text-xs font-semibold text-white sm:h-9 sm:w-9">
-                    {user?.avatar ? (
+                    {account?.avatar ? (
                         <img
-                            src={user.avatar}
+                            src={account.avatar}
                             alt={name}
                             className="h-full w-full object-cover"
                         />
@@ -104,8 +140,16 @@ export default function UserDropdown() {
                             <div className="flex items-start justify-between gap-3 border-b border-neutral-100 p-5">
                                 <div className="min-w-0">
                                     <div className="flex items-center gap-3">
-                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-500 text-sm font-semibold text-white">
-                                            {initial}
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-500 text-sm font-semibold text-white">
+                                            {account?.avatar ? (
+                                                <img
+                                                    src={account.avatar}
+                                                    alt={name}
+                                                    className="h-full w-full object-cover"
+                                                />
+                                            ) : (
+                                                initial
+                                            )}
                                         </div>
                                         <div className="min-w-0">
                                             <h2
@@ -133,17 +177,16 @@ export default function UserDropdown() {
                                 </button>
                             </div>
 
-                            {role !== 'peminjam' && (
-                                <div className="border-b border-neutral-100 p-2">
-                                    <a
-                                        href="/dashboard/pengaturan/profil"
-                                        onClick={() => setOpen(false)}
-                                        className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs text-neutral-600 transition hover:bg-neutral-50 hover:text-neutral-950"
-                                    >
-                                        <Icon name="users" size={16} />
-                                        Profil Saya
-                                    </a>
-
+                            <div className="border-b border-neutral-100 p-2">
+                                <a
+                                    href="/dashboard/pengaturan/profil"
+                                    onClick={() => setOpen(false)}
+                                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs text-neutral-600 transition hover:bg-neutral-50 hover:text-neutral-950"
+                                >
+                                    <Icon name="users" size={16} />
+                                    Profil Saya
+                                </a>
+                                {role !== 'peminjam' && (
                                     <a
                                         href="/dashboard/pengaturan"
                                         onClick={() => setOpen(false)}
@@ -152,8 +195,8 @@ export default function UserDropdown() {
                                         <Icon name="shield" size={16} />
                                         Pengaturan
                                     </a>
-                                </div>
-                            )}
+                                )}
+                            </div>
 
                             <div className="p-2">
                                 <button

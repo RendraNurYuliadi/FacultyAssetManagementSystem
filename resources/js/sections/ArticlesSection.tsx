@@ -1,16 +1,52 @@
 import { useEffect, useState } from 'react';
 import SectionHeading from '../components/SectionHeading';
 import Icon from '../components/Icon';
-import { articles } from '../data/landing';
+import ModalImageGallery from '../components/ModalImageGallery';
+import MarkdownContent from '../components/MarkdownContent';
+import {
+    managementErrorMessage,
+    managementRequest,
+} from '../lib/management-client';
+import type { LandingArticle } from '../types/landing-content';
+
+function formatArticleDate(value: string) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(date);
+}
 
 export default function ArticlesSection() {
+    const [articles, setArticles] = useState<LandingArticle[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState('');
     const [active, setActive] = useState(0);
-    const [selectedArticle, setSelectedArticle] = useState<
-        (typeof articles)[number] | null
-    >(null);
+    const [selectedArticle, setSelectedArticle] =
+        useState<LandingArticle | null>(null);
 
     const visibleCount = 3;
     const maxStart = Math.max(0, articles.length - visibleCount);
+
+    useEffect(() => {
+        let current = true;
+        managementRequest<{ articles: LandingArticle[] }>(
+            '/api/landing/articles',
+        )
+            .then((result) => {
+                if (!current) return;
+                setArticles(result.articles);
+                setLoadError('');
+            })
+            .catch((error: unknown) => {
+                if (current) setLoadError(managementErrorMessage(error));
+            })
+            .finally(() => {
+                if (current) setLoading(false);
+            });
+
+        return () => {
+            current = false;
+        };
+    }, []);
 
     function move(direction: number) {
         setActive((current) =>
@@ -87,7 +123,10 @@ export default function ArticlesSection() {
                     <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:mt-16 lg:grid-cols-3">
                         {articles
                             .slice(active, active + visibleCount)
-                            .map((article, index) => (
+                            .map((article, index) => {
+                                const coverImage =
+                                    article.images[article.coverImageIndex];
+                                return (
                                 <button
                                     key={article.id}
                                     type="button"
@@ -96,12 +135,18 @@ export default function ArticlesSection() {
                                 >
                                     {/* Image Area */}
                                     <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#FFF0E3]">
-                                        <img
-                                            src={article.image}
-                                            alt={article.title}
-                                            loading="lazy"
-                                            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                                        />
+                                        {coverImage ? (
+                                            <img
+                                                src={coverImage}
+                                                alt={article.title}
+                                                loading="lazy"
+                                                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                                            />
+                                        ) : (
+                                            <div className="flex h-full items-center justify-center text-orange-300">
+                                                <Icon name="image" size={40} />
+                                            </div>
+                                        )}
 
                                         {/* Image Overlay */}
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/10 transition-opacity duration-500 group-hover:from-black/65" />
@@ -136,8 +181,20 @@ export default function ArticlesSection() {
                                     {/* Card Content */}
                                     <div className="flex flex-1 flex-col p-6 sm:p-7">
                                         <p className="line-clamp-3 text-sm leading-7 text-gray-500">
-                                            {article.description}
+                                            {article.excerpt}
                                         </p>
+                                        {(article.tags ?? []).length > 0 && (
+                                            <div className="mt-4 flex flex-wrap gap-1.5">
+                                                {article.tags.map((tag) => (
+                                                    <span
+                                                        key={tag}
+                                                        className="rounded-full bg-orange-50 px-2.5 py-1 text-[10px] font-medium text-orange-800"
+                                                    >
+                                                        {tag}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        )}
 
                                         {/* Card Footer */}
                                         <div className="mt-auto pt-7">
@@ -159,8 +216,21 @@ export default function ArticlesSection() {
                                     {/* Bottom Accent */}
                                     <div className="absolute bottom-0 left-0 h-1 w-0 bg-[#F97316] transition-all duration-500 group-hover:w-full" />
                                 </button>
-                            ))}
+                                );
+                            })}
                     </div>
+
+                    {!articles.length && (
+                        <div className="mt-8 rounded-2xl border border-orange-100 bg-white/80 p-8 text-center">
+                            <p className="text-sm text-gray-600">
+                                {loading
+                                    ? 'Memuat artikel...'
+                                    : loadError
+                                      ? `Artikel belum dapat dimuat: ${loadError}`
+                                      : 'Belum ada artikel yang dipublikasikan.'}
+                            </p>
+                        </div>
+                    )}
 
                     {/* Carousel Indicators */}
                     <div
@@ -186,10 +256,11 @@ export default function ArticlesSection() {
                     </div>
 
                     {/* Content Notice */}
-                    <p className="mt-5 text-center text-caption text-gray-500">
-                        Konten artikel merupakan contoh dan belum berupa
-                        publikasi resmi FAMS.
+                    {loadError && articles.length > 0 && (
+                    <p role="status" className="mt-5 text-center text-caption text-gray-500">
+                        Sebagian konten tidak dapat diperbarui saat ini.
                     </p>
+                    )}
                 </div>
             </section>
 
@@ -207,7 +278,7 @@ export default function ArticlesSection() {
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="article-modal-title"
-                        className="relative grid max-h-[90vh] w-full max-w-5xl overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-[0_30px_100px_rgba(0,0,0,0.25)] md:grid-cols-[0.9fr_1.1fr]"
+                        className="relative grid h-[min(92vh,900px)] w-full max-w-7xl grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-3xl border border-orange-100 bg-white shadow-[0_30px_100px_rgba(0,0,0,0.25)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:grid-rows-1"
                     >
                         {/* Close Button */}
                         <button
@@ -219,40 +290,27 @@ export default function ArticlesSection() {
                             <Icon name="close" size={18} />
                         </button>
 
-                        {/* Modal Image Panel */}
-                        <div className="group relative min-h-[230px] overflow-hidden bg-[#FFF0E3] sm:min-h-[300px] md:min-h-[560px]">
-                            <img
-                                src={selectedArticle.image}
-                                alt={selectedArticle.title}
-                                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        <div className="order-1 min-h-0 overflow-y-auto border-b border-orange-100 bg-[#FFFCF8] p-4 sm:p-6 lg:order-2 lg:border-b-0 lg:border-l">
+                            <ModalImageGallery
+                                key={selectedArticle.id}
+                                images={selectedArticle.images}
+                                initialIndex={selectedArticle.coverImageIndex}
+                                label="Galeri artikel"
+                                altText={selectedArticle.title}
                             />
-
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/10" />
-
-                            {/* Image Decoration */}
-                            <div className="absolute top-6 left-6 flex items-center gap-2 rounded-full border border-white/30 bg-black/20 px-4 py-2 backdrop-blur-md">
-                                <span className="h-2 w-2 rounded-full bg-[#F97316]" />
-                                <span className="text-[10px] font-bold tracking-[0.18em] text-white">
+                            <div className="mt-4 rounded-xl border border-orange-100 bg-white p-4">
+                                <p className="text-[10px] font-bold tracking-[0.16em] text-orange-700">
                                     FAMS INSIGHT
-                                </span>
-                            </div>
-
-                            {/* Image Bottom Information */}
-                            <div className="absolute right-7 bottom-8 left-7 sm:right-9 sm:bottom-10 sm:left-9">
-                                <span className="inline-flex rounded-full border border-white/30 bg-white/15 px-4 py-2 text-[10px] font-semibold tracking-wider text-white backdrop-blur-md">
-                                    {selectedArticle.category}
-                                </span>
-
-                                <div className="mt-5 h-1 w-12 rounded-full bg-[#F97316]" />
-
-                                <p className="mt-4 text-xs font-medium tracking-[0.16em] text-white/70">
-                                    WAWASAN PENGELOLAAN ASET
+                                </p>
+                                <p className="mt-1 text-xs leading-5 text-neutral-600">
+                                    Dokumentasi visual untuk artikel{' '}
+                                    {selectedArticle.category.toLowerCase()}.
                                 </p>
                             </div>
                         </div>
 
                         {/* Modal Content Panel */}
-                        <div className="flex min-h-0 flex-col overflow-y-auto bg-white">
+                        <div className="order-2 min-h-0 overflow-y-auto bg-white lg:order-1">
                             <div className="flex-1 p-6 sm:p-9 lg:p-11">
                                 {/* Modal Eyebrow */}
                                 <div className="flex items-center gap-3">
@@ -273,10 +331,37 @@ export default function ArticlesSection() {
                                 {/* Article Title */}
                                 <h2
                                     id="article-modal-title"
-                                    className="mt-9 text-2xl leading-tight font-bold tracking-tight text-[#171717] sm:text-3xl lg:text-4xl"
+                                    className="mt-6 text-2xl leading-tight font-bold tracking-tight text-[#171717] sm:text-3xl"
                                 >
                                     {selectedArticle.title}
                                 </h2>
+                                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                                    <span className="rounded-full bg-orange-50 px-3 py-1 font-semibold text-orange-800">
+                                        {selectedArticle.category}
+                                    </span>
+                                    {formatArticleDate(
+                                        selectedArticle.updatedAt,
+                                    ) && (
+                                        <span>
+                                            Diperbarui{' '}
+                                            {formatArticleDate(
+                                                selectedArticle.updatedAt,
+                                            )}
+                                        </span>
+                                    )}
+                                </div>
+                                {(selectedArticle.tags ?? []).length > 0 && (
+                                    <div className="mt-4 flex flex-wrap gap-2">
+                                        {selectedArticle.tags.map((tag) => (
+                                            <span
+                                                key={tag}
+                                                className="rounded-full border border-orange-100 bg-white px-3 py-1 text-xs font-medium text-neutral-700"
+                                            >
+                                                #{tag}
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
 
                                 {/* Accent Divider */}
                                 <div className="mt-7 flex items-center gap-2">
@@ -287,13 +372,20 @@ export default function ArticlesSection() {
 
                                 {/* Article Description */}
                                 <div className="mt-8">
-                                    <p className="mb-4 text-[10px] font-bold tracking-[0.16em] text-gray-400">
-                                        RINGKASAN ARTIKEL
+                                    <p className="mb-3 text-[10px] font-bold tracking-[0.16em] text-gray-400">
+                                        RINGKASAN
                                     </p>
 
-                                    <p className="text-sm leading-8 whitespace-pre-line text-gray-600 sm:text-base">
-                                        {selectedArticle.description}
+                                    <p className="mb-7 rounded-2xl border border-orange-100 bg-[#FFFAF5] p-4 text-sm leading-7 text-neutral-700">
+                                        {selectedArticle.excerpt}
                                     </p>
+                                    <p className="mb-3 text-[10px] font-bold tracking-[0.16em] text-gray-400">
+                                        ISI ARTIKEL
+                                    </p>
+                                    <MarkdownContent
+                                        content={selectedArticle.content}
+                                        className="text-sm leading-8 text-gray-600 sm:text-base"
+                                    />
                                 </div>
 
                                 {/* Information Note */}
@@ -307,10 +399,7 @@ export default function ArticlesSection() {
                                             Informasi FAMS
                                         </p>
                                         <p className="mt-1 text-xs leading-6 text-gray-500">
-                                            Konten ini merupakan materi contoh
-                                            untuk memberikan wawasan mengenai
-                                            pengelolaan aset dan fasilitas
-                                            fakultas.
+                                            Konten informasi resmi dari FAMS.
                                         </p>
                                     </div>
                                 </div>

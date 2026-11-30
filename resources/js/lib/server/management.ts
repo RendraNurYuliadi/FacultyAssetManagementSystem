@@ -107,7 +107,8 @@ export async function storeManagementImage(
         | 'locations'
         | 'rooms'
         | 'items'
-        | 'returns',
+        | 'returns'
+        | 'articles',
 ) {
     if (file.size < 1 || file.size > maxImageSize) {
         throw new InvalidManagementImageError(
@@ -128,7 +129,8 @@ export async function storeManagementImageBuffer(
         | 'locations'
         | 'rooms'
         | 'items'
-        | 'returns',
+        | 'returns'
+        | 'articles',
 ) {
     const type = imageTypes[mime as keyof typeof imageTypes];
     if (!type || contents.length < 1 || contents.length > maxImageSize) {
@@ -159,7 +161,7 @@ export async function removeManagementImage(value: unknown) {
     }
 
     const relativePath = value.slice(publicImageRoot.length);
-    if (!/^(users|organizations|locations|rooms|items|returns)\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(relativePath)) {
+    if (!/^(users|organizations|locations|rooms|items|returns|articles)\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(relativePath)) {
         return;
     }
 

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import type { ReactNode } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import AssetImagePlaceholder from '../../../components/AssetImagePlaceholder';
 import Icon from '../../../components/Icon';
 import type { IconName } from '../../../components/Icon';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
@@ -13,6 +14,7 @@ import StatusFilterSelect from '../../../components/dashboard/StatusFilterSelect
 import StatusSelect from '../../../components/dashboard/StatusSelect';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
+import ModalImageGallery from '../../../components/ModalImageGallery';
 import {
     managementErrorMessage,
     managementRequest,
@@ -79,10 +81,7 @@ type ItemForm = {
     images: ItemFormImage[];
 };
 
-type LocationOption = {
-    id: string;
-    name: string;
-};
+type LocationOption = LocationSnapshot;
 
 const MAX_IMAGES = 10;
 const PER_PAGE = 5;
@@ -303,6 +302,10 @@ export default function DataBarang() {
     function getLocationName(id: string) {
         return locations.find((location) => location.id === id)?.name ?? '-';
     }
+
+    const selectedLocation = locations.find(
+        (location) => location.id === form.locationId,
+    );
 
     function openCreateModal() {
         setEditingId(null);
@@ -606,27 +609,7 @@ export default function DataBarang() {
                     ]}
                 />
 
-                {/* PAGE HEADING */}
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                    <div>
-                        <div className="mb-2 flex items-center gap-2 text-xs text-neutral-400">
-                            <span>Manajemen Aset</span>
-                            <Icon name="chevron-right" size={13} />
-                            <span className="font-semibold text-neutral-700">
-                                Data Barang
-                            </span>
-                        </div>
-
-                        <h1 className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
-                            Data Barang
-                        </h1>
-
-                        <p className="mt-2 max-w-xl text-sm leading-6 text-neutral-500">
-                            Kelola data master jenis barang yang akan digunakan
-                            sebagai referensi saat pembuatan aset.
-                        </p>
-                    </div>
-
+                <div className="flex justify-end">
                     <div className="flex flex-col gap-2 sm:flex-row">
                         <ClearManagementDataButton
                             endpoint="/api/admin/items/clear"
@@ -787,11 +770,7 @@ export default function DataBarang() {
                                                             className="h-full w-full object-cover"
                                                         />
                                                     ) : (
-                                                        <Icon
-                                                            name="image"
-                                                            size={18}
-                                                            className="mx-auto text-neutral-400"
-                                                        />
+                                                        <AssetImagePlaceholder compact />
                                                     )}
                                                 </button>
 
@@ -1129,6 +1108,46 @@ export default function DataBarang() {
                                             ))}
                                         </select>
                                     </Field>
+                                    {selectedLocation && (
+                                        <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-xs text-neutral-600 sm:col-span-2">
+                                            <div className="grid gap-2 sm:grid-cols-2">
+                                                <p><span className="font-semibold text-neutral-800">Kode / nama:</span> {selectedLocation.code} · {selectedLocation.name}</p>
+                                                <p><span className="font-semibold text-neutral-800">Jenis:</span> {selectedLocation.type}</p>
+                                                <p><span className="font-semibold text-neutral-800">Area:</span> {selectedLocation.area || '-'}</p>
+                                                <p><span className="font-semibold text-neutral-800">Alamat:</span> {selectedLocation.address}</p>
+                                                <p><span className="font-semibold text-neutral-800">Penanggung jawab:</span> {selectedLocation.responsible || '-'}</p>
+                                                <p><span className="font-semibold text-neutral-800">Telepon:</span> {selectedLocation.phone || '-'}</p>
+                                                <p><span className="font-semibold text-neutral-800">Deskripsi:</span> {selectedLocation.description || '-'}</p>
+                                                <p><span className="font-semibold text-neutral-800">Dibuat / diperbarui:</span> {selectedLocation.createdAt || '-'} / {selectedLocation.updatedAt || '-'}</p>
+                                            </div>
+                                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                                                <span className="font-semibold text-neutral-800">
+                                                    {selectedLocation.images.length} foto lokasi
+                                                </span>
+                                                {selectedLocation.images.map((image, index) => (
+                                                    <button
+                                                        key={`${image}-${index}`}
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setImagePreview({
+                                                                images: selectedLocation.images,
+                                                                index,
+                                                                entityName: selectedLocation.name,
+                                                            })
+                                                        }
+                                                        className="h-12 w-12 overflow-hidden rounded-lg border border-neutral-200 bg-white"
+                                                        title={`Lihat foto lokasi ${index + 1}`}
+                                                    >
+                                                        <img
+                                                            src={image}
+                                                            alt={`Foto lokasi ${index + 1} ${selectedLocation.name}`}
+                                                            className="h-full w-full object-cover"
+                                                        />
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
 
                                     <Field label="Satuan" required>
                                         <select
@@ -1456,7 +1475,7 @@ export default function DataBarang() {
                         }
                     }}
                 >
-                    <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                    <div className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                         <div className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-5 py-4 sm:px-6">
                             <div>
                                 <h2 className="font-bold text-neutral-950">
@@ -1476,53 +1495,14 @@ export default function DataBarang() {
                             </button>
                         </div>
 
-                        <div className="space-y-5 overflow-y-auto p-5 sm:p-6">
+                        <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto p-5 sm:p-6 lg:grid-cols-2">
                             {/* IMAGES */}
-                            <section>
-                                <div className="mb-3 flex items-center justify-between">
-                                    <h3 className="text-xs font-bold text-neutral-800">
-                                        Foto Barang
-                                    </h3>
-                                    <span className="text-xs text-neutral-400">
-                                        {detailItem.images.length} foto
-                                    </span>
-                                </div>
-
-                                {detailItem.images.length > 0 ? (
-                                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                                        {detailItem.images.map((image, index) => (
-                                            <button
-                                                key={`${image}-${index}`}
-                                                type="button"
-                                                onClick={() =>
-                                                    setImagePreview({
-                                                        images: detailItem.images,
-                                                        index,
-                                                        entityName: detailItem.name,
-                                                    })
-                                                }
-                                                className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100"
-                                            >
-                                                <img
-                                                    src={image}
-                                                    alt={`${detailItem.name} ${index + 1}`}
-                                                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                                                />
-                                                <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-2 py-1 text-[10px] text-white">
-                                                    Foto {index + 1}
-                                                </span>
-                                            </button>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <div className="flex h-36 flex-col items-center justify-center rounded-xl border border-dashed border-neutral-300 bg-neutral-50 text-neutral-400">
-                                        <Icon name="image" size={28} />
-                                        <p className="mt-2 text-xs">
-                                            Belum ada foto barang
-                                        </p>
-                                    </div>
-                                )}
-                            </section>
+                            <ModalImageGallery
+                                key={`${detailItem.id}-item`}
+                                images={detailItem.images}
+                                label="Foto barang"
+                                altText={detailItem.name}
+                            />
 
                             {/* ITEM NAME */}
                             <section>

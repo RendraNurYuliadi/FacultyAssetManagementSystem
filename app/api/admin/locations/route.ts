@@ -1,3 +1,4 @@
+import { withActivity } from '@/lib/server/activity';
 import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import {
@@ -130,7 +131,7 @@ function errorResponse(message: string, status = 422) {
     return NextResponse.json({ message }, { status });
 }
 
-export async function GET() {
+async function GETHandler(_request: Request) {
     try {
         const access = await requireAdmin();
         if (access.response) return access.response;
@@ -148,7 +149,7 @@ export async function GET() {
     }
 }
 
-export async function POST(request: Request) {
+async function POSTHandler(request: Request) {
     const storedImages: string[] = [];
     let imagesPersisted = false;
     try {
@@ -210,3 +211,5 @@ export async function POST(request: Request) {
         return reportManagementError('location creation', error);
     }
 }
+export const GET = withActivity(GETHandler);
+export const POST = withActivity(POSTHandler);

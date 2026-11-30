@@ -1,3 +1,4 @@
+import { withActivity } from '@/lib/server/activity';
 import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/server/db';
@@ -27,6 +28,7 @@ type CatalogItemDocument = {
     status?: string;
     description?: string;
     createdAt?: Date | string;
+    updatedAt?: Date | string;
 };
 
 type CatalogRoomDocument = {
@@ -45,6 +47,7 @@ type CatalogRoomDocument = {
     facilities?: string[];
     description?: string;
     createdAt?: Date | string;
+    updatedAt?: Date | string;
 };
 
 type CatalogLocationDocument = {
@@ -58,6 +61,8 @@ type CatalogLocationDocument = {
     phone?: string;
     description?: string;
     images?: string[];
+    createdAt?: Date | string;
+    updatedAt?: Date | string;
 };
 
 function safeImages(value: unknown, collection: 'items' | 'rooms' | 'locations') {
@@ -82,6 +87,8 @@ function dateOnly(value: Date | string | undefined) {
 function itemDetails(item: CatalogItemDocument) {
     return {
         kind: 'Barang' as const,
+        locationId: item.locationId ?? '',
+        rfidCode: item.rfidCode ?? '',
         code: item.code ?? '',
         name: item.name ?? '',
         type: item.category ?? '',
@@ -93,6 +100,7 @@ function itemDetails(item: CatalogItemDocument) {
         status: item.status ?? '',
         description: item.description ?? '',
         createdAt: dateOnly(item.createdAt),
+        updatedAt: dateOnly(item.updatedAt),
         images: safeImages(item.images, 'items'),
     };
 }
@@ -100,6 +108,8 @@ function itemDetails(item: CatalogItemDocument) {
 function roomDetails(room: CatalogRoomDocument) {
     return {
         kind: 'Ruangan' as const,
+        locationId: room.locationId ?? '',
+        rfidCode: room.rfidCode ?? '',
         code: room.code ?? '',
         name: room.name ?? '',
         type: room.type ?? '',
@@ -111,11 +121,12 @@ function roomDetails(room: CatalogRoomDocument) {
         facilities: Array.isArray(room.facilities) ? room.facilities : [],
         description: room.description ?? '',
         createdAt: dateOnly(room.createdAt),
+        updatedAt: dateOnly(room.updatedAt),
         images: safeImages(room.images, 'rooms'),
     };
 }
 
-export async function GET() {
+async function GETHandler(_request: Request) {
     try {
         const user = await getSessionUser();
         if (!user) {
@@ -201,6 +212,8 @@ export async function GET() {
                               phone: location.phone ?? '',
                               description: location.description ?? '',
                               images: safeImages(location.images, 'locations'),
+                              createdAt: dateOnly(location.createdAt),
+                              updatedAt: dateOnly(location.updatedAt),
                           }
                         : null,
                 };
@@ -210,3 +223,4 @@ export async function GET() {
         return reportManagementError('catalog asset listing', error);
     }
 }
+export const GET = withActivity(GETHandler);

@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import SectionHeading from '../components/SectionHeading';
 import Icon from '../components/Icon';
+import {
+    managementErrorMessage,
+    managementRequest,
+} from '../lib/management-client';
+import { contactCategories } from '../types/landing-content';
 
 const contacts = [
     {
@@ -20,16 +25,6 @@ const contacts = [
     },
 ];
 
-const categories = [
-    'Informasi Umum',
-    'Peminjaman Aset',
-    'Pengembalian Aset',
-    'Ketersediaan Aset',
-    'Kondisi dan Kerusakan Aset',
-    'Maintenance',
-    'Lainnya',
-];
-
 const initialForm = {
     name: '',
     email: '',
@@ -41,13 +36,25 @@ const initialForm = {
 export default function ContactSection() {
     const [form, setForm] = useState(initialForm);
     const [submitted, setSubmitted] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState('');
 
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-
-        // Simulasi submit frontend.
-        // Nantinya dapat dihubungkan ke API Laravel.
-        setSubmitted(true);
+        setSubmitting(true);
+        setSubmitError('');
+        try {
+            await managementRequest<{ id: string }>('/api/contact', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(form),
+            });
+            setSubmitted(true);
+        } catch (error: unknown) {
+            setSubmitError(managementErrorMessage(error));
+        } finally {
+            setSubmitting(false);
+        }
     };
 
     const handleChange = (field: keyof typeof initialForm, value: string) => {
@@ -55,6 +62,7 @@ export default function ContactSection() {
             ...previous,
             [field]: value,
         }));
+        setSubmitError('');
 
         if (submitted) {
             setSubmitted(false);
@@ -64,6 +72,7 @@ export default function ContactSection() {
     const handleReset = () => {
         setForm(initialForm);
         setSubmitted(false);
+        setSubmitError('');
     };
 
     return (
@@ -195,9 +204,9 @@ export default function ContactSection() {
                                 </h4>
 
                                 <p className="mx-auto mt-2 max-w-sm text-body leading-7 text-gray-600">
-                                    Terima kasih telah mengirimkan pertanyaan.
-                                    Formulir ini masih dalam mode demo dan belum
-                                    dikirim ke pengelola FAMS.
+                                    Terima kasih. Pesan Anda sudah masuk ke
+                                    pengelola FAMS dan dapat dipantau melalui
+                                    menu Pesan Kontak.
                                 </p>
 
                                 <button
@@ -297,7 +306,7 @@ export default function ContactSection() {
                                         }
                                         className="w-full rounded-xl border border-gray-200 bg-[#FFFCF9] px-4 py-3 text-body text-gray-800 transition outline-none focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316]/15"
                                     >
-                                        {categories.map((category) => (
+                                        {contactCategories.map((category) => (
                                             <option
                                                 key={category}
                                                 value={category}
@@ -375,6 +384,14 @@ export default function ContactSection() {
                                 </div>
 
                                 {/* Submit */}
+                                {submitError && (
+                                    <p
+                                        role="alert"
+                                        className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                                    >
+                                        {submitError}
+                                    </p>
+                                )}
                                 <div className="flex flex-col gap-4 border-t border-orange-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
                                     <p className="text-caption leading-5 text-gray-400">
                                         <span className="text-[#EA580C]">
@@ -394,13 +411,13 @@ export default function ContactSection() {
 
                                         <button
                                             type="submit"
-                                            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#F97316] px-7 py-3 text-body font-semibold text-white transition hover:bg-[#EA580C]"
+                                            disabled={submitting}
+                                            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#F97316] px-7 py-3 text-body font-semibold text-white transition hover:bg-[#EA580C] disabled:cursor-wait disabled:opacity-60"
                                         >
-                                            Kirim Pertanyaan
-                                            <Icon
-                                                name="arrow-right"
-                                                size={16}
-                                            />
+                                            {submitting
+                                                ? 'Mengirim...'
+                                                : 'Kirim Pertanyaan'}
+                                            <Icon name="arrow-right" size={16} />
                                         </button>
                                     </div>
                                 </div>
@@ -412,9 +429,8 @@ export default function ContactSection() {
                 {/* Footer Note */}
                 <div className="mt-10 border-t border-orange-200/70 pt-6">
                     <p className="text-caption leading-6 text-gray-500">
-                        Informasi kontak pada halaman demo perlu disesuaikan
-                        dengan informasi resmi institusi. Formulir pertanyaan
-                        saat ini masih berupa simulasi frontend.
+                        Pesan yang dikirim akan diterima oleh pengelola melalui
+                        menu Pesan Kontak.
                     </p>
                 </div>
             </div>

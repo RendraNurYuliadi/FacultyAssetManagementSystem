@@ -11,6 +11,46 @@ export type BorrowingApprovalStatus =
     | 'Tidak Disetujui'
     | 'Dibatalkan';
 
+export type BorrowingAssetSourceSnapshot = {
+    id?: string;
+    category?: 'Barang' | 'Ruangan';
+    locationId?: string;
+    rfidCode?: string;
+    code?: string;
+    name?: string;
+    kind?: string;
+    brand?: string;
+    model?: string;
+    specification?: string;
+    unit?: string;
+    floor?: string;
+    roomNumber?: string;
+    capacity?: number;
+    area?: number;
+    responsiblePerson?: string;
+    facilities?: string[];
+    status?: string;
+    description?: string;
+    images?: string[];
+    createdAt?: string;
+    updatedAt?: string;
+};
+
+export type BorrowingLocationSnapshot = {
+    id?: string;
+    code?: string;
+    name?: string;
+    type?: string;
+    address?: string;
+    area?: string;
+    responsible?: string;
+    phone?: string;
+    description?: string;
+    images?: string[];
+    createdAt?: string;
+    updatedAt?: string;
+};
+
 export type BorrowingAssetSnapshot = {
     id: string;
     code: string;
@@ -22,6 +62,12 @@ export type BorrowingAssetSnapshot = {
     availableQuantity: number;
     summary: string;
     quantity: number;
+    images?: string[];
+    acquisitionDate?: string;
+    price?: number;
+    fundingSource?: string;
+    source?: BorrowingAssetSourceSnapshot | null;
+    locationDetails?: BorrowingLocationSnapshot | null;
 };
 
 export type BorrowingDocument = {

@@ -10,6 +10,7 @@ import DashboardLayout from '@/components/layouts/DashboardLayout';
 import Icon from '@/components/Icon';
 import AccountScopeSelect from '@/components/dashboard/AccountScopeSelect';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
+import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import {
     managementErrorMessage,
@@ -172,6 +173,38 @@ export default function PengembalianPage() {
     const pendingReturns = returns.filter(
         (item) => item.assets.some((asset) => !asset.inspectedAt),
     ).length;
+    const inspectedAssets = returns.reduce(
+        (total, item) =>
+            total +
+            item.assets.filter((asset) => asset.inspectedAt).length,
+        0,
+    );
+    const metrics = [
+        {
+            label: 'Pengajuan pengembalian',
+            value: returns.length,
+            icon: 'clipboard-check' as const,
+            description: 'Pengajuan tercatat',
+        },
+        {
+            label: 'Menunggu pemeriksaan',
+            value: pendingReturns,
+            icon: 'clock' as const,
+            description: 'Aset belum diperiksa',
+        },
+        {
+            label: 'Peminjaman aktif',
+            value: borrowings.length,
+            icon: 'package' as const,
+            description: 'Dapat diajukan pengembaliannya',
+        },
+        {
+            label: 'Aset diperiksa',
+            value: inspectedAssets,
+            icon: 'check-circle' as const,
+            description: 'Hasil pemeriksaan tersimpan',
+        },
+    ];
 
     function openForm() {
         setBorrowingId(borrowings[0]?.id ?? '');
@@ -246,21 +279,9 @@ export default function PengembalianPage() {
                             ? 'Data pengembalian semua pengguna'
                             : 'Data pengembalian akun saya'
                     }
-                    metrics={[
-                        {
-                            label: 'Pengajuan pengembalian',
-                            value: returns.length,
-                        },
-                        {
-                            label: 'Menunggu pemeriksaan',
-                            value: pendingReturns,
-                        },
-                        {
-                            label: 'Peminjaman dapat dikembalikan',
-                            value: borrowings.length,
-                        },
-                    ]}
+                    metrics={[]}
                 />
+                <DashboardMetricGrid metrics={metrics} />
 
                 {notice && (
                     <div

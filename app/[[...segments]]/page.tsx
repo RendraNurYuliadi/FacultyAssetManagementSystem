@@ -3,6 +3,7 @@ import {
     getPasswordResetEmail,
     getSessionUser,
 } from '@/lib/server/auth';
+import { recordPageActivity } from '@/lib/server/activity';
 import NextPage from '@/components/NextPage';
 
 const dashboardPaths = [
@@ -16,19 +17,34 @@ const dashboardPaths = [
     '/dashboard/peminjaman/persetujuan',
     '/dashboard/pengembalian',
     '/dashboard/pengembalian/pemeriksaan',
+    '/dashboard/pengembalian/testimoni',
     '/dashboard/pengaduan',
     '/dashboard/pengaduan/riwayat',
     '/dashboard/pemeliharaan',
-    '/dashboard/pemeliharaan/jadwal',
     '/dashboard/rfid',
     '/dashboard/rfid/pemindaian',
+    '/dashboard/laporan',
     '/dashboard/laporan/aset',
     '/dashboard/laporan/peminjaman',
+    '/dashboard/laporan/pengembalian',
     '/dashboard/laporan/kerusakan',
+    '/dashboard/laporan/pemeliharaan',
+    '/dashboard/laporan/rfid',
+    '/dashboard/laporan/pemindaian-rfid',
+    '/dashboard/laporan/pengguna',
+    '/dashboard/laporan/organisasi',
+    '/dashboard/laporan/lokasi',
+    '/dashboard/notifikasi',
+    '/dashboard/log-aktivitas',
     '/dashboard/pengguna',
     '/dashboard/pengguna/organisasi',
     '/dashboard/pengaturan',
     '/dashboard/pengaturan/profil',
+    '/dashboard/pengaturan/pesan-kontak',
+    '/dashboard/pengaturan/artikel',
+    '/dashboard/pengaturan/faq',
+    '/dashboard/pengaturan/testimoni',
+    '/dashboard/pengaturan/subscriber',
 ];
 
 const guestOnlyPaths = ['/login', '/register'];
@@ -59,6 +75,9 @@ export default async function Page({ params, searchParams }: Props) {
     if (pathname === '/dashboard/peminjaman/pengajuan') {
         redirect('/dashboard/peminjaman');
     }
+    if (pathname === '/dashboard/pemeliharaan/jadwal') {
+        redirect('/dashboard/pemeliharaan');
+    }
     if (!publicPaths.includes(pathname) && !dashboardPaths.includes(pathname)) {
         notFound();
     }
@@ -67,9 +86,24 @@ export default async function Page({ params, searchParams }: Props) {
     if (dashboardPaths.includes(pathname)) {
         if (!user) redirect('/login');
         if (
+            [
+                '/dashboard/pengaturan/pesan-kontak',
+                '/dashboard/pengaturan/artikel',
+                '/dashboard/pengaturan/faq',
+                '/dashboard/pengaturan/testimoni',
+                '/dashboard/pengaturan/subscriber',
+            ].includes(pathname) &&
+            user.role !== 'admin'
+        ) {
+            notFound();
+        }
+        if (
             user.role === 'pengelola' &&
             pathname.startsWith('/dashboard/pengguna')
         ) {
+            notFound();
+        }
+        if (user.role !== 'admin' && pathname === '/dashboard/log-aktivitas') {
             notFound();
         }
         if (
@@ -86,6 +120,8 @@ export default async function Page({ params, searchParams }: Props) {
                 '/dashboard/peminjaman',
                 '/dashboard/pengembalian',
                 '/dashboard/pengaduan',
+                '/dashboard/notifikasi',
+                '/dashboard/pengaturan/profil',
             ].some(
                 (section) =>
                     pathname === section ||
@@ -94,6 +130,7 @@ export default async function Page({ params, searchParams }: Props) {
         ) {
             notFound();
         }
+        await recordPageActivity(user, pathname);
     } else if (guestOnlyPaths.includes(pathname) && user) {
         redirect('/dashboard');
     }

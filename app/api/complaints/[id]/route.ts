@@ -1,3 +1,4 @@
+import { withActivity } from '@/lib/server/activity';
 import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/server/db';
@@ -34,6 +35,15 @@ function errorResponse(message: string, status = 422) {
     return NextResponse.json({ message }, { status });
 }
 
+function isValidDate(value: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return (
+        !Number.isNaN(date.getTime()) &&
+        date.toISOString().slice(0, 10) === value
+    );
+}
+
 function displayComplaint(complaint: ComplaintDocument) {
     return {
         id: complaint._id.toString(),
@@ -56,7 +66,14 @@ function displayComplaint(complaint: ComplaintDocument) {
         followUp: complaint.followUp,
         maintenanceSchedule: complaint.maintenanceSchedule
             ? {
-                  date: complaint.maintenanceSchedule.date,
+                  startDate:
+                      complaint.maintenanceSchedule.startDate ??
+                      complaint.maintenanceSchedule.date ??
+                      '',
+                  endDate:
+                      complaint.maintenanceSchedule.endDate ??
+                      complaint.maintenanceSchedule.date ??
+                      '',
                   startTime: complaint.maintenanceSchedule.startTime,
                   endTime: complaint.maintenanceSchedule.endTime,
                   technician: complaint.maintenanceSchedule.technician,
@@ -75,7 +92,7 @@ function displayComplaint(complaint: ComplaintDocument) {
     };
 }
 
-export async function PATCH(request: Request, { params }: RouteContext) {
+async function PATCHHandler(request: Request, { params }: RouteContext) {
     try {
         const access = await requireBorrowingManager();
         if (access.response) return access.response;
@@ -111,6 +128,51 @@ export async function PATCH(request: Request, { params }: RouteContext) {
             'condition' in payload
                 ? payload.condition
                 : undefined;
+        const maintenanceSchedule =
+            typeof payload === 'object' &&
+            payload !== null &&
+            'maintenanceSchedule' in payload &&
+            typeof payload.maintenanceSchedule === 'object' &&
+            payload.maintenanceSchedule !== null
+                ? payload.maintenanceSchedule
+                : null;
+        const scheduleStartDate =
+            maintenanceSchedule &&
+            'startDate' in maintenanceSchedule &&
+            typeof maintenanceSchedule.startDate === 'string'
+                ? maintenanceSchedule.startDate
+                : '';
+        const scheduleEndDate =
+            maintenanceSchedule &&
+            'endDate' in maintenanceSchedule &&
+            typeof maintenanceSchedule.endDate === 'string'
+                ? maintenanceSchedule.endDate
+                : '';
+        const scheduleStartTime =
+            maintenanceSchedule &&
+            'startTime' in maintenanceSchedule &&
+            typeof maintenanceSchedule.startTime === 'string'
+                ? maintenanceSchedule.startTime
+                : '';
+        const scheduleEndTime =
+            maintenanceSchedule &&
+            'endTime' in maintenanceSchedule &&
+            typeof maintenanceSchedule.endTime === 'string'
+                ? maintenanceSchedule.endTime
+                : '';
+        const technician =
+            maintenanceSchedule &&
+            'technician' in maintenanceSchedule &&
+            typeof maintenanceSchedule.technician === 'string'
+                ? maintenanceSchedule.technician.trim()
+                : '';
+        const scheduleNotes =
+            maintenanceSchedule &&
+            'notes' in maintenanceSchedule &&
+            typeof maintenanceSchedule.notes === 'string'
+                ? maintenanceSchedule.notes.trim()
+                : '';
+        const today = new Date().toISOString().slice(0, 10);
         if (
             !isComplaintDecision(status) ||
             followUp.length < 5 ||
@@ -153,11 +215,14 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
         let nextAssetStatus: AssetStatus | null = null;
         let nextAssetCondition: AssetCondition = asset.condition;
-        const approvingMaintenance =
+        const isStartingMaintenance =
             complaint.status === 'Menunggu' && status === 'Diproses';
         const updatingProgress =
             complaint.status === 'Diproses' && status === 'Diproses';
-        if (approvingMaintenance) {
+        let nextMaintenanceSchedule:
+            | ComplaintDocument['maintenanceSchedule']
+            | undefined;
+        if (isStartingMaintenance) {
             if (
                 (asset.condition !== 'Rusak Ringan' &&
                     asset.condition !== 'Rusak Berat') ||
@@ -169,6 +234,33 @@ export async function PATCH(request: Request, { params }: RouteContext) {
                     409,
                 );
             }
+            if (
+                !isValidDate(scheduleStartDate) ||
+                !isValidDate(scheduleEndDate) ||
+                scheduleStartDate < today ||
+                scheduleEndDate < scheduleStartDate ||
+                !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(scheduleStartTime) ||
+                !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(scheduleEndTime) ||
+                (scheduleEndDate === scheduleStartDate &&
+                    scheduleEndTime <= scheduleStartTime) ||
+                technician.length < 2 ||
+                technician.length > 120 ||
+                scheduleNotes.length > 1000
+            ) {
+                return errorResponse(
+                    'Jadwal tanggal, jam, teknisi, dan catatan pemeliharaan wajib valid.',
+                );
+            }
+            nextMaintenanceSchedule = {
+                startDate: scheduleStartDate,
+                endDate: scheduleEndDate,
+                startTime: scheduleStartTime,
+                endTime: scheduleEndTime,
+                technician,
+                notes: scheduleNotes,
+                scheduledBy: new ObjectId(access.user.id),
+                updatedAt: new Date(),
+            };
             nextAssetStatus = 'Maintenance';
         } else if (updatingProgress && asset.status !== 'Maintenance') {
             return errorResponse(
@@ -200,16 +292,25 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         const actorName = user?.name || access.user.name;
         const action =
             status === 'Diproses'
-                ? approvingMaintenance
-                    ? 'Disetujui untuk maintenance'
+                ? isStartingMaintenance
+                    ? 'Disetujui dan jadwal maintenance ditetapkan'
                     : 'Progres maintenance diperbarui'
                 : status === 'Ditolak'
                   ? 'Laporan ditolak'
                   : 'Perbaikan selesai dan aset tersedia';
+        const scheduleNote = nextMaintenanceSchedule
+            ? [
+                  `Jadwal: ${nextMaintenanceSchedule.startDate} ${nextMaintenanceSchedule.startTime} sampai ${nextMaintenanceSchedule.endDate} ${nextMaintenanceSchedule.endTime}`,
+                  `Teknisi: ${nextMaintenanceSchedule.technician}`,
+                  nextMaintenanceSchedule.notes,
+              ]
+                  .filter(Boolean)
+                  .join(' · ')
+            : '';
         const event: ComplaintHistoryEvent = {
             status,
             action,
-            note: followUp,
+            note: [followUp, scheduleNote].filter(Boolean).join(' · '),
             actorId: new ObjectId(access.user.id),
             actorName,
             createdAt: now,
@@ -273,6 +374,9 @@ export async function PATCH(request: Request, { params }: RouteContext) {
                         handler: actorName,
                         followUp,
                         updatedAt: now,
+                        ...(nextMaintenanceSchedule
+                            ? { maintenanceSchedule: nextMaintenanceSchedule }
+                            : {}),
                     },
                     $push: { history: event },
                 },
@@ -295,6 +399,9 @@ export async function PATCH(request: Request, { params }: RouteContext) {
                 status,
                 handler: actorName,
                 followUp,
+                ...(nextMaintenanceSchedule
+                    ? { maintenanceSchedule: nextMaintenanceSchedule }
+                    : {}),
                 updatedAt: now,
                 history: [...(complaint.history ?? []), event],
             }),
@@ -303,3 +410,4 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         return reportManagementError('complaint decision', error);
     }
 }
+export const PATCH = withActivity(PATCHHandler);

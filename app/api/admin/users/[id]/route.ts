@@ -1,3 +1,4 @@
+import { withActivity } from '@/lib/server/activity';
 import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { hashSecret } from '@/lib/server/auth';
@@ -45,7 +46,7 @@ function isDuplicateKey(error: unknown) {
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-export async function PATCH(request: Request, { params }: RouteContext) {
+async function PATCHHandler(request: Request, { params }: RouteContext) {
     let storedImage: string | undefined;
     let imagePersisted = false;
     try {
@@ -177,7 +178,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     }
 }
 
-export async function DELETE(_request: Request, { params }: RouteContext) {
+async function DELETEHandler(_request: Request, { params }: RouteContext) {
     try {
         const access = await requireAdmin();
         if (access.response) return access.response;
@@ -212,3 +213,5 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
         return reportManagementError('user deletion', error);
     }
 }
+export const PATCH = withActivity(PATCHHandler);
+export const DELETE = withActivity(DELETEHandler);

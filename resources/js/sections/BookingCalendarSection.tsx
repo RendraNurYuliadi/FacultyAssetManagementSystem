@@ -1,14 +1,21 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Icon from '../components/Icon';
+import BookingDetailsModal, {
+    type BookingDetails,
+} from '../components/dashboard/BookingDetailsModal';
 import { getStatusIconName } from '../lib/status-colors';
+import {
+    managementErrorMessage,
+    managementRequest,
+} from '../lib/management-client';
 
-type Booking = {
-    id: number;
+export type BookingCalendarEntry = {
+    id: number | string;
     asset: string;
     assetCode: string;
     category: string;
     borrower: string;
-    borrowerType: 'Mahasiswa' | 'Dosen' | 'Organisasi' | 'Staf';
+    borrowerType: string;
     identity: string;
     organization?: string;
     phone: string;
@@ -19,6 +26,9 @@ type Booking = {
     color: string;
     colorLight: string;
     status: 'Disetujui' | 'Berlangsung' | 'Menunggu';
+    borrowerImage?: string;
+    publicView?: boolean;
+    details?: BookingDetails;
 };
 
 type CalendarDay = {
@@ -26,95 +36,6 @@ type CalendarDay = {
     date: string;
     outside: boolean;
 };
-
-const bookings: Booking[] = [
-    {
-        id: 1,
-        asset: 'Laptop ASUS ROG',
-        assetCode: 'AST-001',
-        category: 'Elektronik',
-        borrower: 'Rendra Nur Yuliadi',
-        borrowerType: 'Mahasiswa',
-        identity: '240160121104',
-        phone: '081234567890',
-        email: 'rendra@example.com',
-        purpose: 'Kebutuhan kegiatan dan dokumentasi UKM.',
-        start: '2026-11-03',
-        end: '2026-11-07',
-        color: '#C2410C',
-        colorLight: '#FFF0E5',
-        status: 'Disetujui',
-    },
-    {
-        id: 2,
-        asset: 'Proyektor Epson',
-        assetCode: 'AST-002',
-        category: 'Elektronik',
-        borrower: 'Amelia Puji Lestari',
-        borrowerType: 'Mahasiswa',
-        identity: '240160121007',
-        phone: '081234567891',
-        email: 'amelia@example.com',
-        purpose: 'Presentasi kegiatan akademik.',
-        start: '2026-11-05',
-        end: '2026-11-09',
-        color: '#404040',
-        colorLight: '#F0F0F0',
-        status: 'Disetujui',
-    },
-    {
-        id: 3,
-        asset: 'Kamera Canon',
-        assetCode: 'AST-003',
-        category: 'Elektronik',
-        borrower: 'Herliana Tri Cahyanti',
-        borrowerType: 'Mahasiswa',
-        identity: '240160121044',
-        phone: '081234567892',
-        email: 'herliana@example.com',
-        purpose: 'Dokumentasi kegiatan fakultas.',
-        start: '2026-11-12',
-        end: '2026-11-15',
-        color: '#EA580C',
-        colorLight: '#FFEDD5',
-        status: 'Berlangsung',
-    },
-    {
-        id: 4,
-        asset: 'Sound System',
-        assetCode: 'AST-004',
-        category: 'Audio',
-        borrower: 'UKM TahuNgoding',
-        borrowerType: 'Organisasi',
-        identity: '-',
-        organization: 'UKM TahuNgoding',
-        phone: '081234567893',
-        email: 'tahungoding@example.com',
-        purpose: 'Kebutuhan acara TahuConnect.',
-        start: '2026-11-18',
-        end: '2026-11-21',
-        color: '#171717',
-        colorLight: '#E5E5E5',
-        status: 'Disetujui',
-    },
-    {
-        id: 5,
-        asset: 'Laptop Lenovo',
-        assetCode: 'AST-005',
-        category: 'Elektronik',
-        borrower: 'Jajang Didin',
-        borrowerType: 'Mahasiswa',
-        identity: '240160121120',
-        phone: '081234567894',
-        email: 'jajang@example.com',
-        purpose: 'Praktikum dan penyusunan tugas.',
-        start: '2026-11-24',
-        end: '2026-11-27',
-        color: '#9A3412',
-        colorLight: '#FDE8D7',
-        status: 'Disetujui',
-    },
-];
 
 const monthNames = [
     'Januari',
@@ -150,9 +71,41 @@ function formatDate(date: string): string {
 }
 
 export default function BookingCalendarSection() {
+    const [bookings, setBookings] = useState<BookingCalendarEntry[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState('');
     const [today] = useState(() => getLocalDateString(new Date()));
     const [currentDate, setCurrentDate] = useState(() => new Date());
     const [selectedDate, setSelectedDate] = useState(today);
+    const [selectedBookingIndex, setSelectedBookingIndex] = useState(0);
+    const [selectedBooking, setSelectedBooking] =
+        useState<BookingCalendarEntry | null>(null);
+
+    useEffect(() => {
+        let current = true;
+        managementRequest<{ bookings: BookingCalendarEntry[] }>(
+            '/api/landing/bookings',
+        )
+            .then((result) => {
+                if (!Array.isArray(result.bookings)) {
+                    throw new Error('Data kalender peminjaman tidak valid.');
+                }
+                if (current) {
+                    setBookings(result.bookings);
+                    setLoadError('');
+                }
+            })
+            .catch((error: unknown) => {
+                if (current) setLoadError(managementErrorMessage(error));
+            })
+            .finally(() => {
+                if (current) setLoading(false);
+            });
+
+        return () => {
+            current = false;
+        };
+    }, []);
 
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
@@ -186,6 +139,10 @@ export default function BookingCalendarSection() {
         (booking) =>
             selectedDate >= booking.start && selectedDate <= booking.end,
     );
+    const activeBookingIndex = Math.min(
+        selectedBookingIndex,
+        Math.max(0, selectedBookings.length - 1),
+    );
 
     const monthlyBookings = bookings.filter((booking) => {
         const bookingStart = new Date(`${booking.start}T00:00:00`);
@@ -209,6 +166,7 @@ export default function BookingCalendarSection() {
 
         setCurrentDate(new Date(now.getFullYear(), now.getMonth(), 1));
         setSelectedDate(getLocalDateString(now));
+        setSelectedBookingIndex(0);
     };
 
     return (
@@ -264,11 +222,31 @@ export default function BookingCalendarSection() {
                                 Jadwal bulan ini
                             </p>
                             <p className="text-subheading font-bold text-[#171717]">
-                                {monthlyBookings.length} Peminjaman
+                                {loading
+                                    ? 'Memuat jadwal...'
+                                    : loadError
+                                      ? '—'
+                                      : `${monthlyBookings.length} Peminjaman`}
+                            </p>
+                            <p className="mt-1 text-[9px] font-semibold uppercase tracking-wider text-orange-700">
+                                {loading
+                                    ? 'Memuat data'
+                                    : loadError
+                                      ? 'Data tidak tersedia'
+                                      : 'Data terkini'}
                             </p>
                         </div>
                     </div>
                 </div>
+
+                {loadError && (
+                    <p
+                        role="alert"
+                        className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                    >
+                        Jadwal peminjaman belum dapat dimuat: {loadError}
+                    </p>
+                )}
 
                 {/* CALENDAR AND DETAILS */}
                 <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_350px]">
@@ -412,9 +390,10 @@ export default function BookingCalendarSection() {
                                             key={cell.date || `empty-${index}`}
                                             type="button"
                                             disabled={cell.outside}
-                                            onClick={() =>
-                                                setSelectedDate(cell.date)
-                                            }
+                                            onClick={() => {
+                                                setSelectedDate(cell.date);
+                                                setSelectedBookingIndex(0);
+                                            }}
                                             aria-pressed={isSelected}
                                             aria-label={
                                                 cell.date
@@ -458,7 +437,7 @@ export default function BookingCalendarSection() {
                                             {/* BOOKING TAGS */}
                                             <div className="mt-2 space-y-1">
                                                 {dayBookings
-                                                    .slice(0, 2)
+                                                    .slice(0, 1)
                                                     .map((booking) => (
                                                         <div
                                                             key={booking.id}
@@ -490,10 +469,10 @@ export default function BookingCalendarSection() {
                                                         </div>
                                                     ))}
 
-                                                {dayBookings.length > 2 && (
+                                                {dayBookings.length > 1 && (
                                                     <p className="px-1 text-[9px] font-bold text-[#C2410C]">
                                                         +
-                                                        {dayBookings.length - 2}{' '}
+                                                        {dayBookings.length - 1}{' '}
                                                         lainnya
                                                     </p>
                                                 )}
@@ -503,7 +482,7 @@ export default function BookingCalendarSection() {
                                             {dayBookings.length > 0 && (
                                                 <div className="absolute right-1 bottom-1 flex gap-0.5 sm:hidden">
                                                     {dayBookings
-                                                        .slice(0, 3)
+                                                        .slice(0, 1)
                                                         .map((booking) => (
                                                             <span
                                                                 key={booking.id}
@@ -589,13 +568,63 @@ export default function BookingCalendarSection() {
                                     {selectedBookings.length} peminjaman pada
                                     tanggal ini
                                 </p>
+                                {selectedBookings.length > 1 && (
+                                    <div className="mt-3 flex items-center justify-between gap-3">
+                                        <span className="text-[10px] font-medium text-gray-300">
+                                            {activeBookingIndex + 1} dari{' '}
+                                            {selectedBookings.length}
+                                        </span>
+                                        <div className="flex items-center gap-1">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setSelectedBookingIndex(
+                                                        (activeBookingIndex -
+                                                            1 +
+                                                            selectedBookings.length) %
+                                                            selectedBookings.length,
+                                                    )
+                                                }
+                                                aria-label="Peminjaman sebelumnya"
+                                                className="flex size-8 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white transition hover:bg-white/20"
+                                            >
+                                                <Icon
+                                                    name="chevron-left"
+                                                    size={16}
+                                                />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setSelectedBookingIndex(
+                                                        (activeBookingIndex +
+                                                            1) %
+                                                            selectedBookings.length,
+                                                    )
+                                                }
+                                                aria-label="Peminjaman berikutnya"
+                                                className="flex size-8 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white transition hover:bg-white/20"
+                                            >
+                                                <Icon
+                                                    name="chevron-right"
+                                                    size={16}
+                                                />
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
 
                         <div className="flex flex-1 flex-col p-4 sm:p-5">
                             {selectedBookings.length > 0 ? (
                                 <div className="space-y-4">
-                                    {selectedBookings.map((booking) => (
+                                    {selectedBookings
+                                        .slice(
+                                            activeBookingIndex,
+                                            activeBookingIndex + 1,
+                                        )
+                                        .map((booking) => (
                                         <div
                                             key={booking.id}
                                             className="overflow-hidden rounded-2xl border border-orange-100 bg-white transition duration-300 hover:border-orange-300 hover:shadow-[0_6px_20px_rgba(194,65,12,0.07)]"
@@ -643,6 +672,21 @@ export default function BookingCalendarSection() {
                                                 <h4 className="text-body font-bold text-[#171717]">
                                                     {booking.asset}
                                                 </h4>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setSelectedBooking(
+                                                            booking,
+                                                        )
+                                                    }
+                                                    className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold text-orange-700 hover:text-orange-900"
+                                                >
+                                                    Lihat detail peminjaman
+                                                    <Icon
+                                                        name="arrow-right"
+                                                        size={12}
+                                                    />
+                                                </button>
 
                                                 <p className="mt-1 text-micro text-gray-500">
                                                     {booking.assetCode} ·{' '}
@@ -651,15 +695,41 @@ export default function BookingCalendarSection() {
                                             </div>
 
                                             <div className="space-y-4 p-4">
+                                                {booking.publicView ? (
+                                                    <p className="rounded-xl bg-gray-50 p-3 text-xs leading-5 text-gray-600">
+                                                        Identitas peminjam
+                                                        disembunyikan pada
+                                                        kalender publik.
+                                                    </p>
+                                                ) : (
+                                                    <>
                                                 {/* BORROWER */}
                                                 <div>
                                                     <p className="mb-2 text-[10px] font-bold tracking-widest text-gray-400 uppercase">
                                                         Informasi Peminjam
                                                     </p>
 
-                                                    <p className="text-caption font-bold text-gray-900">
-                                                        {booking.borrower}
-                                                    </p>
+                                                    <div className="flex items-center gap-3">
+                                                        {booking.borrowerImage ? (
+                                                            <img
+                                                                src={booking.borrowerImage}
+                                                                alt=""
+                                                                className="size-10 rounded-full object-cover"
+                                                            />
+                                                        ) : (
+                                                            <span className="flex size-10 items-center justify-center rounded-full bg-orange-50 text-xs font-bold text-orange-700">
+                                                                {booking.borrower
+                                                                    .split(/\s+/)
+                                                                    .slice(0, 2)
+                                                                    .map((part) => part[0])
+                                                                    .join('')
+                                                                    .toUpperCase()}
+                                                            </span>
+                                                        )}
+                                                        <p className="text-caption font-bold text-gray-900">
+                                                            {booking.borrower}
+                                                        </p>
+                                                    </div>
 
                                                     <span className="mt-2 inline-flex rounded-full bg-orange-50 px-3 py-1 text-[10px] font-semibold text-[#C2410C]">
                                                         {booking.borrowerType}
@@ -725,6 +795,8 @@ export default function BookingCalendarSection() {
                                                         </span>
                                                     </a>
                                                 </div>
+                                                    </>
+                                                )}
 
                                                 {/* PERIOD */}
                                                 <div className="rounded-xl border border-orange-100 bg-[#FFF7ED] p-3">
@@ -764,6 +836,7 @@ export default function BookingCalendarSection() {
                                                 </div>
 
                                                 {/* PURPOSE */}
+                                                {!booking.publicView && (
                                                 <div>
                                                     <p className="text-[10px] font-bold tracking-widest text-gray-400 uppercase">
                                                         Keperluan Peminjaman
@@ -772,8 +845,10 @@ export default function BookingCalendarSection() {
                                                         {booking.purpose}
                                                     </p>
                                                 </div>
+                                                )}
 
                                                 {/* ACTIONS */}
+                                                {!booking.publicView && (
                                                 <div className="grid grid-cols-2 gap-2 border-t border-gray-100 pt-4">
                                                     <a
                                                         href={`tel:${booking.phone}`}
@@ -797,6 +872,7 @@ export default function BookingCalendarSection() {
                                                         Email
                                                     </a>
                                                 </div>
+                                                )}
                                             </div>
                                         </div>
                                     ))}
@@ -828,9 +904,10 @@ export default function BookingCalendarSection() {
                                         color="#EA580C"
                                     />
                                     <p className="text-micro leading-5 text-gray-400">
-                                        Informasi peminjam ditampilkan untuk
-                                        membantu pengelola melakukan konfirmasi
-                                        dan koordinasi pengembalian aset.
+                                        {selectedBookings[activeBookingIndex]
+                                            ?.publicView
+                                            ? 'Identitas peminjam hanya dapat dilihat oleh pengelola pada dashboard.'
+                                            : 'Informasi peminjam ditampilkan untuk membantu pengelola melakukan konfirmasi dan koordinasi pengembalian aset.'}
                                     </p>
                                 </div>
                             </div>
@@ -838,6 +915,43 @@ export default function BookingCalendarSection() {
                     </aside>
                 </div>
             </div>
+            <BookingDetailsModal
+                booking={
+                    selectedBooking?.details ??
+                    (selectedBooking
+                        ? {
+                              id: String(selectedBooking.id),
+                              code: selectedBooking.assetCode,
+                              asset: selectedBooking.asset,
+                              assetType: selectedBooking.category,
+                              status: selectedBooking.status,
+                              borrower: selectedBooking.borrower,
+                              borrowerType: selectedBooking.borrowerType,
+                              borrowerImage:
+                                  selectedBooking.borrowerImage,
+                              identity: selectedBooking.identity,
+                              organization: selectedBooking.organization,
+                              phone: selectedBooking.phone,
+                              email: selectedBooking.email,
+                              purpose: selectedBooking.purpose,
+                              hideBorrowerDetails:
+                                  selectedBooking.publicView,
+                              start: selectedBooking.start,
+                              end: selectedBooking.end,
+                              returnDate: selectedBooking.end,
+                              assets: [
+                                  {
+                                      name: selectedBooking.asset,
+                                      code: selectedBooking.assetCode,
+                                      type: selectedBooking.category,
+                                      quantity: 1,
+                                  },
+                              ],
+                          }
+                        : null)
+                }
+                onClose={() => setSelectedBooking(null)}
+            />
         </section>
     );
 }

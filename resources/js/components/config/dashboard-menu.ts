@@ -13,6 +13,11 @@ export const dashboardMenu: DashboardMenuItem[] = [
         icon: 'package',
         children: [
             {
+                title: 'Katalog Aset',
+                href: '/dashboard/aset/katalog',
+                icon: 'box',
+            },
+            {
                 title: 'Data Aset',
                 href: '/dashboard/aset',
                 icon: 'package',
@@ -20,11 +25,6 @@ export const dashboardMenu: DashboardMenuItem[] = [
             {
                 title: 'Barang',
                 href: '/dashboard/aset/barang',
-                icon: 'box',
-            },
-            {
-                title: 'Katalog Aset',
-                href: '/dashboard/aset/katalog',
                 icon: 'box',
             },
             {
@@ -71,6 +71,11 @@ export const dashboardMenu: DashboardMenuItem[] = [
                 href: '/dashboard/pengembalian/pemeriksaan',
                 icon: 'check-circle',
             },
+            {
+                title: 'Kirim Testimoni',
+                href: '/dashboard/pengembalian/testimoni',
+                icon: 'quote',
+            },
         ],
     },
     {
@@ -84,7 +89,7 @@ export const dashboardMenu: DashboardMenuItem[] = [
                 icon: 'shield',
             },
             {
-                title: 'Riwayat Pengaduan',
+                title: 'Riwayat Pengajuan',
                 href: '/dashboard/pengaduan/riwayat',
                 icon: 'clock',
             },
@@ -92,11 +97,6 @@ export const dashboardMenu: DashboardMenuItem[] = [
                 title: 'Data Pemeliharaan',
                 href: '/dashboard/pemeliharaan',
                 icon: 'wrench',
-            },
-            {
-                title: 'Jadwal Pemeliharaan',
-                href: '/dashboard/pemeliharaan/jadwal',
-                icon: 'calendar',
             },
         ],
     },
@@ -119,25 +119,18 @@ export const dashboardMenu: DashboardMenuItem[] = [
     },
     {
         title: 'Laporan',
-        href: '/dashboard/laporan/aset',
+        href: '/dashboard/laporan',
         icon: 'chart',
-        children: [
-            {
-                title: 'Laporan Aset',
-                href: '/dashboard/laporan/aset',
-                icon: 'chart',
-            },
-            {
-                title: 'Laporan Peminjaman',
-                href: '/dashboard/laporan/peminjaman',
-                icon: 'activity',
-            },
-            {
-                title: 'Laporan Kerusakan',
-                href: '/dashboard/laporan/kerusakan',
-                icon: 'file',
-            },
-        ],
+    },
+    {
+        title: 'Notifikasi',
+        href: '/dashboard/notifikasi',
+        icon: 'bell',
+    },
+    {
+        title: 'Log Aktivitas',
+        href: '/dashboard/log-aktivitas',
+        icon: 'history',
     },
     {
         title: 'Manajemen Pengguna',
@@ -160,9 +153,41 @@ export const dashboardMenu: DashboardMenuItem[] = [
 
 export const settingsMenu: DashboardMenuItem[] = [
     {
-        title: 'Pengaturan Sistem',
+        title: 'Panduan & Pengaturan',
         href: '/dashboard/pengaturan',
         icon: 'wrench',
+        children: [
+            {
+                title: 'Panduan Penggunaan',
+                href: '/dashboard/pengaturan',
+                icon: 'book',
+            },
+            {
+                title: 'Pesan Kontak',
+                href: '/dashboard/pengaturan/pesan-kontak',
+                icon: 'mail',
+            },
+            {
+                title: 'Kelola Artikel',
+                href: '/dashboard/pengaturan/artikel',
+                icon: 'file-text',
+            },
+            {
+                title: 'Kelola FAQ',
+                href: '/dashboard/pengaturan/faq',
+                icon: 'help-circle',
+            },
+            {
+                title: 'Kelola Testimoni',
+                href: '/dashboard/pengaturan/testimoni',
+                icon: 'quote',
+            },
+            {
+                title: 'Email Subscriber',
+                href: '/dashboard/pengaturan/subscriber',
+                icon: 'mail',
+            },
+        ],
     },
     {
         title: 'Profil Saya',

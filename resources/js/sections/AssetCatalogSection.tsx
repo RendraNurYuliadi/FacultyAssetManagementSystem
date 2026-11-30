@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import SectionHeading from '../components/SectionHeading';
 import Icon, { type IconName } from '../components/Icon';
-import { assets, type Asset } from '../data/landing';
+import AssetImagePlaceholder from '../components/AssetImagePlaceholder';
+import ModalImageGallery from '../components/ModalImageGallery';
+import { assets as demoAssets, type Asset } from '../data/landing';
 import {
     getStatusColorClass,
     getStatusIconName,
@@ -15,6 +17,8 @@ const PAGE_SIZE = 6;
 
 function getAssetImage(asset: Asset): string | null {
     const data = asset as Asset & Record<string, unknown>;
+
+    if (asset.images?.[0]) return asset.images[0];
 
     const imageKeys = [
         'image',
@@ -61,6 +65,10 @@ function getStatusStyle(status: string) {
         Tersedia: 'Siap digunakan',
         'Perlu Pemeriksaan': 'Perlu pengecekan',
         Maintenance: 'Dalam perawatan',
+        Dipinjam: 'Sedang digunakan',
+        'Diproses Peminjam': 'Menunggu persetujuan',
+        'Diproses Pengembalian': 'Menunggu pemeriksaan',
+        'Tidak Aktif': 'Tidak dapat digunakan',
     };
 
     return {
@@ -111,14 +119,12 @@ function AssetCard({
                         className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                 ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-orange-50 to-gray-100">
-                        <div className="flex size-16 items-center justify-center rounded-2xl bg-white text-orange-600 shadow-sm">
-                            <Icon name="package" size={30} />
-                        </div>
-                    </div>
+                    <AssetImagePlaceholder />
                 )}
 
-                <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
+                {assetImage && (
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
+                )}
 
                 {/* Category */}
                 <span className="absolute top-4 left-4 rounded-md bg-white/95 px-3 py-1.5 text-[10px] font-bold tracking-wider text-gray-700 uppercase backdrop-blur-sm">
@@ -176,9 +182,11 @@ function AssetCard({
 function AssetDetailModal({
     asset,
     onClose,
+    isLive,
 }: {
     asset: Asset | null;
     onClose: () => void;
+    isLive: boolean;
 }) {
     useEffect(() => {
         if (!asset) return;
@@ -212,7 +220,108 @@ function AssetDetailModal({
         { label: 'Kode Aset', value: asset.code, icon: 'tag' },
         { label: 'Kategori', value: asset.category, icon: 'layers' },
         { label: 'Lokasi', value: asset.location, icon: 'map-pin' },
+        ...(asset.condition
+            ? [
+                  {
+                      label: 'Kondisi',
+                      value: asset.condition,
+                      icon: 'shield' as const,
+                  },
+              ]
+            : []),
+        ...(asset.acquisitionDate
+            ? [
+                  {
+                      label: 'Tanggal perolehan',
+                      value: asset.acquisitionDate,
+                      icon: 'calendar' as const,
+                  },
+              ]
+            : []),
+        ...(asset.price !== undefined
+            ? [
+                  {
+                      label: 'Harga perolehan',
+                      value: new Intl.NumberFormat('id-ID', {
+                          style: 'currency',
+                          currency: 'IDR',
+                          maximumFractionDigits: 0,
+                      }).format(asset.price),
+                      icon: 'tag' as const,
+                  },
+              ]
+            : []),
+        ...(asset.fundingSource
+            ? [
+                  {
+                      label: 'Sumber dana',
+                      value: asset.fundingSource,
+                      icon: 'clipboard-list' as const,
+                  },
+              ]
+            : []),
     ];
+    const sourceDetails = [
+        { label: 'ID sumber', value: asset.source?.id },
+        { label: 'ID lokasi sumber', value: asset.source?.locationId },
+        { label: 'Kode RFID', value: asset.source?.rfidCode },
+        { label: 'Jenis sumber', value: asset.source?.kind || asset.source?.type },
+        { label: 'Kode sumber', value: asset.source?.code },
+        { label: 'Nama sumber', value: asset.source?.name },
+        { label: 'Merek', value: asset.source?.brand },
+        { label: 'Model', value: asset.source?.model },
+        { label: 'Spesifikasi', value: asset.source?.specification },
+        { label: 'Satuan', value: asset.source?.unit },
+        { label: 'Lantai', value: asset.source?.floor },
+        { label: 'Nomor ruangan', value: asset.source?.roomNumber },
+        { label: 'Kapasitas', value: asset.source?.capacity },
+        { label: 'Luas sumber', value: asset.source?.area },
+        {
+            label: 'Penanggung jawab sumber',
+            value: asset.source?.responsiblePerson,
+        },
+        {
+            label: 'Fasilitas',
+            value: asset.source?.facilities?.join(', '),
+        },
+        { label: 'Status sumber', value: asset.source?.status },
+        { label: 'Keterangan sumber', value: asset.source?.description },
+        { label: 'Dibuat', value: asset.source?.createdAt },
+        { label: 'Diperbarui', value: asset.source?.updatedAt },
+    ].filter(
+        (detail) =>
+            detail.value !== undefined &&
+            detail.value !== null &&
+            detail.value !== '',
+    );
+    const locationDetails = [
+        { label: 'ID lokasi', value: asset.locationDetails?.id },
+        { label: 'Kode lokasi', value: asset.locationDetails?.code },
+        { label: 'Nama lokasi', value: asset.locationDetails?.name },
+        { label: 'Jenis lokasi', value: asset.locationDetails?.type },
+        { label: 'Alamat', value: asset.locationDetails?.address },
+        { label: 'Luas lokasi', value: asset.locationDetails?.area },
+        {
+            label: 'Penanggung jawab lokasi',
+            value: asset.locationDetails?.responsible,
+        },
+        { label: 'Nomor telepon lokasi', value: asset.locationDetails?.phone },
+        {
+            label: 'Keterangan lokasi',
+            value: asset.locationDetails?.description,
+        },
+        { label: 'Dibuat', value: asset.locationDetails?.createdAt },
+        { label: 'Diperbarui', value: asset.locationDetails?.updatedAt },
+    ].filter(
+        (detail) =>
+            detail.value !== undefined &&
+            detail.value !== null &&
+            detail.value !== '',
+    );
+    const sourceImages = Array.from(
+        new Set([...(asset.images ?? []), ...(asset.source?.images ?? [])]),
+    );
+    const locationImages = asset.locationDetails?.images ?? [];
 
     return (
         <div
@@ -226,7 +335,7 @@ function AssetDetailModal({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="asset-detail-title"
-                className="relative my-auto w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl"
+                className="relative my-auto flex max-h-[92vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
             >
                 {/* Header */}
                 <div className="relative overflow-hidden bg-charcoal-900 px-6 py-6 text-white sm:px-8">
@@ -306,7 +415,7 @@ function AssetDetailModal({
                 </div>
 
                 {/* Details */}
-                <div className="px-6 py-6 sm:px-8">
+                <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-8">
                     <div className="mb-4">
                         <h4 className="text-sm font-bold text-gray-950">
                             Rincian Informasi
@@ -317,14 +426,12 @@ function AssetDetailModal({
                         </p>
                     </div>
 
-                    <div className="overflow-hidden rounded-xl border border-gray-200">
+                    <div className="grid overflow-hidden rounded-xl border border-gray-200 sm:grid-cols-2">
                         {details.map((detail, index) => (
                             <div
                                 key={detail.label}
-                                className={`flex items-start gap-3 px-4 py-4 ${
-                                    index !== details.length - 1
-                                        ? 'border-b border-gray-100'
-                                        : ''
+                                className={`flex items-start gap-3 border-b border-gray-100 px-4 py-4 ${
+                                    index % 2 === 0 ? 'sm:border-r' : ''
                                 }`}
                             >
                                 <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-700">
@@ -344,6 +451,71 @@ function AssetDetailModal({
                         ))}
                     </div>
 
+                    {(sourceImages.length > 0 || locationImages.length > 0) && (
+                        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                            {sourceImages.length > 0 && (
+                                <ModalImageGallery
+                                    key={`${asset.id}-source`}
+                                    images={sourceImages}
+                                    label={`Foto ${asset.category.toLowerCase()}`}
+                                    altText={asset.name}
+                                />
+                            )}
+                            {locationImages.length > 0 && (
+                                <ModalImageGallery
+                                    key={`${asset.id}-location`}
+                                    images={locationImages}
+                                    label="Foto lokasi"
+                                    altText={`Foto lokasi ${asset.locationDetails?.name || asset.location}`}
+                                />
+                            )}
+                        </div>
+                    )}
+
+                    {(sourceDetails.length > 0 ||
+                        locationDetails.length > 0) && (
+                        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+                            {sourceDetails.length > 0 && (
+                                <div className="rounded-xl border border-gray-200 p-4">
+                                    <h4 className="text-sm font-bold text-gray-950">
+                                        Data sumber {asset.category.toLowerCase()}
+                                    </h4>
+                                    <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+                                        {sourceDetails.map(({ label, value }) => (
+                                            <div key={label} className="min-w-0">
+                                                <dt className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                                                    {label}
+                                                </dt>
+                                                <dd className="mt-1 break-words text-xs font-medium text-gray-800">
+                                                    {value}
+                                                </dd>
+                                            </div>
+                                        ))}
+                                    </dl>
+                                </div>
+                            )}
+                            {locationDetails.length > 0 && (
+                                <div className="rounded-xl border border-gray-200 p-4">
+                                    <h4 className="text-sm font-bold text-gray-950">
+                                        Data lokasi lengkap
+                                    </h4>
+                                    <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+                                        {locationDetails.map(({ label, value }) => (
+                                            <div key={label} className="min-w-0">
+                                                <dt className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                                                    {label}
+                                                </dt>
+                                                <dd className="mt-1 break-words text-xs font-medium text-gray-800">
+                                                    {value}
+                                                </dd>
+                                            </div>
+                                        ))}
+                                    </dl>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
                     <div className="mt-5 flex items-start gap-3 rounded-xl border border-orange-100 bg-orange-50/70 p-4">
                         <Icon
                             name="info"
@@ -352,9 +524,10 @@ function AssetDetailModal({
                         />
 
                         <p className="text-xs leading-5 text-gray-600">
-                            {statusStyle.label}. Informasi ini merupakan data
-                            pratinjau katalog dan belum terhubung dengan
-                            database fakultas.
+                            {statusStyle.label}.{' '}
+                            {isLive
+                                ? 'Informasi ini diambil dari data katalog aset FAMS.'
+                                : 'Informasi ini merupakan data pratinjau katalog.'}
                         </p>
                     </div>
                 </div>
@@ -489,12 +662,24 @@ function AssetPagination({
 // ASSET CATALOG SECTION
 // =====================================================
 
-export default function AssetCatalogSection() {
+export default function AssetCatalogSection({
+    assets = demoAssets,
+    isLive = false,
+}: {
+    assets?: Asset[];
+    isLive?: boolean;
+}) {
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState('Semua Kategori');
     const [status, setStatus] = useState('Semua Status');
     const [page, setPage] = useState(1);
     const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
+    const categories = Array.from(
+        new Set(assets.map((asset) => asset.category).filter(Boolean)),
+    ).sort();
+    const statuses = Array.from(
+        new Set(assets.map((asset) => asset.status).filter(Boolean)),
+    ).sort();
 
     const filteredAssets = useMemo(() => {
         const query = search.trim().toLowerCase();
@@ -513,7 +698,7 @@ export default function AssetCatalogSection() {
 
             return matchesSearch && matchesCategory && matchesStatus;
         });
-    }, [search, category, status]);
+    }, [assets, search, category, status]);
 
     const totalPages = Math.ceil(filteredAssets.length / PAGE_SIZE);
 
@@ -545,7 +730,9 @@ export default function AssetCatalogSection() {
     return (
         <section
             id="aset"
-            className="landing-section relative isolate overflow-hidden bg-surface-warm px-space-lg py-space-section sm:py-space-section-lg lg:px-space-2xl"
+            className={`landing-section relative isolate overflow-hidden bg-surface-warm px-space-lg py-space-section sm:py-space-section-lg lg:px-space-2xl ${
+                selectedAsset ? 'z-[110]' : ''
+            }`}
         >
             {/* Background accents */}
             <div className="pointer-events-none absolute top-0 -right-40 -z-10 size-[480px] rounded-full bg-orange-200/40 blur-3xl" />
@@ -626,7 +813,9 @@ export default function AssetCatalogSection() {
 
                             <div className="mt-5 border-t border-white/10 pt-4">
                                 <p className="text-xs text-gray-400">
-                                    Data pratinjau katalog FAMS
+                                    {isLive
+                                        ? 'Katalog langsung dari data FAMS'
+                                        : 'Data pratinjau katalog FAMS'}
                                 </p>
                             </div>
                         </div>
@@ -693,9 +882,9 @@ export default function AssetCatalogSection() {
                                     className="h-12 w-full appearance-none rounded-xl border border-gray-200 bg-gray-50 px-4 pr-10 text-sm text-gray-800 transition outline-none focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10"
                                 >
                                     <option>Semua Kategori</option>
-                                    <option>Elektronik</option>
-                                    <option>Ruangan</option>
-                                    <option>Peralatan</option>
+                                    {categories.map((option) => (
+                                        <option key={option}>{option}</option>
+                                    ))}
                                 </select>
 
                                 <Icon
@@ -718,9 +907,9 @@ export default function AssetCatalogSection() {
                                     className="h-12 w-full appearance-none rounded-xl border border-gray-200 bg-gray-50 px-4 pr-10 text-sm text-gray-800 transition outline-none focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10"
                                 >
                                     <option>Semua Status</option>
-                                    <option>Tersedia</option>
-                                    <option>Perlu Pemeriksaan</option>
-                                    <option>Maintenance</option>
+                                    {statuses.map((option) => (
+                                        <option key={option}>{option}</option>
+                                    ))}
                                 </select>
 
                                 <Icon
@@ -868,14 +1057,14 @@ export default function AssetCatalogSection() {
                             </p>
 
                             <p className="mt-1 max-w-3xl text-xs leading-6 text-gray-400">
-                                Katalog ini merupakan pratinjau antarmuka.
-                                Status ketersediaan dan informasi aset belum
-                                terhubung ke data fakultas.
+                                {isLive
+                                    ? 'Informasi dan foto aset, sumber barang/ruangan, serta lokasi ditampilkan dari katalog FAMS.'
+                                    : 'Katalog demonstrasi akan menampilkan data FAMS setelah pengguna masuk.'}
                             </p>
                         </div>
 
                         <span className="text-[10px] font-bold tracking-[0.16em] text-orange-400 uppercase sm:ml-auto">
-                            FAMS Preview
+                            {isLive ? 'FAMS Live' : 'FAMS Preview'}
                         </span>
                     </div>
                 </div>
@@ -885,6 +1074,7 @@ export default function AssetCatalogSection() {
             <AssetDetailModal
                 asset={selectedAsset}
                 onClose={() => setSelectedAsset(null)}
+                isLive={isLive}
             />
         </section>
     );
