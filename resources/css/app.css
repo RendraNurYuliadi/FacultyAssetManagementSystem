@@ -90,13 +90,13 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
     scroll-padding-top: 90px;
 }
 
 html {
     min-width: 320px;
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
 }
 
 body {
@@ -406,4 +406,21 @@ img {
     .banner-title-typewriter {
         clip-path: none;
     }
+}
+
+html,
+html *,
+html *::before,
+html *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+}
+
+.banner-title-typewriter,
+.scroll-reveal {
+    clip-path: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+    transform: none !important;
 }

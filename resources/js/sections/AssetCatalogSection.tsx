@@ -715,7 +715,7 @@ export default function AssetCatalogSection({
         setPage(safePage);
 
         document.getElementById('asset-catalog-list')?.scrollIntoView({
-            behavior: 'smooth',
+            behavior: 'auto',
             block: 'start',
         });
     }

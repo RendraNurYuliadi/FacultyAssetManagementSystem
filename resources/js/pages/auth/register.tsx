@@ -96,7 +96,7 @@ export default function Register() {
             forceFormData: true,
             onError: () => {
                 document.getElementById('register-errors')?.scrollIntoView({
-                    behavior: 'smooth',
+                    behavior: 'auto',
                     block: 'start',
                 });
             },

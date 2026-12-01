@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import FloatingActions from '../components/FloatingActions';
-import SplashScreen from '../components/SplashScreen';
 
 import HeroSection from '../sections/HeroSection';
 import OverviewSection from '../sections/OverviewSection';
@@ -242,9 +241,6 @@ export default function Welcome() {
             <ContactSection />
             <Footer />
             <FloatingActions />
-
-            {/* Splash Screen */}
-            <SplashScreen />
         </main>
     );
 }
