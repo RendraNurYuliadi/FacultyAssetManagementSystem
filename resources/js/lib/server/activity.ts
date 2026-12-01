@@ -2,6 +2,7 @@ import 'server-only';
 import { ObjectId, type AnyBulkWriteOperation, type Db } from 'mongodb';
 import type { SessionUser } from './auth';
 import { getDb } from './db';
+import type { BorrowingDocument } from './borrowings';
 import {
     getRequestActivityContext,
     runWithRequestActivity,
@@ -329,29 +330,97 @@ export async function createMutationNotifications(
         path === '/api/testimonials' ||
         path.startsWith('/api/admin/landing/testimonials') ||
         path.startsWith('/api/admin/landing/subscribers');
-    const recipientFilter = adminOnlyPath ? { role: 'admin' } : {};
+    const recipientFilter = adminOnlyPath
+        ? { role: 'admin' }
+        : { role: { $in: ['admin', 'pengelola'] } };
     const users = await db
         .collection<UserForNotification>('users')
         .find(recipientFilter, { projection: { _id: 1 } })
         .toArray();
-    if (!users.length) return;
 
     const content = notificationContent(path, method, actor);
     const createdAt = new Date();
     const pathForNotification = notificationDestination(path);
-    await db.collection<UserNotification>('notifications').insertMany(
-        users.map((user) => ({
-            userId: user._id,
-            ...content,
-            href: pathForNotification,
+    const notifications: UserNotification[] = users.map((user) => ({
+        userId: user._id,
+        ...content,
+        href: pathForNotification,
+        actorName: actor.name,
+        method,
+        path,
+        status: 'unread' as const,
+        createdAt,
+        readAt: null,
+    }));
+
+    if (
+        path === '/api/borrowings' &&
+        method === 'POST' &&
+        actor.role === 'peminjam'
+    ) {
+        notifications.push({
+            userId: new ObjectId(actor.id),
+            title: 'Pengajuan peminjaman terkirim',
+            description:
+                'Pengajuan peminjaman Anda berhasil dikirim dan sedang menunggu persetujuan.',
+            severity: 'success',
+            href: '/dashboard/peminjaman',
             actorName: actor.name,
             method,
             path,
-            status: 'unread' as const,
+            status: 'unread',
             createdAt,
             readAt: null,
-        })),
-    );
+        });
+    }
+
+    const borrowingDecisionId = path.match(
+        /^\/api\/borrowings\/([a-f\d]{24})$/i,
+    )?.[1];
+    if (method === 'PATCH' && borrowingDecisionId) {
+        const borrowing = await db
+            .collection<BorrowingDocument>('borrowings')
+            .findOne(
+                { _id: new ObjectId(borrowingDecisionId) },
+                {
+                    projection: {
+                        userId: 1,
+                        code: 1,
+                        approvalStatus: 1,
+                    },
+                },
+            );
+
+        if (
+            borrowing?.approvalStatus === 'Disetujui' ||
+            borrowing?.approvalStatus === 'Tidak Disetujui'
+        ) {
+            const approved = borrowing.approvalStatus === 'Disetujui';
+            notifications.push({
+                userId: borrowing.userId,
+                title: approved
+                    ? 'Pengajuan peminjaman disetujui'
+                    : 'Pengajuan peminjaman tidak disetujui',
+                description: approved
+                    ? `Pengajuan ${borrowing.code} Anda telah disetujui.`
+                    : `Pengajuan ${borrowing.code} Anda tidak disetujui.`,
+                severity: approved ? 'success' : 'warning',
+                href: '/dashboard/peminjaman',
+                actorName: actor.name,
+                method,
+                path,
+                status: 'unread',
+                createdAt,
+                readAt: null,
+            });
+        }
+    }
+
+    if (notifications.length) {
+        await db
+            .collection<UserNotification>('notifications')
+            .insertMany(notifications);
+    }
 }
 
 function activityDescription(path: string, method: string, statusCode: number) {
