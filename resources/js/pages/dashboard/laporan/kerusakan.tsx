@@ -4,6 +4,7 @@ import AssetManagementBanner from '../../../components/dashboard/AssetManagement
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
 import Icon from '../../../components/Icon';
+import Pagination from '../../../components/Pagination';
 import {
     managementErrorMessage,
     managementRequest,
@@ -11,6 +12,8 @@ import {
 
 type ComplaintStatus = 'Menunggu' | 'Diproses' | 'Selesai' | 'Ditolak';
 type ComplaintPriority = 'Rendah' | 'Sedang' | 'Tinggi' | 'Darurat';
+
+const PAGE_SIZE = 10;
 
 type DamageReportItem = {
     id: string;
@@ -104,6 +107,7 @@ export default function DamageReport() {
     const [statusFilter, setStatusFilter] = useState('Semua');
     const [priorityFilter, setPriorityFilter] = useState('Semua');
     const [periodFilter, setPeriodFilter] = useState('Semua');
+    const [page, setPage] = useState(1);
 
     useEffect(() => {
         let active = true;
@@ -171,6 +175,16 @@ export default function DamageReport() {
         });
     }, [reports, search, statusFilter, priorityFilter, periodFilter]);
 
+    const totalPages = Math.max(
+        1,
+        Math.ceil(filteredReports.length / PAGE_SIZE),
+    );
+    const currentPage = Math.min(page, totalPages);
+    const paginatedReports = filteredReports.slice(
+        (currentPage - 1) * PAGE_SIZE,
+        currentPage * PAGE_SIZE,
+    );
+
     const metrics = [
         {
             label: 'Total laporan',
@@ -205,7 +219,7 @@ export default function DamageReport() {
                     description="Rekap laporan kerusakan aset beserta status tindak lanjut, prioritas, dan tanggal pelaporan."
                     contextLabel="Rekap kerusakan aset"
                     icon="file"
-                    statusLabel={`${filteredReports.length} laporan ditampilkan`}
+                    statusLabel={`${filteredReports.length} laporan ditemukan`}
                 />
                 <DashboardMetricGrid metrics={metrics} />
 
@@ -217,8 +231,8 @@ export default function DamageReport() {
                                     Rekap laporan kerusakan
                                 </h2>
                                 <p className="mt-1 text-sm text-neutral-500">
-                                    Cari dan saring laporan, lalu unduh hasil
-                                    yang ditampilkan sebagai CSV.
+                                    Cari dan saring laporan, lalu unduh semua
+                                    hasil filter sebagai CSV.
                                 </p>
                             </div>
                             <button
@@ -236,18 +250,20 @@ export default function DamageReport() {
                             <input
                                 type="search"
                                 value={search}
-                                onChange={(event) =>
-                                    setSearch(event.target.value)
-                                }
+                                onChange={(event) => {
+                                    setSearch(event.target.value);
+                                    setPage(1);
+                                }}
                                 placeholder="Cari laporan, aset, pelapor"
                                 aria-label="Cari laporan kerusakan"
                                 className={inputClass}
                             />
                             <select
                                 value={statusFilter}
-                                onChange={(event) =>
-                                    setStatusFilter(event.target.value)
-                                }
+                                onChange={(event) => {
+                                    setStatusFilter(event.target.value);
+                                    setPage(1);
+                                }}
                                 aria-label="Filter status"
                                 className={inputClass}
                             >
@@ -259,9 +275,10 @@ export default function DamageReport() {
                             </select>
                             <select
                                 value={priorityFilter}
-                                onChange={(event) =>
-                                    setPriorityFilter(event.target.value)
-                                }
+                                onChange={(event) => {
+                                    setPriorityFilter(event.target.value);
+                                    setPage(1);
+                                }}
                                 aria-label="Filter prioritas"
                                 className={inputClass}
                             >
@@ -273,9 +290,10 @@ export default function DamageReport() {
                             </select>
                             <select
                                 value={periodFilter}
-                                onChange={(event) =>
-                                    setPeriodFilter(event.target.value)
-                                }
+                                onChange={(event) => {
+                                    setPeriodFilter(event.target.value);
+                                    setPage(1);
+                                }}
                                 aria-label="Filter periode"
                                 className={inputClass}
                             >
@@ -332,7 +350,7 @@ export default function DamageReport() {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-neutral-100">
-                                    {filteredReports.map((report) => (
+                                    {paginatedReports.map((report) => (
                                         <tr
                                             key={report.id}
                                             className="align-top hover:bg-neutral-50/70"
@@ -385,8 +403,16 @@ export default function DamageReport() {
                                 </tbody>
                             </table>
                             <p className="border-t border-neutral-100 px-5 py-3 text-xs text-neutral-500">
-                                Menampilkan {filteredReports.length} dari{' '}
-                                {reports.length} laporan.
+                                Menampilkan{' '}
+                                {filteredReports.length === 0
+                                    ? 0
+                                    : (currentPage - 1) * PAGE_SIZE + 1}
+                                –
+                                {Math.min(
+                                    currentPage * PAGE_SIZE,
+                                    filteredReports.length,
+                                )}{' '}
+                                dari {filteredReports.length} laporan hasil filter.
                             </p>
                         </div>
                     ) : (
@@ -409,6 +435,11 @@ export default function DamageReport() {
                         </div>
                     )}
                 </section>
+                <Pagination
+                    page={currentPage}
+                    totalPages={totalPages}
+                    onChange={setPage}
+                />
             </div>
         </DashboardLayout>
     );

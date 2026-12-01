@@ -277,6 +277,12 @@ img {
     animation: page-enter 480ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.banner-title-typewriter {
+    animation-name: banner-title-typewriter;
+    animation-fill-mode: both;
+    clip-path: inset(0 100% 0 0);
+}
+
 .mutation-toast {
     animation: mutation-toast-enter 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -317,6 +323,16 @@ img {
 
     to {
         opacity: 1;
+    }
+}
+
+@keyframes banner-title-typewriter {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+
+    to {
+        clip-path: inset(0 0 0 0);
     }
 }
 
@@ -373,6 +389,7 @@ img {
 @media (prefers-reduced-motion: reduce) {
     .auth-page-enter,
     .dashboard-page-enter,
+    .banner-title-typewriter,
     .mutation-toast,
     .sidebar-menu-enter > *,
     .dashboard-submenu-enter {
@@ -384,5 +401,9 @@ img {
         animation: none !important;
         filter: none;
         transform: none;
+    }
+
+    .banner-title-typewriter {
+        clip-path: none;
     }
 }

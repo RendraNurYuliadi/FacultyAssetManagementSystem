@@ -11,7 +11,7 @@ export default function Pagination({ page, totalPages, onChange }: Props) {
 
     return (
         <nav
-            aria-label="Navigasi halaman katalog"
+            aria-label="Navigasi halaman"
             className="mt-10 flex items-center justify-center gap-space-sm"
         >
             <button
