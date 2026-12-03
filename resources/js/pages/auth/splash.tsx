@@ -10,7 +10,7 @@ export default function Splash() {
             const params = new URLSearchParams(window.location.search);
             params.set('fromSplash', '1');
             router.visit(`/login?${params.toString()}`);
-        }, 30000);
+        }, 3000);
 
         return () => window.clearTimeout(timeout);
     }, []);

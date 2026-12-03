@@ -1,7 +1,15 @@
+import { useEffect, useState } from 'react';
 import Button from '../components/Button';
 import famsHeroImage from '../../images/fams-hero.jpg';
 
-const heroMessage = 'Kelola Aset Lebih Mudah.';
+const heroMessages = [
+    'Kelola Aset Lebih Mudah.',
+    'Inventaris Tersusun Rapi.',
+    'Peminjaman Lebih Terorganisir.',
+    'Pantau Kondisi Aset Berkala.',
+    'Kelola Fasilitas Terintegrasi.',
+    'Data Aset dalam Satu Sistem.',
+];
 
 const stats = [
     { value: '01', label: 'Data aset terpusat' },
@@ -10,6 +18,44 @@ const stats = [
 ];
 
 export default function HeroSection() {
+    const [messageIndex, setMessageIndex] = useState(0);
+    const [visibleCharacters, setVisibleCharacters] = useState(0);
+
+    useEffect(() => {
+        let typingTimer: number;
+        let cycleTimer: number;
+        let currentIndex = 0;
+
+        const typeMessage = (index: number) => {
+            setMessageIndex(index);
+            setVisibleCharacters(0);
+
+            let characterIndex = 0;
+
+            typingTimer = window.setInterval(() => {
+                characterIndex += 1;
+                setVisibleCharacters(characterIndex);
+
+                if (characterIndex >= heroMessages[index].length) {
+                    window.clearInterval(typingTimer);
+                }
+            }, 55);
+
+            cycleTimer = window.setTimeout(() => {
+                window.clearInterval(typingTimer);
+                currentIndex = (index + 1) % heroMessages.length;
+                typeMessage(currentIndex);
+            }, 5000);
+        };
+
+        typeMessage(currentIndex);
+
+        return () => {
+            window.clearInterval(typingTimer);
+            window.clearTimeout(cycleTimer);
+        };
+    }, []);
+
     return (
         <section
             id="beranda"
@@ -47,10 +93,21 @@ export default function HeroSection() {
                     </div>
 
                     <h1
+                        aria-label={heroMessages[messageIndex]}
                         className="max-w-2xl text-display-md leading-[1.15] font-semibold tracking-tight text-[#171717] sm:text-display-lg lg:text-display-xl"
                     >
                         <span className="block min-h-[3.45em] sm:min-h-[2.3em]">
-                            {heroMessage}
+                            <span aria-hidden="true">
+                                {heroMessages[messageIndex].slice(
+                                    0,
+                                    visibleCharacters,
+                                )}
+                            </span>
+
+                            <span
+                                aria-hidden="true"
+                                className="ml-space-xs inline-block h-[0.85em] translate-y-[0.08em] animate-pulse border-r-2 border-[#F97316]"
+                            />
                         </span>
                     </h1>
 
@@ -101,7 +158,7 @@ export default function HeroSection() {
                                 <img
                                     src={famsHeroImage.src}
                                     alt="Ilustrasi aset dan fasilitas FAMS"
-                                    className="h-full w-full object-cover"
+                                    className="h-full w-full object-cover transition duration-700 hover:scale-105"
                                 />
 
                                 {/* Image Overlay */}
@@ -170,7 +227,7 @@ export default function HeroSection() {
                     </div>
 
                     {/* Floating Card - RFID */}
-                    <div className="absolute right-3 -bottom-5 hidden overflow-hidden rounded-xl border border-white/10 bg-charcoal-900 p-3 text-white shadow-[0_12px_30px_rgba(0,0,0,0.25)] sm:block lg:-right-6">
+                    <div className="group absolute right-3 -bottom-5 hidden overflow-hidden rounded-xl border border-white/10 bg-charcoal-900 p-3 text-white shadow-[0_12px_30px_rgba(0,0,0,0.25)] transition duration-300 hover:-translate-y-1 sm:block lg:-right-6">
                         <div className="pointer-events-none absolute -top-9 -right-7 size-24 rounded-full border border-orange-500/40" />
 
                         <div className="flex items-center gap-3">

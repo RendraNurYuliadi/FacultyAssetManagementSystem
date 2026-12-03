@@ -8,11 +8,11 @@ export default function SplashScreen() {
     useEffect(() => {
         const exitTimer = window.setTimeout(() => {
             setIsExiting(true);
-        }, 30000);
+        }, 3500);
 
         const removeTimer = window.setTimeout(() => {
             setIsMounted(false);
-        }, 30000);
+        }, 4000);
 
         return () => {
             window.clearTimeout(exitTimer);
