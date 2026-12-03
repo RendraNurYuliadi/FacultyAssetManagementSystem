@@ -135,6 +135,18 @@ export default async function Page({ params, searchParams }: Props) {
         redirect('/dashboard');
     }
 
+    if (pathname === '/login' && query.fromSplash !== '1') {
+        const splashParams = new URLSearchParams();
+        if (typeof query.email === 'string') {
+            splashParams.set('email', query.email);
+        }
+        if (typeof query.status === 'string') {
+            splashParams.set('status', query.status);
+        }
+        const splashQuery = splashParams.toString();
+        redirect(`/splash-login${splashQuery ? `?${splashQuery}` : ''}`);
+    }
+
     const resetEmail =
         pathname === '/reset-password'
             ? await getPasswordResetEmail()
