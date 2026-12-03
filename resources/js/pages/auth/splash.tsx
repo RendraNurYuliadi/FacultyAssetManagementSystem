@@ -7,8 +7,10 @@ import famsHeroImage from '../../../images/fams-hero.jpg';
 export default function Splash() {
     useEffect(() => {
         const timeout = window.setTimeout(() => {
-            router.visit('/login');
-        }, 3000);
+            const params = new URLSearchParams(window.location.search);
+            params.set('fromSplash', '1');
+            router.visit(`/login?${params.toString()}`);
+        }, 30000);
 
         return () => window.clearTimeout(timeout);
     }, []);

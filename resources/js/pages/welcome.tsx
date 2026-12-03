@@ -242,8 +242,6 @@ export default function Welcome() {
             <ContactSection />
             <Footer />
             <FloatingActions />
-
-            {/* Splash Screen */}
             <SplashScreen />
         </main>
     );

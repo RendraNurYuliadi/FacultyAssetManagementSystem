@@ -40,7 +40,7 @@ export default function FloatingActions() {
                 <button
                     type="button"
                     onClick={() =>
-                        window.scrollTo({ top: 0, behavior: 'smooth' })
+                        window.scrollTo({ top: 0, behavior: 'auto' })
                     }
                     aria-label="Kembali ke bagian Hero"
                     title="Kembali ke atas"
