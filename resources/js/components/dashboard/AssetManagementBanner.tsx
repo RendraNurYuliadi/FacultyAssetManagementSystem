@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Icon from '../Icon';
 import type { IconName } from '../Icon';
 
@@ -7,6 +8,7 @@ type Props = {
     contextLabel: string;
     icon: IconName;
     statusLabel: string;
+    actions?: ReactNode;
     metrics?: {
         label: string;
         value: number | string;
@@ -19,6 +21,7 @@ export default function AssetManagementBanner({
     contextLabel,
     icon,
     statusLabel,
+    actions,
 }: Props) {
     return (
         <section className="relative isolate min-h-[190px] overflow-hidden rounded-xl bg-charcoal-900 text-white">
@@ -67,6 +70,7 @@ export default function AssetManagementBanner({
                             <span className="size-1.5 rounded-full bg-primary-400" />
                             {statusLabel}
                         </span>
+                        {actions}
                     </div>
                 </div>
             </div>

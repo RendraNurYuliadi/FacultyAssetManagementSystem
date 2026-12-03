@@ -8,6 +8,8 @@ import type { IconName } from '../../../components/Icon';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import ClearManagementDataButton from '../../../components/dashboard/ClearManagementDataButton';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
+import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
+import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
 import ModalImageGallery from '../../../components/ModalImageGallery';
@@ -17,6 +19,10 @@ import {
 } from '../../../lib/management-client';
 import { nextNumberedUniqueValue } from '../../../lib/duplicate';
 import { copyStoredImage } from '../../../lib/image-file';
+import {
+    getAdaptiveAssetCardClass,
+    getAdaptiveAssetGridClass,
+} from '../../../lib/asset-grid';
 
 type LocationType = 'Gedung' | 'Area' | 'Kompleks' | 'Lainnya';
 
@@ -104,6 +110,7 @@ export default function DataLokasi() {
     const [search, setSearch] = useState('');
     const [typeFilter, setTypeFilter] = useState('Semua');
     const [currentPage, setCurrentPage] = useState(1);
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
 
     const [modalOpen, setModalOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -498,7 +505,7 @@ export default function DataLokasi() {
                         <button
                             type="button"
                             onClick={openCreateModal}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800"
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
                         >
                             <Icon name="plus" size={17} />
                             Tambah Lokasi
@@ -565,6 +572,40 @@ export default function DataLokasi() {
                         </div>
                     </div>
 
+                    <div className="flex justify-end gap-1 border-b border-neutral-100 px-4 py-3">
+                        {(['table', 'card'] as const).map((mode) => (
+                            <button key={mode} type="button" onClick={() => setViewMode(mode)} className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${viewMode === mode ? 'bg-neutral-950 text-white' : 'text-neutral-500 hover:bg-neutral-100'}`}>
+                                {mode === 'table' ? 'Tampilan Tabel' : 'Tampilan Kartu'}
+                            </button>
+                        ))}
+                    </div>
+                    {viewMode === 'card' ? (
+                        <div className={`grid gap-5 p-5 ${getAdaptiveAssetGridClass(paginatedLocations.length)}`}>
+                            {paginatedLocations.map((location) => (
+                                <button key={location.id} type="button" onClick={() => setDetailLocation(location)} className={`group overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left transition duration-200 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${getAdaptiveAssetCardClass(paginatedLocations.length)}`}>
+                                    <div className="relative h-56 overflow-hidden bg-neutral-100">
+                                        {location.images[0] ? <img src={location.images[0]} alt={location.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <AssetImagePlaceholder />}
+                                        <div className="absolute left-3 top-3">
+                                            <span className="rounded-lg border border-white/60 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-neutral-800 backdrop-blur">{location.type}</span>
+                                        </div>
+                                        {location.images.length > 1 && <div className="absolute bottom-3 right-3 rounded-lg bg-black/60 px-2.5 py-1.5 text-[11px] font-medium text-white backdrop-blur">+{location.images.length - 1} foto</div>}
+                                    </div>
+                                    <div className="space-y-4 p-5">
+                                        <div>
+                                            <p className="text-[11px] font-medium tracking-wide text-neutral-400">{location.code}</p>
+                                            <h3 className="mt-1 line-clamp-1 text-base font-bold text-neutral-900">{location.name}</h3>
+                                            <p className="mt-1 line-clamp-2 text-xs text-neutral-500">{location.address || '-'}</p>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-3 border-y border-neutral-100 py-3">
+                                            <div><p className="text-[11px] text-neutral-400">Area</p><p className="mt-1 text-sm font-semibold text-neutral-800">{location.area || '-'}</p></div>
+                                            <div><p className="text-[11px] text-neutral-400">Penanggung Jawab</p><p className="mt-1 truncate text-sm font-semibold text-neutral-800">{location.responsible || '-'}</p></div>
+                                        </div>
+                                        <span className="flex items-center justify-end gap-1.5 text-xs font-semibold text-neutral-800">Detail <Icon name="arrow-right" size={16} /></span>
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
+                    ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[1650px] text-left text-sm">
                             <thead className="bg-neutral-50 text-xs text-neutral-500">
@@ -707,53 +748,43 @@ export default function DataLokasi() {
                                         </td>
 
                                         <td className="px-5 py-4">
-                                            <div className="flex justify-end gap-1">
-                                                <button
-                                                    type="button"
-                                                    title="Duplikasi"
-                                                    aria-label={`Duplikasi lokasi ${location.name}`}
+                                            <div className="flex flex-wrap justify-end gap-1.5">
+                                                <CrudActionButton
+                                                    label="Duplikat"
+                                                    icon="copy"
+                                                    tone="duplicate"
                                                     onClick={() =>
                                                         void duplicateLocation(
                                                             location,
                                                         )
                                                     }
-                                                    className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
-                                                >
-                                                    <Icon name="copy" size={16} />
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    title="Detail"
+                                                />
+                                                <CrudActionButton
+                                                    label="Detail"
+                                                    icon="eye"
+                                                    tone="info"
                                                     onClick={() =>
-                                                        setDetailLocation(location)
+                                                        setDetailLocation(
+                                                            location,
+                                                        )
                                                     }
-                                                    className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
-                                                >
-                                                    <Icon name="eye" size={16} />
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    title="Edit"
+                                                />
+                                                <CrudActionButton
+                                                    label="Edit"
+                                                    icon="pencil"
+                                                    tone="warning"
                                                     onClick={() =>
                                                         openEditModal(location)
                                                     }
-                                                    className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
-                                                >
-                                                    <Icon name="pencil" size={16} />
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    title="Hapus"
+                                                />
+                                                <CrudActionButton
+                                                    label="Hapus"
+                                                    icon="trash-2"
+                                                    tone="danger"
                                                     onClick={() =>
                                                         setDeleteId(location.id)
                                                     }
-                                                    className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
-                                                >
-                                                    <Icon name="trash-2" size={16} />
-                                                </button>
+                                                />
                                             </div>
                                         </td>
                                     </tr>
@@ -786,6 +817,8 @@ export default function DataLokasi() {
                             </tbody>
                         </table>
                     </div>
+
+                    )}
 
                     {/* PAGINATION */}
                     <div className="flex flex-col gap-3 border-t border-neutral-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1333,43 +1366,14 @@ export default function DataLokasi() {
             />
 
             {/* DELETE CONFIRMATION */}
-            {deleteId !== null && (
-                <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                    <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
-                        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-neutral-100">
-                            <Icon name="trash-2" size={21} />
-                        </div>
-
-                        <h2 className="text-lg font-bold text-neutral-950">
-                            Hapus lokasi?
-                        </h2>
-
-                        <p className="mt-2 text-sm leading-6 text-neutral-500">
-                            Data lokasi yang dihapus akan hilang dari daftar
-                            tampilan ini. Pastikan lokasi tersebut tidak sedang
-                            digunakan sebagai referensi aset atau ruangan.
-                        </p>
-
-                        <div className="mt-6 flex justify-end gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setDeleteId(null)}
-                                className="rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-semibold"
-                            >
-                                Batal
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={confirmDelete}
-                                className="rounded-xl bg-neutral-950 px-4 py-2.5 text-sm font-semibold text-white"
-                            >
-                                Ya, Hapus
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <ConfirmDeleteDialog
+                open={deleteId !== null}
+                title="Hapus lokasi?"
+                description="Data lokasi akan dihapus. Pastikan lokasi ini tidak digunakan sebagai referensi aset atau ruangan."
+                onCancel={() => setDeleteId(null)}
+                onConfirm={() => void confirmDelete()}
+                loading={saving}
+            />
         </DashboardLayout>
     );
 }

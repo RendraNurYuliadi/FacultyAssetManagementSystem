@@ -12,6 +12,7 @@ import Icon, { type IconName } from '@/components/Icon';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
 import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
 import AccountScopeSelect from '@/components/dashboard/AccountScopeSelect';
+import CrudActionButton from '@/components/dashboard/CrudActionButton';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import StatusFilterSelect from '@/components/dashboard/StatusFilterSelect';
 import {
@@ -151,9 +152,9 @@ type BorrowerProfile = {
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const assetTypeStyles: Record<BorrowingAssetType, string> = {
-    Barang: 'bg-neutral-100 text-neutral-800 border-neutral-200',
-    Ruangan: 'bg-neutral-200 text-neutral-800 border-neutral-300',
-    Campuran: 'bg-neutral-100 text-neutral-700 border-neutral-200',
+    Barang: 'bg-sky-50 text-sky-800 border-sky-200',
+    Ruangan: 'bg-violet-50 text-violet-800 border-violet-200',
+    Campuran: 'bg-indigo-50 text-indigo-800 border-indigo-200',
 };
 
 const formatDate = (date: string) =>
@@ -548,6 +549,7 @@ export default function PeminjamanIndex() {
     const [currentPage, setCurrentPage] = useState(1);
 
     const [modalOpen, setModalOpen] = useState(false);
+    const [closeConfirmationOpen, setCloseConfirmationOpen] = useState(false);
     const [currentStep, setCurrentStep] = useState(0);
     const [completedSteps, setCompletedSteps] = useState<number[]>([]);
     const [detailItem, setDetailItem] = useState<Borrowing | null>(null);
@@ -875,11 +877,17 @@ export default function PeminjamanIndex() {
         setCurrentStep(0);
         setCompletedSteps([]);
         setFormError('');
+        setCloseConfirmationOpen(false);
         setModalOpen(true);
+    };
+
+    const requestCloseModal = () => {
+        setCloseConfirmationOpen(true);
     };
 
     const closeModal = () => {
         setModalOpen(false);
+        setCloseConfirmationOpen(false);
         setCurrentStep(0);
         setCompletedSteps([]);
         setFormError('');
@@ -2603,7 +2611,7 @@ export default function PeminjamanIndex() {
                             type="button"
                             onClick={openCreateModal}
                             disabled={dataLoading || Boolean(loadError)}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gray-700"
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-700"
                         >
                             <Icon name="plus" size={15} />
                             Ajukan Peminjaman
@@ -2774,38 +2782,28 @@ export default function PeminjamanIndex() {
                                         </td>
 
                                         <td className="px-5 py-4">
-                                            <div className="flex items-center justify-center gap-1">
-                                                <button
+                                            <div className="flex flex-wrap items-center justify-center gap-2">
+                                                <CrudActionButton
+                                                    label="Detail"
+                                                    icon="eye"
+                                                    tone="info"
                                                     onClick={() =>
                                                         setDetailItem(item)
                                                     }
-                                                    title="Lihat detail"
-                                                    className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-900"
-                                                >
-                                                    <Icon
-                                                        name="eye"
-                                                        size={17}
-                                                    />
-                                                </button>
+                                                />
 
                                                 {item.isCurrentUser !== false &&
                                                     item.approvalStatus ===
                                                     'Menunggu Persetujuan' && (
-                                                    <button
-                                                        type="button"
+                                                    <CrudActionButton
+                                                        label="Batalkan"
+                                                        icon="x"
+                                                        tone="danger"
                                                         onClick={() =>
                                                             cancelBorrowing(item)
                                                         }
                                                         disabled={cancellingId === item.id}
-                                                        title="Batalkan pengajuan"
-                                                        aria-label={`Batalkan ${item.code}`}
-                                                        className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-40"
-                                                    >
-                                                        <Icon
-                                                            name="x"
-                                                            size={17}
-                                                        />
-                                                    </button>
+                                                    />
                                                 )}
                                             </div>
                                         </td>
@@ -2915,7 +2913,7 @@ export default function PeminjamanIndex() {
                         className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-950/50 p-3 backdrop-blur-sm sm:p-5"
                         onMouseDown={(event) => {
                             if (event.target === event.currentTarget) {
-                                closeModal();
+                                requestCloseModal();
                             }
                         }}
                     >
@@ -2933,7 +2931,7 @@ export default function PeminjamanIndex() {
                                 </div>
 
                                 <button
-                                    onClick={closeModal}
+                                    onClick={requestCloseModal}
                                     className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
                                 >
                                     <Icon name="x" size={19} />
@@ -3105,7 +3103,7 @@ export default function PeminjamanIndex() {
                                         type="button"
                                         onClick={
                                             currentStep === 0
-                                                ? closeModal
+                                                ? requestCloseModal
                                                 : goPrevious
                                         }
                                         className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
@@ -3158,6 +3156,53 @@ export default function PeminjamanIndex() {
                                 </div>
                             </form>
                         </div>
+                    </div>,
+                    document.body,
+                )}
+
+            {modalOpen &&
+                closeConfirmationOpen &&
+                createPortal(
+                    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm">
+                        <section
+                            role="alertdialog"
+                            aria-modal="true"
+                            aria-labelledby="cancel-borrowing-title"
+                            aria-describedby="cancel-borrowing-description"
+                            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+                        >
+                            <h2
+                                id="cancel-borrowing-title"
+                                className="text-lg font-semibold text-gray-900"
+                            >
+                                Batalkan pengajuan?
+                            </h2>
+                            <p
+                                id="cancel-borrowing-description"
+                                className="mt-2 text-sm leading-6 text-gray-600"
+                            >
+                                Apakah Anda yakin ingin keluar dari formulir
+                                pengajuan? Data yang sudah diisi akan hilang.
+                            </p>
+                            <div className="mt-6 flex justify-end gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setCloseConfirmationOpen(false)
+                                    }
+                                    className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
+                                >
+                                    Tidak, lanjut mengisi
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={closeModal}
+                                    className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
+                                >
+                                    Ya, batalkan
+                                </button>
+                            </div>
+                        </section>
                     </div>,
                     document.body,
                 )}

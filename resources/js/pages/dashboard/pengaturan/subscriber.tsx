@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Head } from '@/lib/next-compat';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
+import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
+import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import Icon from '../../../components/Icon';
 import {
     managementErrorMessage,
@@ -190,17 +192,14 @@ export default function EmailSubscribers() {
                                             </p>
                                         </div>
                                     </div>
-                                    <button
-                                        type="button"
+                                    <CrudActionButton
+                                        label="Hapus"
+                                        icon="trash-2"
+                                        tone="danger"
                                         onClick={() =>
                                             setDeleteTarget(subscriber)
                                         }
-                                        aria-label={`Hapus ${subscriber.email}`}
-                                        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-neutral-200 px-3 text-sm font-medium text-neutral-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
-                                    >
-                                        <Icon name="trash-2" size={15} />
-                                        Hapus
-                                    </button>
+                                    />
                                 </article>
                             ))}
                         </div>
@@ -224,45 +223,14 @@ export default function EmailSubscribers() {
                 </section>
             </div>
 
-            {deleteTarget && (
-                <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4">
-                    <section
-                        role="alertdialog"
-                        aria-modal="true"
-                        aria-labelledby="delete-subscriber-title"
-                        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
-                    >
-                        <h2
-                            id="delete-subscriber-title"
-                            className="text-lg font-bold text-neutral-900"
-                        >
-                            Hapus alamat email?
-                        </h2>
-                        <p className="mt-2 break-all text-sm leading-6 text-neutral-600">
-                            {deleteTarget.email} akan dihapus dari daftar
-                            subscriber.
-                        </p>
-                        <div className="mt-6 flex justify-end gap-3">
-                            <button
-                                type="button"
-                                disabled={saving}
-                                onClick={() => setDeleteTarget(null)}
-                                className="rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="button"
-                                disabled={saving}
-                                onClick={() => void deleteSubscriber()}
-                                className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-                            >
-                                {saving ? 'Menghapus...' : 'Ya, hapus'}
-                            </button>
-                        </div>
-                    </section>
-                </div>
-            )}
+            <ConfirmDeleteDialog
+                open={deleteTarget !== null}
+                title="Hapus alamat email?"
+                description={`${deleteTarget?.email ?? ''} akan dihapus dari daftar subscriber.`}
+                onCancel={() => setDeleteTarget(null)}
+                onConfirm={() => void deleteSubscriber()}
+                loading={saving}
+            />
         </DashboardLayout>
     );
 }

@@ -8,13 +8,19 @@ import {
 import { Head } from '@/lib/next-compat';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
+import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
+import CrudDetailDialog from '../../../components/dashboard/CrudDetailDialog';
+import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import Icon from '../../../components/Icon';
+import ModalImageGallery from '../../../components/ModalImageGallery';
 import MarkdownContent from '../../../components/MarkdownContent';
 import {
     managementErrorMessage,
     managementRequest,
 } from '../../../lib/management-client';
 import type { LandingArticle } from '../../../types/landing-content';
+import { nextNumberedUniqueValue } from '../../../lib/duplicate';
+import { copyStoredImage } from '../../../lib/image-file';
 
 type ArticleInput = Omit<
     Pick<
@@ -75,6 +81,9 @@ export default function LandingArticles() {
     const [newImages, setNewImages] = useState<File[]>([]);
     const [imagePreviewUrls, setImagePreviewUrls] = useState<string[]>([]);
     const [deleteTarget, setDeleteTarget] = useState<LandingArticle | null>(
+        null,
+    );
+    const [detailTarget, setDetailTarget] = useState<LandingArticle | null>(
         null,
     );
     const contentRef = useRef<HTMLTextAreaElement>(null);
@@ -144,6 +153,39 @@ export default function LandingArticles() {
         setEditingId(item.id);
         setError('');
         setEditorOpen(true);
+    }
+
+    async function duplicateArticle(item: LandingArticle) {
+        setSaving(true);
+        setError('');
+        try {
+            const copiedImages = await Promise.all(
+                item.images.map((image, index) =>
+                    copyStoredImage(image, `article-copy-${index + 1}`),
+                ),
+            );
+            setArticle({
+                title: nextNumberedUniqueValue(
+                    item.title,
+                    articles.map((articleItem) => articleItem.title),
+                ),
+                category: item.category,
+                tagsText: item.tags.join(', '),
+                excerpt: item.excerpt,
+                content: item.content,
+                coverImageIndex: item.coverImageIndex,
+                sortOrder: articles.length + 1,
+                isPublished: false,
+            });
+            setKeptImages([]);
+            setNewImages(copiedImages);
+            setEditingId(null);
+            setEditorOpen(true);
+        } catch (requestError: unknown) {
+            setError(managementErrorMessage(requestError));
+        } finally {
+            setSaving(false);
+        }
     }
 
     function insertMarkdown(
@@ -289,27 +331,28 @@ export default function LandingArticles() {
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-300">
                         Panduan & Pengaturan
                     </p>
-                    <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <h1 className="text-2xl font-bold sm:text-3xl">
-                                Kelola Artikel
-                            </h1>
-                            <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
-                                Tulis dan publikasikan wawasan untuk bagian
-                                artikel di landing page. Simpan sebagai draf
-                                sebelum siap ditampilkan.
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={startCreate}
-                            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition hover:bg-primary-600"
-                        >
-                            <Icon name="plus" size={17} />
-                            Buat artikel
-                        </button>
+                    <div className="mt-3">
+                        <h1 className="text-2xl font-bold sm:text-3xl">
+                            Kelola Artikel
+                        </h1>
+                        <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
+                            Tulis dan publikasikan wawasan untuk bagian artikel
+                            di landing page. Simpan sebagai draf sebelum siap
+                            ditampilkan.
+                        </p>
                     </div>
                 </section>
+
+                <div className="flex justify-end">
+                    <button
+                        type="button"
+                        onClick={startCreate}
+                        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                    >
+                        <Icon name="plus" size={17} />
+                        Buat artikel
+                    </button>
+                </div>
 
                 <DashboardMetricGrid
                     metrics={[
@@ -377,7 +420,7 @@ export default function LandingArticles() {
                                     <div className="p-4">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span
-                                                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${item.isPublished ? 'bg-emerald-100 text-emerald-800' : 'bg-neutral-100 text-neutral-600'}`}
+                                                className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${item.isPublished ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-neutral-200 bg-neutral-50 text-neutral-600'}`}
                                             >
                                                 {item.isPublished
                                                     ? 'Dipublikasikan'
@@ -412,29 +455,40 @@ export default function LandingArticles() {
                                             <span className="text-xs text-neutral-500">
                                                 {item.images.length} gambar
                                             </span>
-                                            <div className="flex gap-2">
-                                                <button
-                                                    type="button"
+                                            <div className="flex flex-wrap gap-1.5">
+                                                <CrudActionButton
+                                                    label="Duplikat"
+                                                    icon="copy"
+                                                    tone="duplicate"
+                                                    disabled={saving}
+                                                    onClick={() =>
+                                                        void duplicateArticle(item)
+                                                    }
+                                                />
+                                                <CrudActionButton
+                                                    label="Detail"
+                                                    icon="eye"
+                                                    tone="info"
+                                                    onClick={() =>
+                                                        setDetailTarget(item)
+                                                    }
+                                                />
+                                                <CrudActionButton
+                                                    label="Edit"
+                                                    icon="pencil"
+                                                    tone="warning"
                                                     onClick={() =>
                                                         startEdit(item)
                                                     }
-                                                    className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
-                                                >
-                                                    Edit
-                                                </button>
-                                                <button
-                                                    type="button"
+                                                />
+                                                <CrudActionButton
+                                                    label="Hapus"
+                                                    icon="trash-2"
+                                                    tone="danger"
                                                     onClick={() =>
                                                         setDeleteTarget(item)
                                                     }
-                                                    aria-label={`Hapus ${item.title}`}
-                                                    className="inline-flex size-9 items-center justify-center rounded-lg border border-neutral-200 text-neutral-500 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
-                                                >
-                                                    <Icon
-                                                        name="trash-2"
-                                                        size={15}
-                                                    />
-                                                </button>
+                                                />
                                             </div>
                                         </div>
                                     </div>
@@ -796,45 +850,73 @@ export default function LandingArticles() {
                 </div>
             )}
 
-            {deleteTarget && (
-                <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4">
-                    <section
-                        role="alertdialog"
-                        aria-modal="true"
-                        aria-labelledby="delete-article-title"
-                        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
-                    >
-                        <h2
-                            id="delete-article-title"
-                            className="text-lg font-bold text-neutral-900"
-                        >
-                            Hapus artikel?
-                        </h2>
-                        <p className="mt-2 text-sm leading-6 text-neutral-600">
-                            Artikel “{deleteTarget.title}” beserta gambarnya
-                            akan dihapus permanen.
-                        </p>
-                        <div className="mt-6 flex justify-end gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setDeleteTarget(null)}
-                                disabled={saving}
-                                className="rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => void deleteArticle()}
-                                disabled={saving}
-                                className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
-                            >
-                                {saving ? 'Menghapus...' : 'Hapus'}
-                            </button>
-                        </div>
-                    </section>
-                </div>
-            )}
+            <CrudDetailDialog
+                open={detailTarget !== null}
+                title={detailTarget?.title ?? 'Detail Artikel'}
+                subtitle={detailTarget?.category}
+                onClose={() => setDetailTarget(null)}
+                fields={
+                    detailTarget
+                        ? [
+                              {
+                                  label: 'Tag',
+                                  value: detailTarget.tags.join(', '),
+                              },
+                              {
+                                  label: 'Ringkasan',
+                                  value: detailTarget.excerpt,
+                              },
+                              {
+                                  label: 'Urutan',
+                                  value: String(detailTarget.sortOrder),
+                              },
+                              {
+                                  label: 'Status',
+                                  value: detailTarget.isPublished
+                                      ? 'Dipublikasikan'
+                                      : 'Draf',
+                              },
+                              {
+                                  label: 'Dibuat',
+                                  value: formatDate(detailTarget.createdAt),
+                              },
+                              {
+                                  label: 'Diperbarui',
+                                  value: formatDate(detailTarget.updatedAt),
+                              },
+                          ]
+                        : []
+                }
+            >
+                {detailTarget && (
+                    <>
+                        {detailTarget.images.length > 0 && (
+                            <ModalImageGallery
+                                images={detailTarget.images}
+                                label="Gambar artikel"
+                                altText={detailTarget.title}
+                            />
+                        )}
+                        <section>
+                            <h3 className="mb-3 text-sm font-bold text-neutral-900">
+                                Isi artikel
+                            </h3>
+                            <MarkdownContent
+                                content={detailTarget.content}
+                                className="text-sm leading-6 text-neutral-700"
+                            />
+                        </section>
+                    </>
+                )}
+            </CrudDetailDialog>
+            <ConfirmDeleteDialog
+                open={deleteTarget !== null}
+                title="Hapus artikel?"
+                description={`Artikel “${deleteTarget?.title ?? ''}” beserta gambarnya akan dihapus permanen.`}
+                onCancel={() => setDeleteTarget(null)}
+                onConfirm={() => void deleteArticle()}
+                loading={saving}
+            />
         </DashboardLayout>
     );
 }

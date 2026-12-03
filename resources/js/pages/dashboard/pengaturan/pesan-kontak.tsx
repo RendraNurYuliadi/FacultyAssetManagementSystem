@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Head } from '@/lib/next-compat';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
+import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
+import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import Icon from '../../../components/Icon';
 import {
     managementErrorMessage,
@@ -41,9 +43,13 @@ function formatDate(value: string) {
 }
 
 function statusStyle(status: ContactSubmissionStatus) {
-    if (status === 'Baru') return 'bg-orange-100 text-orange-800';
-    if (status === 'Dibaca') return 'bg-sky-100 text-sky-800';
-    return 'bg-emerald-100 text-emerald-800';
+    if (status === 'Baru') {
+        return 'border border-amber-200 bg-amber-50 text-amber-800';
+    }
+    if (status === 'Dibaca') {
+        return 'border border-sky-200 bg-sky-50 text-sky-800';
+    }
+    return 'border border-emerald-200 bg-emerald-50 text-emerald-800';
 }
 
 export default function ContactSubmissions() {
@@ -317,16 +323,14 @@ export default function ContactSubmissions() {
                                         <time className="text-xs text-neutral-500">
                                             {formatDate(submission.createdAt)}
                                         </time>
-                                        <button
-                                            type="button"
+                                        <CrudActionButton
+                                            label="Hapus"
+                                            icon="trash-2"
+                                            tone="danger"
                                             onClick={() =>
                                                 setDeleteTarget(submission)
                                             }
-                                            aria-label={`Hapus pesan dari ${submission.name}`}
-                                            className="inline-flex size-9 items-center justify-center rounded-lg border border-neutral-200 text-neutral-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
-                                        >
-                                            <Icon name="trash-2" size={16} />
-                                        </button>
+                                        />
                                     </div>
                                 </article>
                             ))
@@ -496,45 +500,14 @@ export default function ContactSubmissions() {
                 </div>
             )}
 
-            {deleteTarget && (
-                <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4">
-                    <section
-                        role="alertdialog"
-                        aria-modal="true"
-                        aria-labelledby="delete-contact-title"
-                        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
-                    >
-                        <h2
-                            id="delete-contact-title"
-                            className="text-lg font-bold text-neutral-900"
-                        >
-                            Hapus pesan kontak?
-                        </h2>
-                        <p className="mt-2 text-sm leading-6 text-neutral-600">
-                            Pesan dari {deleteTarget.name} akan dihapus
-                            permanen.
-                        </p>
-                        <div className="mt-6 flex justify-end gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setDeleteTarget(null)}
-                                disabled={saving}
-                                className="rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => void deleteSubmission()}
-                                disabled={saving}
-                                className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
-                            >
-                                {saving ? 'Menghapus...' : 'Hapus'}
-                            </button>
-                        </div>
-                    </section>
-                </div>
-            )}
+            <ConfirmDeleteDialog
+                open={deleteTarget !== null}
+                title="Hapus pesan kontak?"
+                description={`Pesan dari ${deleteTarget?.name ?? ''} akan dihapus permanen.`}
+                onCancel={() => setDeleteTarget(null)}
+                onConfirm={() => void deleteSubmission()}
+                loading={saving}
+            />
         </DashboardLayout>
     );
 }

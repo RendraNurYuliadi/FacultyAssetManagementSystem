@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
-import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
 import Icon from '../../../components/Icon';
 import { Head } from '../../../lib/next-compat';
 import {
@@ -338,46 +337,6 @@ export default function ProfilePage() {
               ? 'Pengelola'
               : 'Peminjam';
     const borrowerFieldsDisabled = profile.role !== 'peminjam';
-    const createdAt = profile.createdAt
-        ? new Date(profile.createdAt)
-        : null;
-    const metrics = [
-        {
-            label: 'Hak akses',
-            value: roleLabel,
-            icon: 'shield-check' as const,
-            description: 'Role akun saat ini',
-        },
-        {
-            label: 'Nama akun',
-            value: form.name || 'Belum diisi',
-            icon: 'user' as const,
-            description: 'Nama pada profil',
-        },
-        {
-            label: 'Kontak utama',
-            value:
-                form.email && form.phone
-                    ? 'Lengkap'
-                    : 'Belum lengkap',
-            icon: 'phone' as const,
-            description: 'Email dan nomor handphone',
-        },
-        {
-            label: 'Akun terdaftar',
-            value:
-                createdAt && !Number.isNaN(createdAt.getTime())
-                    ? createdAt.toLocaleDateString('id-ID', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                      })
-                    : '-',
-            icon: 'calendar' as const,
-            description: 'Tanggal pembuatan akun',
-        },
-    ];
-
     return (
         <DashboardLayout>
             <Head title="Profil Saya — FAMS" />
@@ -414,10 +373,6 @@ export default function ProfilePage() {
                     </div>
                 )}
 
-                {!loading && !loadError && (
-                    <DashboardMetricGrid metrics={metrics} />
-                )}
-
                 {loading ? (
                     <div className="rounded-2xl border border-neutral-200 bg-white p-8 text-sm text-neutral-500">
                         Memuat profil...
@@ -443,7 +398,15 @@ export default function ProfilePage() {
                                 <p className="mt-1 max-w-full truncate text-xs text-neutral-500">
                                     {form.email}
                                 </p>
-                                <span className="mt-3 rounded-full bg-neutral-200 px-3 py-1 text-[10px] font-semibold text-neutral-700">
+                                <span
+                                    className={`mt-3 rounded-full border px-3 py-1 text-[10px] font-semibold ${
+                                        profile.role === 'admin'
+                                            ? 'border-violet-200 bg-violet-50 text-violet-800'
+                                            : profile.role === 'pengelola'
+                                              ? 'border-sky-200 bg-sky-50 text-sky-800'
+                                              : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                                    }`}
+                                >
                                     {roleLabel}
                                 </span>
                                 <label className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-100">

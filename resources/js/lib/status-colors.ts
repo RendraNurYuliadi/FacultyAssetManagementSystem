@@ -21,6 +21,7 @@ const statusColorClasses: Record<string, string> = {
     'Perlu Pemeriksaan': 'bg-yellow-50 text-yellow-800 border-yellow-200',
     'Menunggu Pemeriksaan': 'bg-yellow-50 text-yellow-800 border-yellow-200',
     'Selesai Diperiksa': 'bg-green-50 text-green-800 border-green-200',
+    Diperiksa: 'bg-green-50 text-green-800 border-green-200',
     Dilaporkan: 'bg-blue-50 text-blue-800 border-blue-200',
 };
 
@@ -37,6 +38,7 @@ const statusDotClasses: Record<string, string> = {
     'Perlu Pemeriksaan': 'bg-yellow-500',
     'Menunggu Pemeriksaan': 'bg-yellow-500',
     'Selesai Diperiksa': 'bg-green-500',
+    Diperiksa: 'bg-green-500',
     Dilaporkan: 'bg-blue-500',
     Diproses: 'bg-orange-500',
     'Diproses Peminjam': 'bg-orange-500',
@@ -65,6 +67,7 @@ const statusIconNames: Record<string, IconName> = {
     'Perlu Pemeriksaan': 'alert-circle',
     'Menunggu Pemeriksaan': 'clock',
     'Selesai Diperiksa': 'check-check',
+    Diperiksa: 'check-check',
     Dilaporkan: 'file-text',
     Diproses: 'refresh-cw',
     'Diproses Peminjam': 'refresh-cw',

@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import DashboardLayout from '../../components/layouts/DashboardLayout';
 import AssetImagePlaceholder from '../../components/AssetImagePlaceholder';
 import DashboardMetricCard from '../../components/dashboard/DashboardMetricCard';
+import BorrowingRoadmap from '../../components/dashboard/BorrowingRoadmap';
+import StatusBadge from '../../components/dashboard/StatusBadge';
 import Icon from '../../components/Icon';
 import type { IconName } from '../../components/Icon';
 import ModalImageGallery from '../../components/ModalImageGallery';
@@ -142,6 +144,7 @@ type Booking = {
     code: string;
     borrower: string;
     borrowerType: string;
+    submittedAt: string;
     asset: string;
     assets: BorrowedAsset[];
     assetType: string;
@@ -292,6 +295,7 @@ function buildBookings(
                 code: borrowing.code,
                 borrower: borrowing.borrower,
                 borrowerType: borrowing.borrowerType || '',
+                submittedAt: borrowing.submittedAt,
                 asset:
                     assets.length > 1
                         ? `${assets[0].name} +${assets.length - 1}`
@@ -808,20 +812,12 @@ function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                 {booking.code}
                                             </span>
                                         </span>
-                                        <span
-                                            className="shrink-0 rounded-full px-2 py-1 text-[9px] font-semibold"
-                                            style={{
-                                                backgroundColor:
-                                                    booking.status === 'Disetujui'
-                                                        ? '#FFF0E5'
-                                                        : '#FEF3C7',
-                                                color: bookingColor(
-                                                    booking.status,
-                                                ),
-                                            }}
+                                        <StatusBadge
+                                            status={booking.status}
+                                            className="shrink-0 rounded-full px-2 py-1 text-[9px]"
                                         >
                                             {displayStatus(booking.status)}
-                                        </span>
+                                        </StatusBadge>
                                     </button>
                                 ))}
                         </div>
@@ -872,20 +868,12 @@ function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                 {selectedBooking.code}
                                             </p>
                                         </div>
-                                        <span
-                                            className="rounded-full px-3 py-1.5 text-[10px] font-semibold"
-                                            style={{
-                                                backgroundColor:
-                                                    selectedBooking.status === 'Disetujui'
-                                                        ? '#FFF0E5'
-                                                        : '#FEF3C7',
-                                                color: bookingColor(
-                                                    selectedBooking.status,
-                                                ),
-                                            }}
+                                        <StatusBadge
+                                            status={selectedBooking.status}
+                                            className="rounded-full px-3 py-1.5 text-[10px]"
                                         >
                                             {displayStatus(selectedBooking.status)}
-                                        </span>
+                                        </StatusBadge>
                                     </div>
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="min-w-0">
@@ -947,6 +935,9 @@ function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                             ...(asset.source
                                                                 ?.images ??
                                                                 []),
+                                                            ...(asset.image
+                                                                ? [asset.image]
+                                                                : []),
                                                         ]),
                                                     );
                                                 const locationImages =
@@ -1014,30 +1005,20 @@ function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                             </p>
                                                         )}
                                                     </div>
-                                                    {(sourceImages.length > 0 ||
-                                                        locationImages.length >
-                                                            0) && (
-                                                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                                                            {sourceImages.length >
-                                                                0 && (
-                                                                <ModalImageGallery
-                                                                    key={`${asset.id ?? asset.name}-source`}
-                                                                    images={sourceImages}
-                                                                    label={`Foto ${(asset.type || selectedBooking.assetType).toLowerCase()}`}
-                                                                    altText={asset.name}
-                                                                />
-                                                            )}
-                                                            {locationImages.length >
-                                                                0 && (
-                                                                <ModalImageGallery
-                                                                    key={`${asset.id ?? asset.name}-location`}
-                                                                    images={locationImages}
-                                                                    label="Foto lokasi"
-                                                                    altText={`Foto lokasi ${asset.locationDetails?.name || asset.location}`}
-                                                                />
-                                                            )}
-                                                        </div>
-                                                    )}
+                                                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                                                        <ModalImageGallery
+                                                            key={`${asset.id ?? asset.name}-source`}
+                                                            images={sourceImages}
+                                                            label={`Foto ${(asset.type || selectedBooking.assetType).toLowerCase()}`}
+                                                            altText={asset.name}
+                                                        />
+                                                        <ModalImageGallery
+                                                            key={`${asset.id ?? asset.name}-location`}
+                                                            images={locationImages}
+                                                            label="Foto lokasi"
+                                                            altText={`Foto lokasi ${asset.locationDetails?.name || asset.location}`}
+                                                        />
+                                                    </div>
                                                     {detailRows.length > 0 && (
                                                         <dl className="mt-3 grid gap-x-4 gap-y-2 border-t border-neutral-200 pt-3 sm:grid-cols-2">
                                                             {detailRows.map(
@@ -1077,6 +1058,15 @@ function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                     </div>
 
                                     <div className="min-w-0">
+                                    <BorrowingRoadmap
+                                        status={selectedBooking.status}
+                                        submittedAt={selectedBooking.submittedAt}
+                                        start={selectedBooking.start}
+                                        startTime={selectedBooking.startTime}
+                                        returnDate={selectedBooking.returnDate}
+                                        end={selectedBooking.end}
+                                        endTime={selectedBooking.endTime}
+                                    />
                                     <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-neutral-100 pt-3 text-[9px]">
                                         <div>
                                             <dt className="text-neutral-400">
@@ -1738,9 +1728,12 @@ function RecentActivities({ activities }: { activities: Activity[] }) {
                                 <span className="text-[10px] text-neutral-400">
                                     {formatDate(activity.date)}
                                 </span>
-                                <span className="rounded-full bg-neutral-100 px-3 py-1 text-[9px] font-semibold text-neutral-600">
+                                <StatusBadge
+                                    status={activity.status}
+                                    className="rounded-full px-3 py-1"
+                                >
                                     {displayStatus(activity.status)}
-                                </span>
+                                </StatusBadge>
                             </span>
                         </a>
                     ))}

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
+import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
 import Icon from '../../../components/Icon';
 import {
@@ -32,11 +33,19 @@ type NotificationResponse = {
 const pageSize = 20;
 
 const severityStyles: Record<NotificationItem['severity'], string> = {
-    info: 'bg-blue-50 text-blue-700 ring-blue-200',
-    success: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-    warning: 'bg-amber-50 text-amber-800 ring-amber-200',
-    error: 'bg-red-50 text-red-700 ring-red-200',
+    info: 'border border-blue-200 bg-blue-50 text-blue-700 ring-blue-200',
+    success:
+        'border border-emerald-200 bg-emerald-50 text-emerald-700 ring-emerald-200',
+    warning:
+        'border border-amber-200 bg-amber-50 text-amber-800 ring-amber-200',
+    error: 'border border-red-200 bg-red-50 text-red-700 ring-red-200',
 };
+
+function readStatusStyles(status: NotificationItem['status']) {
+    return status === 'unread'
+        ? 'border-blue-200 bg-blue-50 text-blue-700'
+        : 'border-neutral-200 bg-neutral-50 text-neutral-600';
+}
 
 function formatTime(value: string) {
     const date = new Date(value);
@@ -58,6 +67,10 @@ export default function Notifications() {
     const [selected, setSelected] = useState<NotificationItem | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [notice, setNotice] = useState('');
+    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const skipNextLoad = useRef(false);
 
     const loadNotifications = useCallback(async () => {
         setLoading(true);
@@ -77,6 +90,10 @@ export default function Notifications() {
     }, [page]);
 
     useEffect(() => {
+        if (skipNextLoad.current) {
+            skipNextLoad.current = false;
+            return;
+        }
         void loadNotifications();
     }, [loadNotifications]);
 
@@ -105,6 +122,40 @@ export default function Notifications() {
             await loadNotifications();
         } catch (requestError) {
             setError(managementErrorMessage(requestError));
+        }
+    }
+
+    async function deleteAllNotifications() {
+        if (deleting) return;
+        setDeleting(true);
+        setError('');
+        setNotice('');
+        try {
+            const result = await managementRequest<{
+                deletedCount: number;
+            }>('/api/notifications', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ confirmation: 'HAPUS' }),
+            });
+            setNotifications([]);
+            setUnreadCount(0);
+            setTotal(0);
+            if (page !== 1) {
+                skipNextLoad.current = true;
+                setPage(1);
+            }
+            setSelected(null);
+            setConfirmDeleteOpen(false);
+            setNotice(
+                result.deletedCount > 0
+                    ? `${result.deletedCount} notifikasi berhasil dihapus.`
+                    : 'Tidak ada notifikasi untuk dihapus.',
+            );
+        } catch (requestError) {
+            setError(managementErrorMessage(requestError));
+        } finally {
+            setDeleting(false);
         }
     }
 
@@ -145,6 +196,17 @@ export default function Notifications() {
                     contextLabel="Pusat notifikasi"
                     icon="bell"
                     statusLabel={`${unreadCount.toLocaleString('id-ID')} belum dibaca`}
+                    actions={
+                        <button
+                            type="button"
+                            onClick={() => setConfirmDeleteOpen(true)}
+                            disabled={total === 0 || loading || deleting}
+                            className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-red-600 px-3 py-2 text-[9px] font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <Icon name="trash-2" size={14} />
+                            Hapus semua notifikasi
+                        </button>
+                    }
                     metrics={[]}
                 />
                 <DashboardMetricGrid metrics={metrics} />
@@ -170,6 +232,14 @@ export default function Notifications() {
                         </button>
                     </div>
 
+                    {notice && (
+                        <p
+                            role="status"
+                            className="border-b border-emerald-100 bg-emerald-50 px-5 py-3 text-sm text-emerald-700"
+                        >
+                            {notice}
+                        </p>
+                    )}
                     {error && (
                         <p
                             role="alert"
@@ -230,7 +300,9 @@ export default function Notifications() {
                                         <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-neutral-400">
                                             <span>{formatTime(item.createdAt)}</span>
                                             <span>Oleh {item.actorName}</span>
-                                            <span className="capitalize">
+                                            <span
+                                                className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold capitalize ${readStatusStyles(item.status)}`}
+                                            >
                                                 {item.status === 'read'
                                                     ? 'Sudah dibaca'
                                                     : 'Belum dibaca'}
@@ -334,10 +406,14 @@ export default function Notifications() {
                                 {selected.method} {selected.path}
                             </dd>
                             <dt className="text-neutral-400">Status baca</dt>
-                            <dd className="capitalize text-neutral-700">
+                            <dd>
+                                <span
+                                    className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold capitalize ${readStatusStyles(selected.status)}`}
+                                >
                                 {selected.status === 'read'
                                     ? 'Sudah dibaca'
                                     : 'Belum dibaca'}
+                                </span>
                             </dd>
                         </dl>
                         <a
@@ -349,6 +425,14 @@ export default function Notifications() {
                     </section>
                 </div>
             )}
+            <ConfirmDeleteDialog
+                open={confirmDeleteOpen}
+                title="Hapus semua notifikasi?"
+                description="Semua notifikasi pada akun Anda, termasuk yang belum dibaca, akan dihapus permanen. Tindakan ini tidak dapat dibatalkan."
+                onCancel={() => setConfirmDeleteOpen(false)}
+                onConfirm={() => void deleteAllNotifications()}
+                loading={deleting}
+            />
         </DashboardLayout>
     );
 }

@@ -29,6 +29,7 @@ export type ActivityLogRecord = {
     statusCode: number;
     severity: ActivitySeverity;
     description: string;
+    detailActivity?: string;
     createdAt: Date;
     expiresAt: Date;
 };
@@ -326,13 +327,7 @@ export async function createMutationNotifications(
     }
 
     const db = await getDb();
-    const adminOnlyPath =
-        path === '/api/testimonials' ||
-        path.startsWith('/api/admin/landing/testimonials') ||
-        path.startsWith('/api/admin/landing/subscribers');
-    const recipientFilter = adminOnlyPath
-        ? { role: 'admin' }
-        : { role: { $in: ['admin', 'pengelola'] } };
+    const recipientFilter = { role: { $in: ['admin', 'pengelola'] } };
     const users = await db
         .collection<UserForNotification>('users')
         .find(recipientFilter, { projection: { _id: 1 } })
@@ -372,6 +367,100 @@ export async function createMutationNotifications(
             createdAt,
             readAt: null,
         });
+    }
+
+    if (
+        path === '/api/returns' &&
+        method === 'POST' &&
+        actor.role === 'peminjam'
+    ) {
+        notifications.push({
+            userId: new ObjectId(actor.id),
+            title: 'Pengajuan pengembalian terkirim',
+            description:
+                'Pengajuan pengembalian aset Anda telah dikirim dan menunggu pemeriksaan.',
+            severity: 'success',
+            href: '/dashboard/pengembalian',
+            actorName: actor.name,
+            method,
+            path,
+            status: 'unread',
+            createdAt,
+            readAt: null,
+        });
+    }
+
+    if (
+        path === '/api/complaints' &&
+        method === 'POST' &&
+        actor.role === 'peminjam'
+    ) {
+        notifications.push({
+            userId: new ObjectId(actor.id),
+            title: 'Laporan kerusakan terkirim',
+            description:
+                'Laporan kerusakan aset Anda telah dikirim kepada pengelola.',
+            severity: 'success',
+            href: '/dashboard/pengaduan',
+            actorName: actor.name,
+            method,
+            path,
+            status: 'unread',
+            createdAt,
+            readAt: null,
+        });
+    }
+
+    if (
+        path === '/api/testimonials' &&
+        method === 'POST' &&
+        actor.role === 'peminjam'
+    ) {
+        notifications.push({
+            userId: new ObjectId(actor.id),
+            title: 'Testimoni terkirim',
+            description:
+                'Testimoni Anda berhasil dikirim dan sedang menunggu peninjauan.',
+            severity: 'success',
+            href: '/dashboard/pengembalian/testimoni',
+            actorName: actor.name,
+            method,
+            path,
+            status: 'unread',
+            createdAt,
+            readAt: null,
+        });
+    }
+
+    const borrowingMutationId = path.match(
+        /^\/api\/borrowings\/([a-f\d]{24})$/i,
+    )?.[1];
+    if (
+        method === 'DELETE' &&
+        borrowingMutationId &&
+        actor.role === 'peminjam'
+    ) {
+        const borrowing = await db
+            .collection<BorrowingDocument>('borrowings')
+            .findOne(
+                { _id: new ObjectId(borrowingMutationId) },
+                { projection: { code: 1, userId: 1 } },
+            );
+        if (borrowing && borrowing.userId.toString() === actor.id) {
+            notifications.push({
+                userId: borrowing.userId,
+                title: 'Pengajuan peminjaman dibatalkan',
+                description: `Pengajuan peminjaman ${borrowing.code} berhasil dibatalkan.`,
+                severity: 'success',
+                href: '/dashboard/peminjaman',
+                actorName: actor.name,
+                method,
+                path,
+                status: 'unread',
+                createdAt,
+                readAt: null,
+            });
+        }
     }
 
     const borrowingDecisionId = path.match(
@@ -423,8 +512,185 @@ export async function createMutationNotifications(
     }
 }
 
+export async function ensureBorrowingDeadlineNotifications(
+    db: Db,
+    user: SessionUser,
+) {
+    if (user.role !== 'peminjam') return;
+
+    const borrowings = db.collection<BorrowingDocument>('borrowings');
+    const notifications = db.collection<UserNotification>('notifications');
+    const userId = new ObjectId(user.id);
+    const now = new Date();
+    const today = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+    );
+
+    const activeBorrowings = await borrowings
+        .find({
+            userId,
+            approvalStatus: 'Disetujui',
+        })
+        .toArray();
+
+    for (const borrowing of activeBorrowings) {
+        const dueDate = new Date(`${borrowing.returnDate}T23:59:59`);
+        if (Number.isNaN(dueDate.getTime())) continue;
+
+        const remainingDays = Math.ceil(
+            (dueDate.getTime() - today.getTime()) / 86_400_000,
+        );
+        if (remainingDays < 0 || remainingDays > 3) continue;
+
+        const reminderPath =
+            `/reminders/borrowings/${borrowing._id.toString()}/` +
+            (remainingDays === 0 ? 'due-today' : 'due-soon');
+        const existing = await notifications.findOne({
+            userId,
+            path: reminderPath,
+        });
+        if (existing) continue;
+
+        await notifications.insertOne({
+            userId,
+            title:
+                remainingDays === 0
+                    ? 'Batas waktu pengembalian hari ini'
+                    : 'Pengembalian aset segera',
+            description:
+                remainingDays === 0
+                    ? `Pengembalian ${borrowing.code} jatuh tempo hari ini.`
+                    : `Pengembalian ${borrowing.code} jatuh tempo dalam ${remainingDays} hari.`,
+            severity: 'warning',
+            href: '/dashboard/pengembalian',
+            actorName: 'Sistem FAMS',
+            method: 'REMINDER',
+            path: reminderPath,
+            status: 'unread',
+            createdAt: new Date(),
+            readAt: null,
+        });
+    }
+}
+
 function activityDescription(path: string, method: string, statusCode: number) {
     return `${method} ${path} · HTTP ${statusCode}`;
+}
+
+function humanResource(path: string) {
+    if (path === '/dashboard' || path.startsWith('/dashboard/')) {
+        const labels: [string, string][] = [
+            ['/dashboard/pengaturan/profil', 'halaman profil'],
+            ['/dashboard/pengaturan/pesan-kontak', 'halaman pesan kontak'],
+            ['/dashboard/pengaturan/artikel', 'halaman pengaturan artikel'],
+            ['/dashboard/pengaturan/faq', 'halaman pengaturan FAQ'],
+            ['/dashboard/pengaturan/testimoni', 'halaman pengaturan testimoni'],
+            ['/dashboard/pengaturan/subscriber', 'halaman daftar subscriber'],
+            ['/dashboard/pengaturan', 'halaman pengaturan'],
+            ['/dashboard/pengguna/organisasi', 'halaman data organisasi'],
+            ['/dashboard/pengguna', 'halaman data pengguna'],
+            ['/dashboard/log-aktivitas', 'halaman log aktivitas'],
+            ['/dashboard/notifikasi', 'halaman notifikasi'],
+            ['/dashboard/laporan', 'halaman laporan'],
+            ['/dashboard/rfid', 'halaman RFID'],
+            ['/dashboard/pemeliharaan', 'halaman pemeliharaan'],
+            ['/dashboard/pengaduan', 'halaman pengaduan'],
+            ['/dashboard/pengembalian', 'halaman pengembalian'],
+            ['/dashboard/peminjaman', 'halaman peminjaman'],
+            ['/dashboard/aset/katalog', 'halaman katalog aset'],
+            ['/dashboard/aset/barang', 'halaman data barang'],
+            ['/dashboard/aset/ruangan', 'halaman data ruangan'],
+            ['/dashboard/aset/lokasi', 'halaman data lokasi'],
+            ['/dashboard/aset', 'halaman data aset'],
+        ];
+        return labels.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`))?.[1] ?? 'halaman dashboard';
+    }
+    if (path.startsWith('/api/admin/users')) return 'data pengguna';
+    if (path.startsWith('/api/admin/organizations')) return 'data organisasi';
+    if (path.startsWith('/api/admin/locations')) return 'data lokasi';
+    if (path.startsWith('/api/admin/rooms')) return 'data ruangan';
+    if (path.startsWith('/api/admin/items')) return 'data barang';
+    if (path.startsWith('/api/admin/assets')) return 'data aset';
+    if (path.startsWith('/api/admin/landing/articles')) return 'artikel landing page';
+    if (path.startsWith('/api/admin/landing/faqs')) return 'FAQ landing page';
+    if (path.startsWith('/api/admin/landing/testimonials')) return 'testimoni landing page';
+    if (path.startsWith('/api/admin/landing/subscribers')) return 'daftar subscriber';
+    if (path.startsWith('/api/admin/contact-submissions')) return 'pesan kontak';
+    if (path.startsWith('/api/borrowings')) return 'peminjaman aset';
+    if (path.startsWith('/api/returns')) return 'pengembalian aset';
+    if (path.startsWith('/api/complaints')) return 'laporan kerusakan';
+    if (path.startsWith('/api/maintenance')) return 'jadwal pemeliharaan';
+    if (path.startsWith('/api/rfid')) return 'RFID dan pemindaian aset';
+    if (path.startsWith('/api/profile')) return 'profil akun';
+    if (path.startsWith('/api/notifications')) return 'notifikasi';
+    if (path.startsWith('/api/activity-logs')) return 'log aktivitas';
+    if (path.startsWith('/api/catalog')) return 'katalog aset';
+    if (path.startsWith('/api/testimonials')) return 'testimoni';
+    if (path.startsWith('/api/subscriptions')) return 'langganan email';
+    if (path.startsWith('/api/contact')) return 'pesan kontak';
+    if (path.startsWith('/api/landing/bookings')) return 'kalender peminjaman';
+    if (path.startsWith('/api/landing')) return 'konten landing page';
+    if (path.startsWith('/api/auth')) return 'akun dan autentikasi';
+    return 'sistem FAMS';
+}
+
+export function humanActivityDetail(
+    path: string,
+    method: string,
+    statusCode: number,
+) {
+    const resource = humanResource(path);
+    if (statusCode >= 500) {
+        return `Sistem mengalami gangguan saat memproses ${resource}. Aksi tidak selesai dan perlu ditinjau oleh administrator.`;
+    }
+    if (statusCode >= 400) {
+        const action =
+            method === 'DELETE'
+                ? 'menghapus'
+                : method === 'POST'
+                  ? 'menambahkan'
+                  : method === 'GET'
+                    ? 'melihat'
+                    : 'memperbarui';
+        return `Percobaan ${action} ${resource} tidak dapat diselesaikan. Periksa data atau izin pengguna.`;
+    }
+
+    if (method === 'GET' || method === 'HEAD') {
+        return `Melihat atau memuat ${resource}.`;
+    }
+    if (method === 'POST') {
+        if (path.startsWith('/api/auth')) return 'Menambahkan atau memulai proses akun pada autentikasi.';
+        if (path.startsWith('/api/borrowings')) return 'Mengajukan peminjaman aset baru dan menambahkannya ke daftar menunggu persetujuan.';
+        if (path.startsWith('/api/returns')) return 'Mengajukan pengembalian aset untuk pemeriksaan pengelola.';
+        if (path.startsWith('/api/complaints')) return 'Mengirim laporan kerusakan atau pengaduan pemeliharaan aset.';
+        if (path.startsWith('/api/maintenance')) return 'Menambahkan atau memperbarui jadwal pemeliharaan aset.';
+        if (path.startsWith('/api/testimonials')) return 'Mengirim testimoni penggunaan aset.';
+        if (path.startsWith('/api/subscriptions')) return 'Menambahkan alamat email ke daftar subscriber.';
+        if (path.startsWith('/api/contact')) return 'Mengirim pesan melalui formulir kontak.';
+        return `Menambahkan data baru pada ${resource}.`;
+    }
+    if (method === 'DELETE') {
+        if (path === '/api/notifications') return 'Menghapus seluruh notifikasi pada akun yang sedang digunakan.';
+        if (path.startsWith('/api/activity-logs')) return 'Menghapus seluruh riwayat log aktivitas berdasarkan permintaan administrator.';
+        if (path.startsWith('/api/borrowings')) return 'Membatalkan pengajuan peminjaman yang masih dapat dibatalkan.';
+        return `Menghapus atau membatalkan ${resource}.`;
+    }
+    if (method === 'PATCH' || method === 'PUT') {
+        if (path.startsWith('/api/borrowings/approval') || /\/api\/borrowings\/[a-f\d]{24}$/i.test(path)) {
+            return 'Memproses keputusan persetujuan atau pembaruan status peminjaman aset.';
+        }
+        if (path.startsWith('/api/returns')) return 'Memperbarui pemeriksaan atau status pengembalian aset.';
+        if (path.startsWith('/api/complaints')) return 'Memperbarui status penanganan laporan kerusakan.';
+        if (path.startsWith('/api/maintenance')) return 'Memperbarui jadwal atau hasil pemeliharaan aset.';
+        if (path.startsWith('/api/rfid')) return 'Memperbarui status atau riwayat pemindaian aset RFID.';
+        if (path.startsWith('/api/profile')) return 'Memperbarui data profil, foto, atau password akun.';
+        if (path.startsWith('/api/notifications')) return 'Menandai notifikasi sebagai sudah dibaca.';
+        if (path.startsWith('/api/activity-logs/retention')) return 'Mengubah masa penyimpanan log aktivitas.';
+        return `Memperbarui ${resource}.`;
+    }
+    return `Melakukan aksi pada ${resource}.`;
 }
 
 function severityFor(method: string, statusCode: number): ActivitySeverity {
@@ -449,6 +715,11 @@ async function writeRequestActivity(
             statusCode,
             severity: severityFor(context.method, statusCode),
             description: activityDescription(
+                context.path,
+                context.method,
+                statusCode,
+            ),
+            detailActivity: humanActivityDetail(
                 context.path,
                 context.method,
                 statusCode,
@@ -512,6 +783,7 @@ export async function recordPageActivity(
         statusCode: 200,
         severity: 'info',
         description: activityDescription(path, method, 200),
+        detailActivity: humanActivityDetail(path, method, 200),
         createdAt: new Date(),
     });
 }

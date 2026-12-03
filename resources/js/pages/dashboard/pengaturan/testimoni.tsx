@@ -7,6 +7,9 @@ import {
 import { Head } from '@/lib/next-compat';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
+import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
+import CrudDetailDialog from '../../../components/dashboard/CrudDetailDialog';
+import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import Icon from '../../../components/Icon';
 import {
     managementErrorMessage,
@@ -14,6 +17,7 @@ import {
 } from '../../../lib/management-client';
 import { showMutationFeedback } from '../../../lib/mutation-feedback';
 import type { LandingTestimonial } from '../../../types/landing-content';
+import { nextNumberedUniqueValue } from '../../../lib/duplicate';
 
 type TestimonialInput = Pick<
     LandingTestimonial,
@@ -58,6 +62,8 @@ export default function LandingTestimonials() {
     const [testimonial, setTestimonial] =
         useState<TestimonialInput>(emptyTestimonial);
     const [deleteTarget, setDeleteTarget] =
+        useState<LandingTestimonial | null>(null);
+    const [detailTarget, setDetailTarget] =
         useState<LandingTestimonial | null>(null);
 
     const loadTestimonials = useCallback(async () => {
@@ -114,6 +120,23 @@ export default function LandingTestimonials() {
             sortOrder: item.sortOrder,
         });
         setEditingId(item.id);
+        setError('');
+        setEditorOpen(true);
+    }
+
+    function startDuplicate(item: LandingTestimonial) {
+        setTestimonial({
+            name: nextNumberedUniqueValue(
+                item.name,
+                testimonials.map((testimonialItem) => testimonialItem.name),
+            ),
+            position: item.position,
+            institution: item.institution,
+            quote: item.quote,
+            showOnLanding: false,
+            sortOrder: testimonials.length + 1,
+        });
+        setEditingId(null);
         setError('');
         setEditorOpen(true);
     }
@@ -247,27 +270,28 @@ export default function LandingTestimonials() {
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-300">
                         Panduan & Pengaturan
                     </p>
-                    <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <h1 className="text-2xl font-bold sm:text-3xl">
-                                Kelola Testimoni
-                            </h1>
-                            <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
-                                Tinjau kiriman pengguna, pilih testimoni yang
-                                tampil, dan atur jumlah yang dipublikasikan di
-                                landing page.
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={startCreate}
-                            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition hover:bg-primary-600"
-                        >
-                            <Icon name="plus" size={17} />
-                            Tambah Testimoni
-                        </button>
+                    <div className="mt-3">
+                        <h1 className="text-2xl font-bold sm:text-3xl">
+                            Kelola Testimoni
+                        </h1>
+                        <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
+                            Tinjau kiriman pengguna, pilih testimoni yang
+                            tampil, dan atur jumlah yang dipublikasikan di
+                            landing page.
+                        </p>
                     </div>
                 </section>
+
+                <div className="flex justify-end">
+                    <button
+                        type="button"
+                        onClick={startCreate}
+                        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                    >
+                        <Icon name="plus" size={17} />
+                        Tambah Testimoni
+                    </button>
+                </div>
 
                 <DashboardMetricGrid
                     metrics={[
@@ -439,28 +463,36 @@ export default function LandingTestimonials() {
                                                     Tampilkan
                                                 </option>
                                             </select>
-                                            <button
-                                                type="button"
+                                            <CrudActionButton
+                                                label="Duplikat"
+                                                icon="copy"
+                                                tone="duplicate"
                                                 onClick={() =>
-                                                    startEdit(item)
+                                                    startDuplicate(item)
                                                 }
-                                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
-                                            >
-                                                Edit
-                                            </button>
-                                            <button
-                                                type="button"
+                                            />
+                                            <CrudActionButton
+                                                label="Detail"
+                                                icon="eye"
+                                                tone="info"
+                                                onClick={() =>
+                                                    setDetailTarget(item)
+                                                }
+                                            />
+                                            <CrudActionButton
+                                                label="Edit"
+                                                icon="pencil"
+                                                tone="warning"
+                                                onClick={() => startEdit(item)}
+                                            />
+                                            <CrudActionButton
+                                                label="Hapus"
+                                                icon="trash-2"
+                                                tone="danger"
                                                 onClick={() =>
                                                     setDeleteTarget(item)
                                                 }
-                                                aria-label={`Hapus testimoni ${item.name}`}
-                                                className="inline-flex size-9 items-center justify-center rounded-lg border border-neutral-200 text-neutral-500 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
-                                            >
-                                                <Icon
-                                                    name="trash-2"
-                                                    size={15}
-                                                />
-                                            </button>
+                                            />
                                         </div>
                                     </div>
                                 </article>
@@ -649,45 +681,62 @@ export default function LandingTestimonials() {
                 </div>
             )}
 
-            {deleteTarget && (
-                <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4">
-                    <section
-                        role="alertdialog"
-                        aria-modal="true"
-                        aria-labelledby="delete-testimonial-title"
-                        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
-                    >
-                        <h2
-                            id="delete-testimonial-title"
-                            className="text-lg font-bold text-neutral-900"
-                        >
-                            Hapus testimoni?
-                        </h2>
-                        <p className="mt-2 text-sm leading-6 text-neutral-600">
-                            Testimoni dari {deleteTarget.name} akan dihapus
-                            permanen.
-                        </p>
-                        <div className="mt-6 flex justify-end gap-3">
-                            <button
-                                type="button"
-                                disabled={saving}
-                                onClick={() => setDeleteTarget(null)}
-                                className="rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="button"
-                                disabled={saving}
-                                onClick={() => void deleteTestimonial()}
-                                className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-                            >
-                                {saving ? 'Menghapus...' : 'Ya, hapus'}
-                            </button>
-                        </div>
-                    </section>
-                </div>
-            )}
+            <CrudDetailDialog
+                open={detailTarget !== null}
+                title={detailTarget?.name ?? 'Detail Testimoni'}
+                subtitle={
+                    detailTarget
+                        ? [detailTarget.position, detailTarget.institution]
+                              .filter(Boolean)
+                              .join(' · ')
+                        : undefined
+                }
+                onClose={() => setDetailTarget(null)}
+                fields={
+                    detailTarget
+                        ? [
+                              {
+                                  label: 'Kutipan',
+                                  value: detailTarget.quote,
+                              },
+                              {
+                                  label: 'Ditampilkan di landing page',
+                                  value: detailTarget.showOnLanding
+                                      ? 'Ya'
+                                      : 'Tidak',
+                              },
+                              {
+                                  label: 'Urutan',
+                                  value: String(detailTarget.sortOrder),
+                              },
+                              {
+                                  label: 'Dikirim oleh',
+                                  value: detailTarget.submittedByName ?? '-',
+                              },
+                              {
+                                  label: 'Email pengirim',
+                                  value: detailTarget.submitterEmail ?? '-',
+                              },
+                              {
+                                  label: 'Dibuat',
+                                  value: formatDate(detailTarget.createdAt),
+                              },
+                              {
+                                  label: 'Diperbarui',
+                                  value: formatDate(detailTarget.updatedAt),
+                              },
+                          ]
+                        : []
+                }
+            />
+            <ConfirmDeleteDialog
+                open={deleteTarget !== null}
+                title="Hapus testimoni?"
+                description={`Testimoni dari ${deleteTarget?.name ?? ''} akan dihapus permanen.`}
+                onCancel={() => setDeleteTarget(null)}
+                onConfirm={() => void deleteTestimonial()}
+                loading={saving}
+            />
         </DashboardLayout>
     );
 }

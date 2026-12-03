@@ -193,9 +193,9 @@ function CatalogStyleCard({
 }) {
     return (
         <article
-            className={`group overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left shadow-sm transition hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${className ?? ''}`}
+            className={`group flex h-full max-h-[36rem] w-full flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left shadow-sm transition hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${className ?? ''}`}
         >
-            <div className="relative h-56 overflow-hidden bg-neutral-100">
+            <div className="relative h-56 shrink-0 overflow-hidden bg-neutral-100">
                 {asset.images.length ? (
                     <img
                         src={asset.images[0]}
@@ -1456,7 +1456,7 @@ function ComplaintCard({
     if (!asset) {
         return (
             <article
-                className={`overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm ${className ?? ''}`}
+                className={`h-full max-h-[36rem] w-full overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm ${className ?? ''}`}
             >
                 <div className="p-5">
                     <StatusBadge status={complaint.status} />
@@ -1491,16 +1491,16 @@ function ComplaintCard({
             onAction={onOpen}
             onViewDetails={onViewAsset}
         >
-            <div className="border-t border-neutral-100 px-5 py-3">
-                <p className="truncate text-sm font-semibold text-neutral-800">
+            <div className="max-h-28 overflow-hidden border-t border-neutral-100 px-5 py-3">
+                <p className="line-clamp-1 text-sm font-semibold text-neutral-800">
                     {complaint.title}
                 </p>
-                <p className="mt-1 text-xs text-neutral-500">
+                <p className="mt-1 line-clamp-1 text-xs text-neutral-500">
                     {complaint.code} · {complaint.reporter} ·{' '}
                     {formatDate(complaint.reportedAt)}
                 </p>
                 {complaint.maintenanceSchedule && (
-                    <p className="mt-2 text-xs text-neutral-600">
+                    <p className="mt-2 line-clamp-2 text-xs text-neutral-600">
                         Jadwal:{' '}
                         {formatDate(
                             complaint.maintenanceSchedule.startDate,

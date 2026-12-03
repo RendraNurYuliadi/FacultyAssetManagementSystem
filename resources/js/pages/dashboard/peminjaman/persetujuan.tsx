@@ -3,6 +3,7 @@ import DashboardLayout from '@/components/layouts/DashboardLayout';
 import Icon from '@/components/Icon';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
 import DashboardMetricCard from '@/components/dashboard/DashboardMetricCard';
+import CrudActionButton from '@/components/dashboard/CrudActionButton';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import StatusFilterSelect from '@/components/dashboard/StatusFilterSelect';
 import {
@@ -434,56 +435,49 @@ export default function PersetujuanPeminjaman() {
                                             />
                                         </td>
                                         <td className="px-5 py-4">
-                                            <div className="flex justify-end gap-1">
-                                                <button
-                                                    type="button"
-                                                    title="Lihat detail"
+                                            <div className="flex flex-wrap justify-end gap-2">
+                                                <CrudActionButton
+                                                    label="Detail"
+                                                    icon="eye"
+                                                    tone="info"
                                                     onClick={() =>
                                                         setSelectedRequest(
                                                             request,
                                                         )
                                                     }
-                                                    className="rounded-lg p-2 text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-950"
-                                                >
-                                                    <Icon name="eye" size={16} />
-                                                </button>
-                                                {request.approvalStatus ===
-                                                    'Menunggu Persetujuan' && (
-                                                    <>
-                                                        <button
-                                                            type="button"
-                                                            title="Setujui"
-                                                            onClick={() =>
-                                                                openAction(
-                                                                    request,
-                                                                    'Disetujui',
-                                                                )
-                                                            }
-                                                            className="rounded-lg p-2 text-emerald-700 transition hover:bg-emerald-50"
-                                                        >
-                                                            <Icon
-                                                                name="check"
-                                                                size={16}
-                                                            />
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            title="Tolak"
-                                                            onClick={() =>
-                                                                openAction(
-                                                                    request,
-                                                                    'Tidak Disetujui',
-                                                                )
-                                                            }
-                                                            className="rounded-lg p-2 text-red-600 transition hover:bg-red-50"
-                                                        >
-                                                            <Icon
-                                                                name="x"
-                                                                size={16}
-                                                            />
-                                                        </button>
-                                                    </>
-                                                )}
+                                                />
+                                                <CrudActionButton
+                                                    label="Setujui"
+                                                    icon="check"
+                                                    tone="success"
+                                                    onClick={() =>
+                                                        openAction(
+                                                            request,
+                                                            'Disetujui',
+                                                        )
+                                                    }
+                                                    disabled={
+                                                        request.approvalStatus !==
+                                                            'Menunggu Persetujuan' ||
+                                                        savingDecision
+                                                    }
+                                                />
+                                                <CrudActionButton
+                                                    label="Tolak"
+                                                    icon="x"
+                                                    tone="danger"
+                                                    onClick={() =>
+                                                        openAction(
+                                                            request,
+                                                            'Tidak Disetujui',
+                                                        )
+                                                    }
+                                                    disabled={
+                                                        request.approvalStatus !==
+                                                            'Menunggu Persetujuan' ||
+                                                        savingDecision
+                                                    }
+                                                />
                                             </div>
                                         </td>
                                     </tr>

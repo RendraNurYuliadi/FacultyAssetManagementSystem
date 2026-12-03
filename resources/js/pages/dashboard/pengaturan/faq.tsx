@@ -7,12 +7,16 @@ import {
 import { Head } from '@/lib/next-compat';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
+import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
+import CrudDetailDialog from '../../../components/dashboard/CrudDetailDialog';
+import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import Icon from '../../../components/Icon';
 import {
     managementErrorMessage,
     managementRequest,
 } from '../../../lib/management-client';
 import type { LandingFAQ } from '../../../types/landing-content';
+import { nextNumberedUniqueValue } from '../../../lib/duplicate';
 
 type FAQInput = Pick<
     LandingFAQ,
@@ -45,6 +49,7 @@ export default function LandingFAQs() {
     const [editingId, setEditingId] = useState<string | null>(null);
     const [faq, setFaq] = useState<FAQInput>(emptyFAQ);
     const [deleteTarget, setDeleteTarget] = useState<LandingFAQ | null>(null);
+    const [detailTarget, setDetailTarget] = useState<LandingFAQ | null>(null);
 
     const loadFAQs = useCallback(async () => {
         setLoading(true);
@@ -91,6 +96,21 @@ export default function LandingFAQs() {
             sortOrder: item.sortOrder,
         });
         setEditingId(item.id);
+        setError('');
+        setEditorOpen(true);
+    }
+
+    function startDuplicate(item: LandingFAQ) {
+        setFaq({
+            question: nextNumberedUniqueValue(
+                item.question,
+                faqs.map((faqItem) => faqItem.question),
+            ),
+            answer: item.answer,
+            showOnLanding: false,
+            sortOrder: faqs.length + 1,
+        });
+        setEditingId(null);
         setError('');
         setEditorOpen(true);
     }
@@ -193,27 +213,28 @@ export default function LandingFAQs() {
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-300">
                         Panduan & Pengaturan
                     </p>
-                    <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <h1 className="text-2xl font-bold sm:text-3xl">
-                                Kelola FAQ
-                            </h1>
-                            <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
-                                Tulis pertanyaan dan jawaban, atur urutannya,
-                                lalu pilih FAQ yang ingin ditampilkan kepada
-                                pengunjung landing page.
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={startCreate}
-                            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition hover:bg-primary-600"
-                        >
-                            <Icon name="plus" size={17} />
-                            Tambah FAQ
-                        </button>
+                    <div className="mt-3">
+                        <h1 className="text-2xl font-bold sm:text-3xl">
+                            Kelola FAQ
+                        </h1>
+                        <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
+                            Tulis pertanyaan dan jawaban, atur urutannya, lalu
+                            pilih FAQ yang ingin ditampilkan kepada pengunjung
+                            landing page.
+                        </p>
                     </div>
                 </section>
+
+                <div className="flex justify-end">
+                    <button
+                        type="button"
+                        onClick={startCreate}
+                        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                    >
+                        <Icon name="plus" size={17} />
+                        Tambah FAQ
+                    </button>
+                </div>
 
                 <DashboardMetricGrid
                     metrics={[
@@ -323,7 +344,7 @@ export default function LandingFAQs() {
                                             </p>
                                         </div>
                                     </div>
-                                    <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-end">
+                                    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 sm:justify-end">
                                         <label className="flex items-center gap-2 text-xs font-medium text-neutral-600">
                                             <input
                                                 type="checkbox"
@@ -336,23 +357,38 @@ export default function LandingFAQs() {
                                             />
                                             Tampilkan
                                         </label>
-                                        <button
-                                            type="button"
-                                            onClick={() => startEdit(item)}
-                                            className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
-                                        >
-                                            Edit
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setDeleteTarget(item)
-                                            }
-                                            aria-label={`Hapus FAQ: ${item.question}`}
-                                            className="inline-flex size-9 items-center justify-center rounded-lg border border-neutral-200 text-neutral-500 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
-                                        >
-                                            <Icon name="trash-2" size={15} />
-                                        </button>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            <CrudActionButton
+                                                label="Duplikat"
+                                                icon="copy"
+                                                tone="duplicate"
+                                                onClick={() =>
+                                                    startDuplicate(item)
+                                                }
+                                            />
+                                            <CrudActionButton
+                                                label="Detail"
+                                                icon="eye"
+                                                tone="info"
+                                                onClick={() =>
+                                                    setDetailTarget(item)
+                                                }
+                                            />
+                                            <CrudActionButton
+                                                label="Edit"
+                                                icon="pencil"
+                                                tone="warning"
+                                                onClick={() => startEdit(item)}
+                                            />
+                                            <CrudActionButton
+                                                label="Hapus"
+                                                icon="trash-2"
+                                                tone="danger"
+                                                onClick={() =>
+                                                    setDeleteTarget(item)
+                                                }
+                                            />
+                                        </div>
                                     </div>
                                 </article>
                             ))}
@@ -506,45 +542,48 @@ export default function LandingFAQs() {
                 </div>
             )}
 
-            {deleteTarget && (
-                <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4">
-                    <section
-                        role="alertdialog"
-                        aria-modal="true"
-                        aria-labelledby="delete-faq-title"
-                        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
-                    >
-                        <h2
-                            id="delete-faq-title"
-                            className="text-lg font-bold text-neutral-900"
-                        >
-                            Hapus FAQ?
-                        </h2>
-                        <p className="mt-2 text-sm leading-6 text-neutral-600">
-                            Pertanyaan “{deleteTarget.question}” akan dihapus
-                            permanen.
-                        </p>
-                        <div className="mt-6 flex justify-end gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setDeleteTarget(null)}
-                                disabled={saving}
-                                className="rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => void deleteFAQ()}
-                                disabled={saving}
-                                className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
-                            >
-                                {saving ? 'Menghapus...' : 'Hapus'}
-                            </button>
-                        </div>
-                    </section>
-                </div>
-            )}
+            <CrudDetailDialog
+                open={detailTarget !== null}
+                title={detailTarget?.question ?? 'Detail FAQ'}
+                subtitle={
+                    detailTarget
+                        ? `Urutan ${detailTarget.sortOrder}`
+                        : undefined
+                }
+                onClose={() => setDetailTarget(null)}
+                fields={
+                    detailTarget
+                        ? [
+                              {
+                                  label: 'Jawaban',
+                                  value: detailTarget.answer,
+                              },
+                              {
+                                  label: 'Ditampilkan di landing page',
+                                  value: detailTarget.showOnLanding
+                                      ? 'Ya'
+                                      : 'Tidak',
+                              },
+                              {
+                                  label: 'Dibuat',
+                                  value: detailTarget.createdAt,
+                              },
+                              {
+                                  label: 'Diperbarui',
+                                  value: detailTarget.updatedAt,
+                              },
+                          ]
+                        : []
+                }
+            />
+            <ConfirmDeleteDialog
+                open={deleteTarget !== null}
+                title="Hapus FAQ?"
+                description={`Pertanyaan “${deleteTarget?.question ?? ''}” akan dihapus permanen.`}
+                onCancel={() => setDeleteTarget(null)}
+                onConfirm={() => void deleteFAQ()}
+                loading={saving}
+            />
         </DashboardLayout>
     );
 }

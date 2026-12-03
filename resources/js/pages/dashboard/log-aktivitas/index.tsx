@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
+import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import Icon from '../../../components/Icon';
 import {
     managementErrorMessage,
@@ -18,6 +19,7 @@ type ActivityLog = {
     statusCode: number;
     severity: 'info' | 'success' | 'warning' | 'error';
     description: string;
+    detailActivity: string;
     createdAt: string;
 };
 
@@ -387,7 +389,7 @@ export default function ActivityLogs() {
                     )}
 
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[900px] text-left text-xs">
+                        <table className="w-full min-w-[1080px] text-left text-xs">
                             <thead className="bg-neutral-50 text-[10px] font-semibold tracking-wide text-neutral-500 uppercase">
                                 <tr>
                                     <th className="px-5 py-3">Waktu</th>
@@ -395,6 +397,7 @@ export default function ActivityLogs() {
                                     <th className="px-5 py-3">Aksi</th>
                                     <th className="px-5 py-3">Rute</th>
                                     <th className="px-5 py-3">Status</th>
+                                    <th className="px-5 py-3">Detail Aktivitas</th>
                                     <th className="px-5 py-3">Detail</th>
                                 </tr>
                             </thead>
@@ -428,6 +431,9 @@ export default function ActivityLogs() {
                                                 HTTP {log.statusCode}
                                             </span>
                                         </td>
+                                        <td className="max-w-[360px] px-5 py-3 leading-5 text-neutral-600">
+                                            {log.detailActivity}
+                                        </td>
                                         <td className="px-5 py-3">
                                             <button
                                                 type="button"
@@ -442,7 +448,7 @@ export default function ActivityLogs() {
                                 {!loading && logs.length === 0 && (
                                     <tr>
                                         <td
-                                            colSpan={6}
+                                            colSpan={7}
                                             className="px-5 py-14 text-center text-sm text-neutral-500"
                                         >
                                             Tidak ada log yang cocok dengan filter.
@@ -452,7 +458,7 @@ export default function ActivityLogs() {
                                 {loading && (
                                     <tr>
                                         <td
-                                            colSpan={6}
+                                            colSpan={7}
                                             className="px-5 py-10 text-center text-sm text-neutral-500"
                                         >
                                             Memuat log aktivitas...
@@ -529,9 +535,22 @@ export default function ActivityLogs() {
                                 <Icon name="close" size={18} />
                             </button>
                         </div>
-                        <p className="mt-4 rounded-xl bg-neutral-50 p-4 font-mono text-xs leading-6 break-all text-neutral-700">
-                            {selected.description}
-                        </p>
+                        <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-4">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-blue-600">
+                                Detail aktivitas
+                            </p>
+                            <p className="mt-2 text-sm leading-6 text-blue-950">
+                                {selected.detailActivity}
+                            </p>
+                        </div>
+                        <details className="mt-3 rounded-xl border border-neutral-200 p-4">
+                            <summary className="cursor-pointer text-xs font-semibold text-neutral-700">
+                                Informasi teknis permintaan
+                            </summary>
+                            <p className="mt-3 font-mono text-xs leading-6 break-all text-neutral-700">
+                                {selected.description}
+                            </p>
+                        </details>
                         <dl className="mt-4 grid grid-cols-[110px_1fr] gap-x-3 gap-y-3 text-xs">
                             <dt className="text-neutral-400">Pengguna</dt>
                             <dd className="text-neutral-800">
@@ -559,50 +578,14 @@ export default function ActivityLogs() {
                     </section>
                 </div>
             )}
-            {confirmClear && (
-                <div className="fixed inset-0 z-[130] flex items-center justify-center bg-neutral-950/55 p-4">
-                    <section
-                        role="alertdialog"
-                        aria-modal="true"
-                        aria-labelledby="clear-activity-title"
-                        className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl"
-                    >
-                        <span className="flex size-11 items-center justify-center rounded-xl bg-red-50 text-red-700">
-                            <Icon name="trash-2" size={20} />
-                        </span>
-                        <h2
-                            id="clear-activity-title"
-                            className="mt-4 text-lg font-bold text-neutral-900"
-                        >
-                            Hapus semua log aktivitas?
-                        </h2>
-                        <p className="mt-2 text-sm leading-6 text-neutral-600">
-                            Seluruh log akan dihapus, termasuk data di luar
-                            filter yang sedang dipilih. Tindakan ini tidak
-                            dapat dibatalkan. Permintaan penghapusan tetap
-                            dicatat sebagai jejak audit baru.
-                        </p>
-                        <div className="mt-6 flex justify-end gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setConfirmClear(false)}
-                                disabled={clearingLogs}
-                                className="rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => void clearAllLogs()}
-                                disabled={clearingLogs}
-                                className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
-                            >
-                                {clearingLogs ? 'Menghapus...' : 'Ya, hapus semua'}
-                            </button>
-                        </div>
-                    </section>
-                </div>
-            )}
+            <ConfirmDeleteDialog
+                open={confirmClear}
+                title="Hapus semua log aktivitas?"
+                description="Seluruh log akan dihapus, termasuk data di luar filter yang sedang dipilih. Tindakan ini tidak dapat dibatalkan. Permintaan penghapusan tetap dicatat sebagai jejak audit baru."
+                onCancel={() => setConfirmClear(false)}
+                onConfirm={() => void clearAllLogs()}
+                loading={clearingLogs}
+            />
         </DashboardLayout>
     );
 }

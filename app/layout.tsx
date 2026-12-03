@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import '../resources/css/app.css';
 
 export const metadata: Metadata = {
-    title: 'FAMS — Faculty Asset Management System',
+    title: 'FAMS - NOVENTRA',
     description: 'Faculty Asset Management System',
 };
 

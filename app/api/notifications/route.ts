@@ -3,7 +3,11 @@ import { ObjectId } from 'mongodb';
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/server/auth';
 import { getDb } from '@/lib/server/db';
-import type { UserNotification } from '@/lib/server/activity';
+import {
+    ensureBorrowingDeadlineNotifications,
+    type UserNotification,
+} from '@/lib/server/activity';
+import { requireClearConfirmation } from '@/lib/server/management';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -35,6 +39,7 @@ async function GETHandler(request: Request) {
 
     const limit = Math.min(requestedLimit, 100);
     const db = await getDb();
+    await ensureBorrowingDeadlineNotifications(db, user);
     const collection = db.collection<UserNotification>('notifications');
     const query = { userId: new ObjectId(user.id) };
     const [notifications, unreadCount, total] = await Promise.all([
@@ -65,3 +70,24 @@ async function GETHandler(request: Request) {
 }
 
 export const GET = withActivity(GETHandler);
+
+async function DELETEHandler(request: Request) {
+    const user = await getSessionUser();
+    if (!user) {
+        return NextResponse.json(
+            { message: 'Sesi tidak valid. Silakan masuk kembali.' },
+            { status: 401 },
+        );
+    }
+
+    const confirmation = await requireClearConfirmation(request);
+    if (confirmation) return confirmation;
+
+    const result = await (await getDb())
+        .collection<UserNotification>('notifications')
+        .deleteMany({ userId: new ObjectId(user.id) });
+
+    return NextResponse.json({ deletedCount: result.deletedCount });
+}
+
+export const DELETE = withActivity(DELETEHandler);

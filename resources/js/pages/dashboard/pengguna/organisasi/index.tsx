@@ -5,6 +5,8 @@ import DashboardLayout from '../../../../components/layouts/DashboardLayout';
 import Icon from '../../../../components/Icon';
 import type { IconName } from '../../../../components/Icon';
 import AssetManagementBanner from '../../../../components/dashboard/AssetManagementBanner';
+import ConfirmDeleteDialog from '../../../../components/dashboard/ConfirmDeleteDialog';
+import CrudActionButton from '../../../../components/dashboard/CrudActionButton';
 import DashboardMetricCard from '../../../../components/dashboard/DashboardMetricCard';
 import StatusBadge from '../../../../components/dashboard/StatusBadge';
 import StatusFilterSelect from '../../../../components/dashboard/StatusFilterSelect';
@@ -448,7 +450,7 @@ export default function DataOrganisasi() {
                     <button
                         type="button"
                         onClick={openCreateModal}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
                     >
                         <Icon name="plus" size={17} />
                         Tambah Organisasi
@@ -610,47 +612,47 @@ export default function DataOrganisasi() {
                                         </td>
 
                                         <td className="px-5 py-4">
-                                            <div className="flex justify-end gap-1">
-                                                <button
-                                                    type="button"
-                                                    title="Duplikasi"
-                                                    aria-label={`Duplikasi organisasi ${organization.name}`}
+                                            <div className="flex flex-wrap justify-end gap-1.5">
+                                                <CrudActionButton
+                                                    label="Duplikat"
+                                                    icon="copy"
+                                                    tone="duplicate"
                                                     onClick={() =>
                                                         void duplicateOrganization(
                                                             organization,
                                                         )
                                                     }
-                                                    className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
-                                                >
-                                                    <Icon name="copy" size={16} />
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    title="Detail"
-                                                    onClick={() => setDetailOrganization(organization)}
-                                                    className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
-                                                >
-                                                    <Icon name="eye" size={16} />
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    title="Edit"
-                                                    onClick={() => openEditModal(organization)}
-                                                    className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
-                                                >
-                                                    <Icon name="pencil" size={16} />
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    title="Hapus"
-                                                    onClick={() => setDeleteId(organization.id)}
-                                                    className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
-                                                >
-                                                    <Icon name="trash-2" size={16} />
-                                                </button>
+                                                />
+                                                <CrudActionButton
+                                                    label="Detail"
+                                                    icon="eye"
+                                                    tone="info"
+                                                    onClick={() =>
+                                                        setDetailOrganization(
+                                                            organization,
+                                                        )
+                                                    }
+                                                />
+                                                <CrudActionButton
+                                                    label="Edit"
+                                                    icon="pencil"
+                                                    tone="warning"
+                                                    onClick={() =>
+                                                        openEditModal(
+                                                            organization,
+                                                        )
+                                                    }
+                                                />
+                                                <CrudActionButton
+                                                    label="Hapus"
+                                                    icon="trash-2"
+                                                    tone="danger"
+                                                    onClick={() =>
+                                                        setDeleteId(
+                                                            organization.id,
+                                                        )
+                                                    }
+                                                />
                                             </div>
                                         </td>
                                     </tr>
@@ -1103,50 +1105,14 @@ export default function DataOrganisasi() {
             )}
 
             {/* DELETE CONFIRMATION */}
-            {deleteId !== null && (
-                <div
-                    className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-                    onMouseDown={(event) => {
-                        if (event.target === event.currentTarget) {
-                            setDeleteId(null);
-                        }
-                    }}
-                >
-                    <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
-                        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-neutral-100">
-                            <Icon name="trash-2" size={21} />
-                        </div>
-
-                        <h2 className="text-lg font-bold text-neutral-950">
-                            Hapus organisasi?
-                        </h2>
-
-                        <p className="mt-2 text-sm leading-6 text-neutral-500">
-                            Data organisasi ini akan dihapus secara permanen.
-                            Pastikan organisasi tersebut tidak sedang digunakan
-                            pada data peminjaman.
-                        </p>
-
-                        <div className="mt-6 flex justify-end gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setDeleteId(null)}
-                                className="rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-semibold"
-                            >
-                                Batal
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={confirmDelete}
-                                className="rounded-xl bg-neutral-950 px-4 py-2.5 text-sm font-semibold text-white"
-                            >
-                                Ya, Hapus
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <ConfirmDeleteDialog
+                open={deleteId !== null}
+                title="Hapus organisasi?"
+                description="Data organisasi akan dihapus permanen. Pastikan organisasi ini tidak sedang digunakan pada data peminjaman."
+                onCancel={() => setDeleteId(null)}
+                onConfirm={() => void confirmDelete()}
+                loading={saving}
+            />
             <ImagePreviewModal
                 preview={previewModal}
                 heading="Pratinjau Logo Organisasi"

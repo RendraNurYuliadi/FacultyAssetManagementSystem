@@ -988,10 +988,19 @@ export default function KatalogAset() {
                             <p className="hidden text-xs text-neutral-400 sm:block">
                                 FAMS · Faculty Asset Management System
                             </p>
+                            {selectedAsset.status === 'Tersedia' && (
+                                <a
+                                    href="/dashboard/peminjaman"
+                                    className="ml-auto inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                                >
+                                    <Icon name="clipboard-list" size={16} />
+                                    Ajukan Peminjaman
+                                </a>
+                            )}
                             <button
                                 type="button"
                                 onClick={closeDetail}
-                                className="ml-auto rounded-xl bg-neutral-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-neutral-700"
+                                className={`${selectedAsset.status === 'Tersedia' ? '' : 'ml-auto '}rounded-xl bg-neutral-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-neutral-700`}
                             >
                                 Tutup Detail
                             </button>

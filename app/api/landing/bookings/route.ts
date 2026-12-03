@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
+import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/server/db';
+import { getBorrowingAssetAvailability } from '@/lib/server/borrowing-availability';
 import {
     displayBorrowing,
     ensureBorrowingApprovalStatuses,
@@ -43,8 +45,8 @@ function safeImages(images: string[] | undefined) {
 
 export async function GET() {
     try {
-        const collection =
-            (await getDb()).collection<BorrowingDocument>('borrowings');
+        const db = await getDb();
+        const collection = db.collection<BorrowingDocument>('borrowings');
         await ensureBorrowingApprovalStatuses(collection);
         const borrowings = await collection
             .find({
@@ -54,6 +56,27 @@ export async function GET() {
             })
             .sort({ createdAt: -1 })
             .toArray();
+        const assetIds = Array.from(
+            new Set(
+                borrowings
+                    .flatMap((borrowing) => borrowing.assets ?? [])
+                    .map((asset) => asset.id)
+                    .filter(
+                        (id): id is string =>
+                            typeof id === 'string' && ObjectId.isValid(id),
+                    ),
+            ),
+        ).map((id) => new ObjectId(id));
+        const currentAssets = assetIds.length
+            ? await getBorrowingAssetAvailability(
+                  db,
+                  undefined,
+                  assetIds,
+              )
+            : [];
+        const currentAssetsById = new Map(
+            currentAssets.map((asset) => [asset.id, asset]),
+        );
         const today = localDateString(new Date());
 
         const bookings = borrowings.flatMap((borrowing, index) => {
@@ -83,27 +106,108 @@ export async function GET() {
                           },
                       ];
             const assets = sourceAssets.map((asset) => {
+                const currentAsset = asset.id
+                    ? currentAssetsById.get(asset.id)
+                    : undefined;
+                const source = asset.source ?? currentAsset?.source;
+                const locationDetails =
+                    asset.locationDetails ?? currentAsset?.locationDetails;
                 const images = safeImages([
                     ...(asset.images ?? []),
                     asset.image,
                     ...(asset.source?.images ?? []),
+                    ...(currentAsset?.images ?? []),
+                    ...(currentAsset?.source?.images ?? []),
                 ]);
-                const locationImages = safeImages(
-                    asset.locationDetails?.images,
+                const locationImages = safeImages([
+                    ...(asset.locationDetails?.images ?? []),
+                    ...(currentAsset?.locationDetails?.images ?? []),
+                ]);
+                const details: [string, string][] = [];
+                const addDetail = (
+                    label: string,
+                    value: string | number | undefined,
+                ) => {
+                    if (value !== undefined && String(value).trim()) {
+                        details.push([label, String(value)]);
+                    }
+                };
+                addDetail('Kode sumber', source?.code);
+                addDetail('Nama sumber', source?.name);
+                addDetail('Jenis sumber', source?.kind || source?.category);
+                addDetail('Merek', source?.brand);
+                addDetail('Model', source?.model);
+                addDetail('Spesifikasi', source?.specification);
+                addDetail('Satuan', source?.unit);
+                addDetail('Lantai', source?.floor);
+                addDetail('Nomor ruangan', source?.roomNumber);
+                addDetail(
+                    'Kapasitas',
+                    source?.capacity
+                        ? `${source.capacity} orang`
+                        : source?.capacity,
                 );
+                addDetail(
+                    'Luas sumber',
+                    source?.area ? `${source.area} m²` : source?.area,
+                );
+                addDetail('Penanggung jawab sumber', source?.responsiblePerson);
+                addDetail('Fasilitas', source?.facilities?.join(', '));
+                addDetail('Status sumber', source?.status);
+                addDetail('Keterangan sumber', source?.description);
+                addDetail('Sumber dibuat', source?.createdAt);
+                addDetail('Sumber diperbarui', source?.updatedAt);
+                addDetail(
+                    'Tanggal perolehan aset',
+                    asset.acquisitionDate || currentAsset?.acquisitionDate,
+                );
+                const price = asset.price ?? currentAsset?.price;
+                addDetail(
+                    'Harga perolehan',
+                    price === undefined
+                        ? undefined
+                        : new Intl.NumberFormat('id-ID', {
+                              style: 'currency',
+                              currency: 'IDR',
+                              maximumFractionDigits: 0,
+                          }).format(price),
+                );
+                addDetail(
+                    'Sumber dana',
+                    asset.fundingSource || currentAsset?.fundingSource,
+                );
+                addDetail('Kode lokasi', locationDetails?.code);
+                addDetail('Nama lokasi', locationDetails?.name);
+                addDetail('Jenis lokasi', locationDetails?.type);
+                addDetail('Alamat lokasi', locationDetails?.address);
+                addDetail('Luas lokasi', locationDetails?.area);
+                addDetail(
+                    'Penanggung jawab lokasi',
+                    locationDetails?.responsible,
+                );
+                addDetail('Telepon lokasi', locationDetails?.phone);
+                addDetail('Keterangan lokasi', locationDetails?.description);
+                addDetail('Lokasi dibuat', locationDetails?.createdAt);
+                addDetail('Lokasi diperbarui', locationDetails?.updatedAt);
                 return {
                     id: asset.id || undefined,
-                    name: asset.name,
+                    name: asset.name || currentAsset?.name || 'Aset',
                     type: asset.type,
-                    code: asset.code || undefined,
+                    code: asset.code || currentAsset?.code || undefined,
                     quantity: asset.quantity,
                     image: images[0],
                     location:
-                        asset.location || asset.locationDetails?.name || '',
-                    condition: asset.condition || undefined,
-                    summary: asset.summary || undefined,
+                        asset.location ||
+                        locationDetails?.name ||
+                        currentAsset?.location ||
+                        '',
+                    condition:
+                        asset.condition || currentAsset?.condition || undefined,
+                    summary:
+                        asset.summary || currentAsset?.summary || undefined,
                     images,
                     locationImages,
+                    details,
                 };
             });
             const primaryAsset = sourceAssets[0];
@@ -127,12 +231,13 @@ export async function GET() {
                     asset: assetName,
                     assetCode: primaryAsset.code || data.code,
                     category: primaryAsset.type || data.assetType,
-                    borrower: 'Informasi peminjam dilindungi',
-                    borrowerType: '',
+                    borrower: data.borrower || 'Peminjam terdaftar',
+                    borrowerType: data.borrowerType || '',
                     identity: '',
                     phone: '',
                     email: '',
-                    purpose: '',
+                    organization: data.organization || '',
+                    purpose: data.purpose || '',
                     start,
                     end,
                     color,
@@ -146,14 +251,22 @@ export async function GET() {
                         assetType:
                             data.assetType || primaryAsset.type || 'Barang',
                         status,
-                        borrower: 'Informasi peminjam dilindungi',
-                        borrowerType: '',
+                        borrower: data.borrower || 'Peminjam terdaftar',
+                        borrowerType: data.borrowerType || '',
+                        organization: data.organization || '',
+                        purpose: data.purpose || '',
                         start,
+                        submittedAt: data.submittedAt,
                         startTime: data.startTime,
                         end: dateOnly(data.endDate) || end,
                         endTime: data.endTime,
                         returnDate: end,
-                        hideBorrowerDetails: true,
+                        usageLocation: data.usageLocation,
+                        activityName: data.activityName,
+                        activityPosition: data.activityPosition,
+                        participantCount: data.participantCount,
+                        borrowingCategory: data.borrowingCategory,
+                        hideBorrowerDetails: false,
                         assets,
                     },
                 },

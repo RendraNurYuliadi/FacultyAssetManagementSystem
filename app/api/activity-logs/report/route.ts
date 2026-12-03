@@ -1,4 +1,8 @@
-import { withActivity, type ActivityLogRecord } from '@/lib/server/activity';
+import {
+    humanActivityDetail,
+    withActivity,
+    type ActivityLogRecord,
+} from '@/lib/server/activity';
 import { type Filter } from 'mongodb';
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/server/db';
@@ -123,6 +127,9 @@ async function GETHandler(request: Request) {
                 statusCode: log.statusCode,
                 severity: log.severity,
                 description: log.description,
+                detailActivity:
+                    log.detailActivity ??
+                    humanActivityDetail(log.path, log.method, log.statusCode),
                 createdAt: log.createdAt.toISOString(),
             })),
         });

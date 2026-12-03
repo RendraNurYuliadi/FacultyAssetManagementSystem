@@ -5,6 +5,9 @@ import type { FormEvent, HTMLInputTypeAttribute } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import Icon from '../../../components/Icon';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
+import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
+import CrudDetailDialog from '../../../components/dashboard/CrudDetailDialog';
+import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
@@ -101,9 +104,9 @@ const roleLabels: Record<UserRole, string> = {
 };
 
 const roleStyles: Record<UserRole, string> = {
-    admin: 'bg-neutral-900 text-white',
-    pengelola: 'bg-neutral-200 text-neutral-800',
-    peminjam: 'bg-neutral-100 text-neutral-600',
+    admin: 'border border-violet-200 bg-violet-50 text-violet-800',
+    pengelola: 'border border-sky-200 bg-sky-50 text-sky-800',
+    peminjam: 'border border-emerald-200 bg-emerald-50 text-emerald-800',
 };
 
 const inputClass =
@@ -168,6 +171,7 @@ export default function ManageUser() {
     const [modalOpen, setModalOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [deleteId, setDeleteId] = useState<string | null>(null);
+    const [detailUser, setDetailUser] = useState<User | null>(null);
     const [form, setForm] = useState<UserForm>(emptyForm);
     const [photoFile, setPhotoFile] = useState<File | null>(null);
     const [photoPreview, setPhotoPreview] = useState('');
@@ -557,7 +561,7 @@ export default function ManageUser() {
                     <button
                         type="button"
                         onClick={openCreateModal}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
                     >
                         <Icon name="plus" size={17} />
                         Tambah Pengguna
@@ -720,49 +724,39 @@ export default function ManageUser() {
                                         </td>
 
                                         <td className="px-5 py-4">
-                                            <div className="flex justify-end gap-1">
-                                                <button
-                                                    type="button"
-                                                    title="Duplikasi"
-                                                    aria-label={`Duplikasi pengguna ${user.name}`}
+                                            <div className="flex flex-wrap justify-end gap-1.5">
+                                                <CrudActionButton
+                                                    label="Duplikat"
+                                                    icon="copy"
+                                                    tone="duplicate"
                                                     onClick={() =>
                                                         void duplicateUser(user)
                                                     }
-                                                    className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
-                                                >
-                                                    <Icon
-                                                        name="copy"
-                                                        size={16}
-                                                    />
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    title="Edit"
+                                                />
+                                                <CrudActionButton
+                                                    label="Detail"
+                                                    icon="eye"
+                                                    tone="info"
+                                                    onClick={() =>
+                                                        setDetailUser(user)
+                                                    }
+                                                />
+                                                <CrudActionButton
+                                                    label="Edit"
+                                                    icon="pencil"
+                                                    tone="warning"
                                                     onClick={() =>
                                                         openEditModal(user)
                                                     }
-                                                    className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
-                                                >
-                                                    <Icon
-                                                        name="pencil"
-                                                        size={16}
-                                                    />
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    title="Hapus"
+                                                />
+                                                <CrudActionButton
+                                                    label="Hapus"
+                                                    icon="trash-2"
+                                                    tone="danger"
                                                     onClick={() =>
                                                         setDeleteId(user.id)
                                                     }
-                                                    className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
-                                                >
-                                                    <Icon
-                                                        name="trash-2"
-                                                        size={16}
-                                                    />
-                                                </button>
+                                                />
                                             </div>
                                         </td>
                                     </tr>
@@ -1460,42 +1454,76 @@ export default function ManageUser() {
             )}
 
             {/* DELETE CONFIRMATION */}
-            {deleteId !== null && (
-                <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                    <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
-                        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-neutral-100">
-                            <Icon name="trash-2" size={21} />
-                        </div>
-
-                        <h2 className="text-lg font-bold text-neutral-950">
-                            Hapus pengguna?
-                        </h2>
-
-                        <p className="mt-2 text-sm leading-6 text-neutral-500">
-                            Pengguna dan semua sesi login aktifnya akan dihapus
-                            permanen dari sistem.
-                        </p>
-
-                        <div className="mt-6 flex justify-end gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setDeleteId(null)}
-                                className="rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-semibold"
-                            >
-                                Batal
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={confirmDelete}
-                                className="rounded-xl bg-neutral-950 px-4 py-2.5 text-sm font-semibold text-white"
-                            >
-                                Ya, Hapus
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <CrudDetailDialog
+                open={detailUser !== null}
+                title={detailUser?.name ?? 'Detail Pengguna'}
+                subtitle={detailUser?.email}
+                onClose={() => setDetailUser(null)}
+                fields={
+                    detailUser
+                        ? [
+                              { label: 'Nomor HP', value: detailUser.phone },
+                              {
+                                  label: 'Peran',
+                                  value: roleLabels[detailUser.role],
+                              },
+                              {
+                                  label: 'Tipe peminjam',
+                                  value: detailUser.borrowerType
+                                      ? borrowerLabels[detailUser.borrowerType]
+                                      : '-',
+                              },
+                              {
+                                  label: 'NIM / NIP / NIK',
+                                  value: detailUser.identityNumber,
+                              },
+                              {
+                                  label: 'Fakultas / instansi',
+                                  value: detailUser.faculty,
+                              },
+                              {
+                                  label: 'Program studi',
+                                  value: detailUser.studyProgram,
+                              },
+                              {
+                                  label: 'Tahun masuk',
+                                  value: detailUser.enrollmentYear,
+                              },
+                              { label: 'Unit', value: detailUser.unitName },
+                              { label: 'Jabatan', value: detailUser.position },
+                              {
+                                  label: 'Organisasi',
+                                  value: detailUser.organizationName,
+                              },
+                              {
+                                  label: 'Konteks peminjaman',
+                                  value: detailUser.borrowingContext,
+                              },
+                              { label: 'Alamat', value: detailUser.address },
+                              {
+                                  label: 'Terdaftar',
+                                  value: detailUser.createdAt,
+                              },
+                          ]
+                        : []
+                }
+            >
+                {detailUser?.avatar && (
+                    <img
+                        src={detailUser.avatar}
+                        alt={`Foto ${detailUser.name}`}
+                        className="size-24 rounded-xl object-cover"
+                    />
+                )}
+            </CrudDetailDialog>
+            <ConfirmDeleteDialog
+                open={deleteId !== null}
+                title="Hapus pengguna?"
+                description="Pengguna dan semua sesi login aktifnya akan dihapus permanen dari sistem."
+                onCancel={() => setDeleteId(null)}
+                onConfirm={() => void confirmDelete()}
+                loading={saving}
+            />
             <ImagePreviewModal
                 preview={previewModal}
                 heading="Pratinjau Foto Profil"
