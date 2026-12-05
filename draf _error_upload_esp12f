@@ -1,0 +1,1001 @@
+162 |         IPAddress& operator=(const ipv4_addr& fw_addr)   { setV4(); v4() = fw_addr.addr;  return *this; }
+      |                                    ^~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/ipv4_addr.h:37:19: error: 'ip4_addr' does not name a type; did you mean 'ip_addr'?
+   37 | #define ipv4_addr ip4_addr
+      |                   ^~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:163:36: note: in expansion of macro 'ipv4_addr'
+  163 |         IPAddress& operator=(const ipv4_addr* fw_addr)   { setV4(); v4() = fw_addr->addr; return *this; }
+      |                                    ^~~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:31,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:165:24: error: expected type-specifier before 'ip_addr_t'
+  165 |         operator       ip_addr_t () const { return  _ip; }
+      |                        ^~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:166:24: error: ISO C++ forbids declaration of 'type name' with no type [-fpermissive]
+  166 |         operator const ip_addr_t*() const { return &_ip; }
+      |                        ^~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:166:9: error: 'operator const int' does not name a type; did you mean '_iconv_t'?
+  166 |         operator const ip_addr_t*() const { return &_ip; }
+      |         ^~~~~~~~
+      |         _iconv_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:167:24: error: 'ip_addr_t' does not name a type; did you mean 'in_addr_t'?
+  167 |         operator       ip_addr_t*()       { return &_ip; }
+      |                        ^~~~~~~~~
+      |                        in_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h: In constructor 'IPAddress::IPAddress(long unsigned int)':
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:71:52: error: ambiguous overload for 'operator=' (operand types are 'IPAddress' and 'long unsigned int')
+   71 |         IPAddress(unsigned long address) { *this = address; }
+      |                                                    ^~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:133:20: note: candidate: 'IPAddress& IPAddress::operator=(uint32_t)'
+  133 |         IPAddress& operator=(uint32_t address);
+      |                    ^~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:134:20: note: candidate: 'constexpr IPAddress& IPAddress::operator=(const IPAddress&)'
+  134 |         IPAddress& operator=(const IPAddress&) = default;
+      |                    ^~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:162:20: note: candidate: 'IPAddress& IPAddress::operator=(const int&)'
+  162 |         IPAddress& operator=(const ipv4_addr& fw_addr)   { setV4(); v4() = fw_addr.addr;  return *this; }
+      |                    ^~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/ipv4_addr.h:41,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/user_interface.h:37,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/glue.h:60,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/arch/cc.h:61,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/arch.h:48,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/debug.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwipopts.h:3557,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/opt.h:51,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/init.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/wl_definitions.h:72,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:28,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h: In member function 'const uint32_t& IPAddress::v4() const':
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:88:55: error: '_ip' was not declared in this scope
+   88 |         const uint32_t& v4() const { return ip_2_ip4(&_ip)->addr; }
+      |                                                       ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:282:50: note: in definition of macro 'ip_2_ip4'
+  282 | #define ip_2_ip4(ipaddr)                        (ipaddr)
+      |                                                  ^~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h: In member function 'uint32_t& IPAddress::v4()':
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:89:55: error: '_ip' was not declared in this scope
+   89 |               uint32_t& v4()       { return ip_2_ip4(&_ip)->addr; }
+      |                                                       ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:282:50: note: in definition of macro 'ip_2_ip4'
+  282 | #define ip_2_ip4(ipaddr)                        (ipaddr)
+      |                                                  ^~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:43,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/ipv4_addr.h:41,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/user_interface.h:37,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/glue.h:60,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/arch/cc.h:61,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/arch.h:48,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/debug.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwipopts.h:3557,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/opt.h:51,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/init.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/wl_definitions.h:72,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:28,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h: In member function 'bool IPAddress::operator==(const IPAddress&) const':
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:92:33: error: '_ip' was not declared in this scope
+   92 |             return ip_addr_cmp(&_ip, &addr._ip);
+      |                                 ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:145:38: note: in definition of macro 'ip4_addr_cmp'
+  145 | #define ip4_addr_cmp(addr1, addr2) ((addr1)->addr == (addr2)->addr)
+      |                                      ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:92:20: note: in expansion of macro 'ip_addr_cmp'
+   92 |             return ip_addr_cmp(&_ip, &addr._ip);
+      |                    ^~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:92:44: error: 'const class IPAddress' has no member named '_ip'
+   92 |             return ip_addr_cmp(&_ip, &addr._ip);
+      |                                            ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:145:55: note: in definition of macro 'ip4_addr_cmp'
+  145 | #define ip4_addr_cmp(addr1, addr2) ((addr1)->addr == (addr2)->addr)
+      |                                                       ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:92:20: note: in expansion of macro 'ip_addr_cmp'
+   92 |             return ip_addr_cmp(&_ip, &addr._ip);
+      |                    ^~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h: In member function 'bool IPAddress::operator!=(const IPAddress&) const':
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:95:34: error: '_ip' was not declared in this scope
+   95 |             return !ip_addr_cmp(&_ip, &addr._ip);
+      |                                  ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:145:38: note: in definition of macro 'ip4_addr_cmp'
+  145 | #define ip4_addr_cmp(addr1, addr2) ((addr1)->addr == (addr2)->addr)
+      |                                      ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:95:21: note: in expansion of macro 'ip_addr_cmp'
+   95 |             return !ip_addr_cmp(&_ip, &addr._ip);
+      |                     ^~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:95:45: error: 'const class IPAddress' has no member named '_ip'
+   95 |             return !ip_addr_cmp(&_ip, &addr._ip);
+      |                                             ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:145:55: note: in definition of macro 'ip4_addr_cmp'
+  145 | #define ip4_addr_cmp(addr1, addr2) ((addr1)->addr == (addr2)->addr)
+      |                                                       ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:95:21: note: in expansion of macro 'ip_addr_cmp'
+   95 |             return !ip_addr_cmp(&_ip, &addr._ip);
+      |                     ^~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h: In member function 'uint8_t IPAddress::operator[](int) const':
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:183:46: error: 'u8_t' was not declared in this scope; did you mean 'u8'?
+  183 | #define ip4_addr_get_byte_val(ipaddr, idx) ((u8_t)(((ipaddr).addr >> (idx * 8)) & 0xff))
+      |                                              ^~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:121:20: note: in expansion of macro 'ip4_addr_get_byte_val'
+  121 |             return ip4_addr_get_byte_val(*ip_2_ip4(&_ip), index);
+      |                    ^~~~~~~~~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:121:53: error: '_ip' was not declared in this scope
+  121 |             return ip4_addr_get_byte_val(*ip_2_ip4(&_ip), index);
+      |                                                     ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:183:54: note: in definition of macro 'ip4_addr_get_byte_val'
+  183 | #define ip4_addr_get_byte_val(ipaddr, idx) ((u8_t)(((ipaddr).addr >> (idx * 8)) & 0xff))
+      |                                                      ^~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:121:43: note: in expansion of macro 'ip_2_ip4'
+  121 |             return ip4_addr_get_byte_val(*ip_2_ip4(&_ip), index);
+      |                                           ^~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:31,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h: In constructor 'IPAddress::IPAddress(const int&)':
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:159:73: error: request for member 'addr' in 'fw_addr', which is of non-class type 'const int'
+  159 |         IPAddress(const ipv4_addr& fw_addr)   { setV4(); v4() = fw_addr.addr; }
+      |                                                                         ^~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h: In constructor 'IPAddress::IPAddress(const int*)':
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:160:74: error: request for member 'addr' in '* fw_addr', which is of non-class type 'const int'
+  160 |         IPAddress(const ipv4_addr* fw_addr)   { setV4(); v4() = fw_addr->addr; }
+      |                                                                          ^~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h: In member function 'IPAddress& IPAddress::operator=(const int&)':
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:162:84: error: request for member 'addr' in 'fw_addr', which is of non-class type 'const int'
+  162 |         IPAddress& operator=(const ipv4_addr& fw_addr)   { setV4(); v4() = fw_addr.addr;  return *this; }
+      |                                                                                    ^~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h: In member function 'IPAddress& IPAddress::operator=(const int*)':
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:163:85: error: request for member 'addr' in '* fw_addr', which is of non-class type 'const int'
+  163 |         IPAddress& operator=(const ipv4_addr* fw_addr)   { setV4(); v4() = fw_addr->addr; return *this; }
+      |                                                                                     ^~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:43,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/ipv4_addr.h:41,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/user_interface.h:37,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/glue.h:60,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/arch/cc.h:61,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/arch.h:48,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/debug.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwipopts.h:3557,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/opt.h:51,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/init.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/wl_definitions.h:72,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:28,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h: In member function 'bool IPAddress::isLocal() const':
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:172:61: error: '_ip' was not declared in this scope
+  172 |         bool isLocal () const { return ip_addr_islinklocal(&_ip); }
+      |                                                             ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:158:40: note: in definition of macro 'ip4_addr_islinklocal'
+  158 | #define ip4_addr_islinklocal(addr1) (((addr1)->addr & PP_HTONL(0xffff0000UL)) == PP_HTONL(0xa9fe0000UL))
+      |                                        ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:172:40: note: in expansion of macro 'ip_addr_islinklocal'
+  172 |         bool isLocal () const { return ip_addr_islinklocal(&_ip); }
+      |                                        ^~~~~~~~~~~~~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:41,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/ipv4_addr.h:41,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/user_interface.h:37,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/glue.h:60,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/arch/cc.h:61,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/arch.h:48,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/debug.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwipopts.h:3557,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/opt.h:51,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/init.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/wl_definitions.h:72,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:28,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/def.h:110:31: error: 'u32_t' was not declared in this scope; did you mean 'u32'?
+  110 | #define PP_HTONL(x) ((((x) & (u32_t)0x000000ffUL) << 24) | \
+      |                               ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:158:55: note: in expansion of macro 'PP_HTONL'
+  158 | #define ip4_addr_islinklocal(addr1) (((addr1)->addr & PP_HTONL(0xffff0000UL)) == PP_HTONL(0xa9fe0000UL))
+      |                                                       ^~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:303:49: note: in expansion of macro 'ip4_addr_islinklocal'
+  303 | #define ip_addr_islinklocal(ipaddr)             ip4_addr_islinklocal(ipaddr)
+      |                                                 ^~~~~~~~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:172:40: note: in expansion of macro 'ip_addr_islinklocal'
+  172 |         bool isLocal () const { return ip_addr_islinklocal(&_ip); }
+      |                                        ^~~~~~~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/def.h:110:37: error: expected ')' before numeric constant
+  110 | #define PP_HTONL(x) ((((x) & (u32_t)0x000000ffUL) << 24) | \
+      |                       ~             ^~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:158:55: note: in expansion of macro 'PP_HTONL'
+  158 | #define ip4_addr_islinklocal(addr1) (((addr1)->addr & PP_HTONL(0xffff0000UL)) == PP_HTONL(0xa9fe0000UL))
+      |                                                       ^~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:303:49: note: in expansion of macro 'ip4_addr_islinklocal'
+  303 | #define ip_addr_islinklocal(ipaddr)             ip4_addr_islinklocal(ipaddr)
+      |                                                 ^~~~~~~~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:172:40: note: in expansion of macro 'ip_addr_islinklocal'
+  172 |         bool isLocal () const { return ip_addr_islinklocal(&_ip); }
+      |                                        ^~~~~~~~~~~~~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:31,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:172:65: error: expected ')' before ';' token
+  172 |         bool isLocal () const { return ip_addr_islinklocal(&_ip); }
+      |                                                                 ^
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:41,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/ipv4_addr.h:41,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/user_interface.h:37,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/glue.h:60,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/arch/cc.h:61,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/arch.h:48,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/debug.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwipopts.h:3557,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/opt.h:51,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/init.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/wl_definitions.h:72,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:28,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/def.h:110:22: note: to match this '('
+  110 | #define PP_HTONL(x) ((((x) & (u32_t)0x000000ffUL) << 24) | \
+      |                      ^
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:158:55: note: in expansion of macro 'PP_HTONL'
+  158 | #define ip4_addr_islinklocal(addr1) (((addr1)->addr & PP_HTONL(0xffff0000UL)) == PP_HTONL(0xa9fe0000UL))
+      |                                                       ^~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:303:49: note: in expansion of macro 'ip4_addr_islinklocal'
+  303 | #define ip_addr_islinklocal(ipaddr)             ip4_addr_islinklocal(ipaddr)
+      |                                                 ^~~~~~~~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:172:40: note: in expansion of macro 'ip_addr_islinklocal'
+  172 |         bool isLocal () const { return ip_addr_islinklocal(&_ip); }
+      |                                        ^~~~~~~~~~~~~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:31,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:172:65: error: expected ')' before ';' token
+  172 |         bool isLocal () const { return ip_addr_islinklocal(&_ip); }
+      |                                                                 ^
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:41,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/ipv4_addr.h:41,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/user_interface.h:37,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/glue.h:60,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/arch/cc.h:61,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/arch.h:48,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/debug.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwipopts.h:3557,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/opt.h:51,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/init.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/wl_definitions.h:72,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:28,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/def.h:110:21: note: to match this '('
+  110 | #define PP_HTONL(x) ((((x) & (u32_t)0x000000ffUL) << 24) | \
+      |                     ^
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:158:55: note: in expansion of macro 'PP_HTONL'
+  158 | #define ip4_addr_islinklocal(addr1) (((addr1)->addr & PP_HTONL(0xffff0000UL)) == PP_HTONL(0xa9fe0000UL))
+      |                                                       ^~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:303:49: note: in expansion of macro 'ip4_addr_islinklocal'
+  303 | #define ip_addr_islinklocal(ipaddr)             ip4_addr_islinklocal(ipaddr)
+      |                                                 ^~~~~~~~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:172:40: note: in expansion of macro 'ip_addr_islinklocal'
+  172 |         bool isLocal () const { return ip_addr_islinklocal(&_ip); }
+      |                                        ^~~~~~~~~~~~~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:31,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:172:65: error: expected ')' before ';' token
+  172 |         bool isLocal () const { return ip_addr_islinklocal(&_ip); }
+      |                                                                 ^
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:43,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/ipv4_addr.h:41,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/user_interface.h:37,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/glue.h:60,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/arch/cc.h:61,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/arch.h:48,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/debug.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwipopts.h:3557,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/opt.h:51,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/init.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/wl_definitions.h:72,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:28,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:158:38: note: to match this '('
+  158 | #define ip4_addr_islinklocal(addr1) (((addr1)->addr & PP_HTONL(0xffff0000UL)) == PP_HTONL(0xa9fe0000UL))
+      |                                      ^
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:303:49: note: in expansion of macro 'ip4_addr_islinklocal'
+  303 | #define ip_addr_islinklocal(ipaddr)             ip4_addr_islinklocal(ipaddr)
+      |                                                 ^~~~~~~~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:172:40: note: in expansion of macro 'ip_addr_islinklocal'
+  172 |         bool isLocal () const { return ip_addr_islinklocal(&_ip); }
+      |                                        ^~~~~~~~~~~~~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:31,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:172:65: error: expected ')' before ';' token
+  172 |         bool isLocal () const { return ip_addr_islinklocal(&_ip); }
+      |                                                                 ^
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:43,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/ipv4_addr.h:41,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/user_interface.h:37,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/glue.h:60,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/arch/cc.h:61,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/arch.h:48,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/debug.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwipopts.h:3557,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/opt.h:51,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/init.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/wl_definitions.h:72,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:28,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:158:37: note: to match this '('
+  158 | #define ip4_addr_islinklocal(addr1) (((addr1)->addr & PP_HTONL(0xffff0000UL)) == PP_HTONL(0xa9fe0000UL))
+      |                                     ^
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:303:49: note: in expansion of macro 'ip4_addr_islinklocal'
+  303 | #define ip_addr_islinklocal(ipaddr)             ip4_addr_islinklocal(ipaddr)
+      |                                                 ^~~~~~~~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/IPAddress.h:172:40: note: in expansion of macro 'ip_addr_islinklocal'
+  172 |         bool isLocal () const { return ip_addr_islinklocal(&_ip); }
+      |                                        ^~~~~~~~~~~~~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/arch/cc.h:37,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/arch.h:48,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/debug.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwipopts.h:3557,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/opt.h:51,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/init.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/wl_definitions.h:72,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:28,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/err.h: At global scope:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip-err-t.h:10:20: error: 's32_t' does not name a type; did you mean 's32'?
+   10 | #define LWIP_ERR_T s32_t
+      |                    ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/err.h:94:9: note: in expansion of macro 'LWIP_ERR_T'
+   94 | typedef LWIP_ERR_T err_t;
+      |         ^~~~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiGeneric.h:29,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiSTA.h:28,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:34,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/dns.h:90:14: error: 'ip_addr_t' does not name a type; did you mean 'in_addr_t'?
+   90 | extern const ip_addr_t dns_mquery_v4group;
+      |              ^~~~~~~~~
+      |              in_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/dns.h:103:60: error: 'ip_addr_t' does not name a type; did you mean 'in_addr_t'?
+  103 | typedef void (*dns_found_callback)(const char *name, const ip_addr_t *ipaddr, void *callback_arg);
+      |                                                            ^~~~~~~~~
+      |                                                            in_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/dns.h:107:18: error: variable or field 'dns_setserver' declared void
+  107 | void             dns_setserver(u8_t numdns, const ip_addr_t *dnsserver);
+      |                  ^~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/dns.h:107:32: error: 'u8_t' was not declared in this scope; did you mean 'u8'?
+  107 | void             dns_setserver(u8_t numdns, const ip_addr_t *dnsserver);
+      |                                ^~~~
+      |                                u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/dns.h:107:45: error: expected primary-expression before 'const'
+  107 | void             dns_setserver(u8_t numdns, const ip_addr_t *dnsserver);
+      |                                             ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/dns.h:108:7: error: 'ip_addr_t' does not name a type; did you mean 'in_addr_t'?
+  108 | const ip_addr_t* dns_getserver(u8_t numdns);
+      |       ^~~~~~~~~
+      |       in_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/dns.h:109:1: error: 'err_t' does not name a type
+  109 | err_t            dns_gethostbyname(const char *hostname, ip_addr_t *addr,
+      | ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/dns.h:111:1: error: 'err_t' does not name a type
+  111 | err_t            dns_gethostbyname_addrtype(const char *hostname, ip_addr_t *addr,
+      | ^~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:49,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipIntf.h:27,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiSTA.h:30,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:34,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:200:3: error: 'u16_t' does not name a type; did you mean 'u16'?
+  200 |   u16_t tot_len;
+      |   ^~~~~
+      |   u16
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:203:3: error: 'u16_t' does not name a type; did you mean 'u16'?
+  203 |   u16_t len;
+      |   ^~~~~
+      |   u16
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:208:3: error: 'u8_t' does not name a type; did you mean 'u8'?
+  208 |   u8_t type_internal;
+      |   ^~~~
+      |   u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:211:3: error: 'u8_t' does not name a type; did you mean 'u8'?
+  211 |   u8_t flags;
+      |   ^~~~
+      |   u8
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/opt.h:51,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/init.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/wl_definitions.h:72,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:28,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwipopts.h:1568:41: error: 'u8_t' does not name a type; did you mean 'u8'?
+ 1568 | #define LWIP_PBUF_REF_T                 u8_t
+      |                                         ^~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:218:3: note: in expansion of macro 'LWIP_PBUF_REF_T'
+  218 |   LWIP_PBUF_REF_T ref;
+      |   ^~~~~~~~~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:49,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipIntf.h:27,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiSTA.h:30,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:34,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:221:3: error: 'u8_t' does not name a type; did you mean 'u8'?
+  221 |   u8_t if_idx;
+      |   ^~~~
+      |   u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:258:17: error: 'u8_t' does not name a type; did you mean 'u8'?
+  258 | extern volatile u8_t pbuf_free_ooseq_pending;
+      |                 ^~~~
+      |                 u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:275:39: error: 'u16_t' has not been declared
+  275 | struct pbuf *pbuf_alloc(pbuf_layer l, u16_t length, pbuf_type type);
+      |                                       ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:276:50: error: 'u16_t' has not been declared
+  276 | struct pbuf *pbuf_alloc_reference(void *payload, u16_t length, pbuf_type type);
+      |                                                  ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:282:35: error: 'u16_t' has not been declared
+  282 | void pbuf_realloc(struct pbuf *p, u16_t size);
+      |                                   ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:286:1: error: 'u8_t' does not name a type; did you mean 'u8'?
+  286 | u8_t pbuf_header(struct pbuf *p, s16_t header_size);
+      | ^~~~
+      | u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:287:1: error: 'u8_t' does not name a type; did you mean 'u8'?
+  287 | u8_t pbuf_header_force(struct pbuf *p, s16_t header_size);
+      | ^~~~
+      | u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:288:1: error: 'u8_t' does not name a type; did you mean 'u8'?
+  288 | u8_t pbuf_add_header(struct pbuf *p, size_t header_size_increment);
+      | ^~~~
+      | u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:289:1: error: 'u8_t' does not name a type; did you mean 'u8'?
+  289 | u8_t pbuf_add_header_force(struct pbuf *p, size_t header_size_increment);
+      | ^~~~
+      | u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:290:1: error: 'u8_t' does not name a type; did you mean 'u8'?
+  290 | u8_t pbuf_remove_header(struct pbuf *p, size_t header_size);
+      | ^~~~
+      | u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:291:47: error: 'u16_t' has not been declared
+  291 | struct pbuf *pbuf_free_header(struct pbuf *q, u16_t size);
+      |                                               ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:293:1: error: 'u8_t' does not name a type; did you mean 'u8'?
+  293 | u8_t pbuf_free(struct pbuf *p);
+      | ^~~~
+      | u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:294:1: error: 'u16_t' does not name a type; did you mean 'u16'?
+  294 | u16_t pbuf_clen(const struct pbuf *p);
+      | ^~~~~
+      | u16
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:298:1: error: 'err_t' does not name a type
+  298 | err_t pbuf_copy(struct pbuf *p_to, const struct pbuf *p_from);
+      | ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:299:1: error: 'err_t' does not name a type
+  299 | err_t pbuf_copy_partial_pbuf(struct pbuf *p_to, const struct pbuf *p_from, u16_t copy_len, u16_t offset);
+      | ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:300:1: error: 'u16_t' does not name a type; did you mean 'u16'?
+  300 | u16_t pbuf_copy_partial(const struct pbuf *p, void *dataptr, u16_t len, u16_t offset);
+      | ^~~~~
+      | u16
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:301:79: error: 'u16_t' has not been declared
+  301 | void *pbuf_get_contiguous(const struct pbuf *p, void *buffer, size_t bufsize, u16_t len, u16_t offset);
+      |                                                                               ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:301:90: error: 'u16_t' has not been declared
+  301 | void *pbuf_get_contiguous(const struct pbuf *p, void *buffer, size_t bufsize, u16_t len, u16_t offset);
+      |                                                                                          ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:302:1: error: 'err_t' does not name a type
+  302 | err_t pbuf_take(struct pbuf *buf, const void *dataptr, u16_t len);
+      | ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:303:1: error: 'err_t' does not name a type
+  303 | err_t pbuf_take_at(struct pbuf *buf, const void *dataptr, u16_t len, u16_t offset);
+      | ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:304:41: error: 'u16_t' has not been declared
+  304 | struct pbuf *pbuf_skip(struct pbuf* in, u16_t in_offset, u16_t* out_offset);
+      |                                         ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:304:58: error: 'u16_t' has not been declared
+  304 | struct pbuf *pbuf_skip(struct pbuf* in, u16_t in_offset, u16_t* out_offset);
+      |                                                          ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:315:1: error: 'u8_t' does not name a type; did you mean 'u8'?
+  315 | u8_t pbuf_get_at(const struct pbuf* p, u16_t offset);
+      | ^~~~
+      | u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:316:43: error: 'u16_t' has not been declared
+  316 | int pbuf_try_get_at(const struct pbuf* p, u16_t offset);
+      |                                           ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:317:34: error: 'u16_t' has not been declared
+  317 | void pbuf_put_at(struct pbuf* p, u16_t offset, u8_t data);
+      |                                  ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:317:48: error: 'u8_t' has not been declared
+  317 | void pbuf_put_at(struct pbuf* p, u16_t offset, u8_t data);
+      |                                                ^~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:318:1: error: 'u16_t' does not name a type; did you mean 'u16'?
+  318 | u16_t pbuf_memcmp(const struct pbuf* p, u16_t offset, const void* s2, u16_t n);
+      | ^~~~~
+      | u16
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:319:1: error: 'u16_t' does not name a type; did you mean 'u16'?
+  319 | u16_t pbuf_memfind(const struct pbuf* p, const void* mem, u16_t mem_len, u16_t start_offset);
+      | ^~~~~
+      | u16
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/pbuf.h:320:1: error: 'u16_t' does not name a type; did you mean 'u16'?
+  320 | u16_t pbuf_strstr(const struct pbuf* p, const char* substr);
+      | ^~~~~
+      | u16
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/memp.h:58,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/stats.h:43,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:50,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipIntf.h:27,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiSTA.h:30,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:34,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/priv/memp_priv.h:119:3: error: 'u16_t' does not name a type; did you mean 'u16'?
+  119 |   u16_t size;
+      |   ^~~~~
+      |   u16
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipIntf.h:27,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiSTA.h:30,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:34,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:168:9: error: ISO C++ forbids declaration of 'err_t' with no type [-fpermissive]
+  168 | typedef err_t (*netif_init_fn)(struct netif *netif);
+      |         ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:168:9: error: typedef 'err_t' is initialized (use 'decltype' instead)
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:168:17: error: 'netif_init_fn' was not declared in this scope; did you mean 'netif_is_up'?
+  168 | typedef err_t (*netif_init_fn)(struct netif *netif);
+      |                 ^~~~~~~~~~~~~
+      |                 netif_is_up
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:178:9: error: ISO C++ forbids declaration of 'err_t' with no type [-fpermissive]
+  178 | typedef err_t (*netif_input_fn)(struct pbuf *p, struct netif *inp);
+      |         ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:178:9: error: typedef 'err_t' is initialized (use 'decltype' instead)
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:178:17: error: 'netif_input_fn' was not declared in this scope; did you mean 'netif_ip4_gw'?
+  178 | typedef err_t (*netif_input_fn)(struct pbuf *p, struct netif *inp);
+      |                 ^~~~~~~~~~~~~~
+      |                 netif_ip4_gw
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:189:9: error: ISO C++ forbids declaration of 'err_t' with no type [-fpermissive]
+  189 | typedef err_t (*netif_output_fn)(struct netif *netif, struct pbuf *p,
+      |         ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:189:9: error: typedef 'err_t' is initialized (use 'decltype' instead)
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:189:17: error: 'netif_output_fn' was not declared in this scope
+  189 | typedef err_t (*netif_output_fn)(struct netif *netif, struct pbuf *p,
+      |                 ^~~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:212:9: error: ISO C++ forbids declaration of 'err_t' with no type [-fpermissive]
+  212 | typedef err_t (*netif_linkoutput_fn)(struct netif *netif, struct pbuf *p);
+      |         ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:212:9: error: typedef 'err_t' is initialized (use 'decltype' instead)
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:212:17: error: 'netif_linkoutput_fn' was not declared in this scope
+  212 | typedef err_t (*netif_linkoutput_fn)(struct netif *netif, struct pbuf *p);
+      |                 ^~~~~~~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:217:9: error: ISO C++ forbids declaration of 'err_t' with no type [-fpermissive]
+  217 | typedef err_t (*netif_igmp_mac_filter_fn)(struct netif *netif,
+      |         ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:217:9: error: typedef 'err_t' is initialized (use 'decltype' instead)
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:217:17: error: 'netif_igmp_mac_filter_fn' was not declared in this scope; did you mean 'netif_set_igmp_mac_filter'?
+  217 | typedef err_t (*netif_igmp_mac_filter_fn)(struct netif *netif,
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~
+      |                 netif_set_igmp_mac_filter
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:244:9: error: 'u8_t' does not name a type; did you mean 'u8'?
+  244 | typedef u8_t netif_addr_idx_t;
+      |         ^~~~
+      |         u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:268:3: error: 'ip_addr_t' does not name a type; did you mean 'in_addr_t'?
+  268 |   ip_addr_t ip_addr;
+      |   ^~~~~~~~~
+      |   in_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:269:3: error: 'ip_addr_t' does not name a type; did you mean 'in_addr_t'?
+  269 |   ip_addr_t netmask;
+      |   ^~~~~~~~~
+      |   in_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:270:3: error: 'ip_addr_t' does not name a type; did you mean 'in_addr_t'?
+  270 |   ip_addr_t gw;
+      |   ^~~~~~~~~
+      |   in_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:288:3: error: 'netif_input_fn' does not name a type; did you mean 'netif_ip4_gw'?
+  288 |   netif_input_fn input;
+      |   ^~~~~~~~~~~~~~
+      |   netif_ip4_gw
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:294:3: error: 'netif_output_fn' does not name a type
+  294 |   netif_output_fn output;
+      |   ^~~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:299:3: error: 'netif_linkoutput_fn' does not name a type
+  299 |   netif_linkoutput_fn linkoutput;
+      |   ^~~~~~~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:332:3: error: 'u16_t' does not name a type; did you mean 'u16'?
+  332 |   u16_t chksum_flags;
+      |   ^~~~~
+      |   u16
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:335:3: error: 'u16_t' does not name a type; did you mean 'u16'?
+  335 |   u16_t mtu;
+      |   ^~~~~
+      |   u16
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:341:3: error: 'u8_t' does not name a type; did you mean 'u8'?
+  341 |   u8_t hwaddr[NETIF_MAX_HWADDR_LEN];
+      |   ^~~~
+      |   u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:343:3: error: 'u8_t' does not name a type; did you mean 'u8'?
+  343 |   u8_t hwaddr_len;
+      |   ^~~~
+      |   u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:345:3: error: 'u8_t' does not name a type; did you mean 'u8'?
+  345 |   u8_t flags;
+      |   ^~~~
+      |   u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:350:3: error: 'u8_t' does not name a type; did you mean 'u8'?
+  350 |   u8_t num;
+      |   ^~~~
+      |   u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:372:3: error: 'netif_igmp_mac_filter_fn' does not name a type; did you mean 'netif_set_igmp_mac_filter'?
+  372 |   netif_igmp_mac_filter_fn igmp_mac_filter;
+      |   ^~~~~~~~~~~~~~~~~~~~~~~~
+      |   netif_set_igmp_mac_filter
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:395:3: error: 'u8_t' does not name a type; did you mean 'u8'?
+  395 |   u8_t napt;
+      |   ^~~~
+      |   u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:420:66: error: 'netif_init_fn' has not been declared
+  420 | struct netif *netif_add_noaddr(struct netif *netif, void *state, netif_init_fn init, netif_input_fn input);
+      |                                                                  ^~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:420:86: error: 'netif_input_fn' has not been declared
+  420 | struct netif *netif_add_noaddr(struct netif *netif, void *state, netif_init_fn init, netif_input_fn input);
+      |                                                                                      ^~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:424:35: error: 'ip4_addr_t' does not name a type; did you mean 'ipv4_addr_t'?
+  424 |                             const ip4_addr_t *ipaddr, const ip4_addr_t *netmask, const ip4_addr_t *gw,
+      |                                   ^~~~~~~~~~
+      |                                   ipv4_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:424:61: error: 'ip4_addr_t' does not name a type; did you mean 'ipv4_addr_t'?
+  424 |                             const ip4_addr_t *ipaddr, const ip4_addr_t *netmask, const ip4_addr_t *gw,
+      |                                                             ^~~~~~~~~~
+      |                                                             ipv4_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:424:88: error: 'ip4_addr_t' does not name a type; did you mean 'ipv4_addr_t'?
+  424 |                             const ip4_addr_t *ipaddr, const ip4_addr_t *netmask, const ip4_addr_t *gw,
+      |                                                                                        ^~~~~~~~~~
+      |                                                                                        ipv4_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:425:42: error: 'netif_init_fn' has not been declared
+  425 |                             void *state, netif_init_fn init, netif_input_fn input);
+      |                                          ^~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:425:62: error: 'netif_input_fn' has not been declared
+  425 |                             void *state, netif_init_fn init, netif_input_fn input);
+      |                                                              ^~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:426:48: error: 'ip4_addr_t' does not name a type; did you mean 'ipv4_addr_t'?
+  426 | void netif_set_addr(struct netif *netif, const ip4_addr_t *ipaddr, const ip4_addr_t *netmask,
+      |                                                ^~~~~~~~~~
+      |                                                ipv4_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:426:74: error: 'ip4_addr_t' does not name a type; did you mean 'ipv4_addr_t'?
+  426 | void netif_set_addr(struct netif *netif, const ip4_addr_t *ipaddr, const ip4_addr_t *netmask,
+      |                                                                          ^~~~~~~~~~
+      |                                                                          ipv4_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:427:27: error: 'ip4_addr_t' does not name a type; did you mean 'ipv4_addr_t'?
+  427 |                     const ip4_addr_t *gw);
+      |                           ^~~~~~~~~~
+      |                           ipv4_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:442:50: error: 'ip4_addr_t' does not name a type; did you mean 'ipv4_addr_t'?
+  442 | void netif_set_ipaddr(struct netif *netif, const ip4_addr_t *ipaddr);
+      |                                                  ^~~~~~~~~~
+      |                                                  ipv4_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:443:51: error: 'ip4_addr_t' does not name a type; did you mean 'ipv4_addr_t'?
+  443 | void netif_set_netmask(struct netif *netif, const ip4_addr_t *netmask);
+      |                                                   ^~~~~~~~~~
+      |                                                   ipv4_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:444:46: error: 'ip4_addr_t' does not name a type; did you mean 'ipv4_addr_t'?
+  444 | void netif_set_gw(struct netif *netif, const ip4_addr_t *gw);
+      |                                              ^~~~~~~~~~
+      |                                              ipv4_addr_t
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipIntf.h:27,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiSTA.h:30,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:34,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:514:1: error: 'err_t' does not name a type
+  514 | err_t netif_input(struct pbuf *p, struct netif *inp);
+      | ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:558:1: error: 'u8_t' does not name a type; did you mean 'u8'?
+  558 | u8_t netif_name_to_index(const char *name);
+      | ^~~~
+      | u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:559:28: error: 'u8_t' was not declared in this scope; did you mean 'u8'?
+  559 | char * netif_index_to_name(u8_t idx, char *name);
+      |                            ^~~~
+      |                            u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:559:38: error: expected primary-expression before 'char'
+  559 | char * netif_index_to_name(u8_t idx, char *name);
+      |                                      ^~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:559:48: error: expression list treated as compound expression in initializer [-fpermissive]
+  559 | char * netif_index_to_name(u8_t idx, char *name);
+      |                                                ^
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:560:34: error: 'u8_t' was not declared in this scope; did you mean 'u8'?
+  560 | struct netif* netif_get_by_index(u8_t idx);
+      |                                  ^~~~
+      |                                  u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:571:9: error: 'u16_t' does not name a type; did you mean 'u16'?
+  571 | typedef u16_t netif_nsc_reason_t;
+      |         ^~~~~
+      |         u16
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:607:5: error: 'u8_t' does not name a type; did you mean 'u8'?
+  607 |     u8_t state;
+      |     ^~~~
+      |     u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:613:5: error: 'u8_t' does not name a type; did you mean 'u8'?
+  613 |     u8_t state;
+      |     ^~~~
+      |     u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:619:11: error: 'ip_addr_t' does not name a type; did you mean 'in_addr_t'?
+  619 |     const ip_addr_t* old_address;
+      |           ^~~~~~~~~
+      |           in_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:620:11: error: 'ip_addr_t' does not name a type; did you mean 'in_addr_t'?
+  620 |     const ip_addr_t* old_netmask;
+      |           ^~~~~~~~~
+      |           in_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:621:11: error: 'ip_addr_t' does not name a type; did you mean 'in_addr_t'?
+  621 |     const ip_addr_t* old_gw;
+      |           ^~~~~~~~~
+      |           in_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:627:5: error: 's8_t' does not name a type; did you mean 's8'?
+  627 |     s8_t addr_index;
+      |     ^~~~
+      |     s8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:629:11: error: 'ip_addr_t' does not name a type; did you mean 'in_addr_t'?
+  629 |     const ip_addr_t* old_address;
+      |           ^~~~~~~~~
+      |           in_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:635:5: error: 's8_t' does not name a type; did you mean 's8'?
+  635 |     s8_t addr_index;
+      |     ^~~~
+      |     s8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:637:5: error: 'u8_t' does not name a type; did you mean 'u8'?
+  637 |     u8_t old_state;
+      |     ^~~~
+      |     u8
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:639:11: error: 'ip_addr_t' does not name a type; did you mean 'in_addr_t'?
+  639 |     const ip_addr_t* address;
+      |           ^~~~~~~~~
+      |           in_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/netif.h:651:60: error: 'netif_nsc_reason_t' has not been declared
+  651 | typedef void (*netif_ext_callback_fn)(struct netif* netif, netif_nsc_reason_t reason, const netif_ext_callback_args_t* args);
+      |                                                            ^~~~~~~~~~~~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:34,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiSTA.h:40:9: error: 'wl_status_t' does not name a type
+   40 |         wl_status_t begin(const char* ssid, const char *passphrase = NULL, int32_t channel = 0, const uint8_t* bssid = NULL, bool connect = true);
+      |         ^~~~~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:34,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiSTA.h:41:9: error: 'wl_status_t' does not name a type
+   41 |         wl_status_t begin(char* ssid, char *passphrase = NULL, int32_t channel = 0, const uint8_t* bssid = NULL, bool connect = true);
+      |         ^~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiSTA.h:42:9: error: 'wl_status_t' does not name a type
+   42 |         wl_status_t begin(const String& ssid, const String& passphrase = emptyString, int32_t channel = 0, const uint8_t* bssid = NULL, bool connect = true);
+      |         ^~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiSTA.h:43:9: error: 'wl_status_t' does not name a type
+   43 |         wl_status_t begin();
+      |         ^~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiSTA.h:77:9: error: 'wl_status_t' does not name a type
+   77 |         wl_status_t status();
+      |         ^~~~~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiAP.h:30,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:35,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:76:48: error: 'ip4_addr_t' does not name a type; did you mean 'ipv4_addr_t'?
+   76 |         OptionsBuffer& add(uint8_t code, const ip4_addr_t* addr)
+      |                                                ^~~~~~~~~~
+      |                                                ipv4_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:136:17: error: 'ip4_addr_t' has not been declared
+  136 |     void setDns(ip4_addr_t addr)
+      |                 ^~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:141:5: error: 'ip4_addr_t' does not name a type; did you mean 'ipv4_addr_t'?
+  141 |     ip4_addr_t getDns() const
+      |     ^~~~~~~~~~
+      |     ipv4_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:207:48: error: 'u16_t' has not been declared
+  207 |     sint16_t    parse_msg(struct dhcps_msg* m, u16_t len);
+      |                                                ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:208:85: error: 'ip_addr_t' does not name a type; did you mean 'in_addr_t'?
+  208 |     static void S_handle_dhcp(void* arg, struct udp_pcb* pcb, struct pbuf* p, const ip_addr_t* addr,
+      |                                                                                     ^~~~~~~~~
+      |                                                                                     in_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:210:67: error: 'ip_addr_t' does not name a type; did you mean 'in_addr_t'?
+  210 |     void   handle_dhcp(struct udp_pcb* pcb, struct pbuf* p, const ip_addr_t* addr, uint16_t port);
+      |                                                                   ^~~~~~~~~
+      |                                                                   in_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:219:5: error: 'ip_addr_t' does not name a type; did you mean 'in_addr_t'?
+  219 |     ip_addr_t       broadcast_dhcps {};
+      |     ^~~~~~~~~
+      |     in_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:220:5: error: 'ip4_addr_t' does not name a type; did you mean 'ipv4_addr_t'?
+  220 |     ip4_addr_t      server_address {};
+      |     ^~~~~~~~~~
+      |     ipv4_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:221:5: error: 'ip4_addr_t' does not name a type; did you mean 'ipv4_addr_t'?
+  221 |     ip4_addr_t      client_address {};
+      |     ^~~~~~~~~~
+      |     ipv4_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:226:5: error: 'ip4_addr_t' does not name a type; did you mean 'ipv4_addr_t'?
+  226 |     ip4_addr_t dns_address {};
+      |     ^~~~~~~~~~
+      |     ipv4_addr_t
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:228:17: error: field 'lease' has incomplete type 'dhcps_lease'
+  228 |     dhcps_lease lease {};
+      |                 ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:181:33: note: forward declaration of 'struct dhcps_lease'
+  181 |     bool set_dhcps_lease(struct dhcps_lease* please);
+      |                                 ^~~~~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:43,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/ipv4_addr.h:41,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/user_interface.h:37,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/glue.h:60,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/arch/cc.h:61,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/arch.h:48,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/debug.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwipopts.h:3557,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/opt.h:51,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/init.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/wl_definitions.h:72,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:28,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h: In member function 'DhcpServer::OptionsBuffer& DhcpServer::OptionsBuffer::add(uint8_t, const int*)':
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:176:49: error: ISO C++ forbids declaration of 'type name' with no type [-fpermissive]
+  176 | #define ip4_addr_get_byte(ipaddr, idx) (((const u8_t*)(&(ipaddr)->addr))[idx])
+      |                                                 ^~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:177:27: note: in expansion of macro 'ip4_addr_get_byte'
+  177 | #define ip4_addr1(ipaddr) ip4_addr_get_byte(ipaddr, 0)
+      |                           ^~~~~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:79:26: note: in expansion of macro 'ip4_addr1'
+   79 |                        { ip4_addr1(addr), ip4_addr2(addr), ip4_addr3(addr), ip4_addr4(addr) });
+      |                          ^~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:176:43: error: expected primary-expression before 'const'
+  176 | #define ip4_addr_get_byte(ipaddr, idx) (((const u8_t*)(&(ipaddr)->addr))[idx])
+      |                                           ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:177:27: note: in expansion of macro 'ip4_addr_get_byte'
+  177 | #define ip4_addr1(ipaddr) ip4_addr_get_byte(ipaddr, 0)
+      |                           ^~~~~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:79:26: note: in expansion of macro 'ip4_addr1'
+   79 |                        { ip4_addr1(addr), ip4_addr2(addr), ip4_addr3(addr), ip4_addr4(addr) });
+      |                          ^~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:176:43: error: expected ')' before 'const'
+  176 | #define ip4_addr_get_byte(ipaddr, idx) (((const u8_t*)(&(ipaddr)->addr))[idx])
+      |                                          ~^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:177:27: note: in expansion of macro 'ip4_addr_get_byte'
+  177 | #define ip4_addr1(ipaddr) ip4_addr_get_byte(ipaddr, 0)
+      |                           ^~~~~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:79:26: note: in expansion of macro 'ip4_addr1'
+   79 |                        { ip4_addr1(addr), ip4_addr2(addr), ip4_addr3(addr), ip4_addr4(addr) });
+      |                          ^~~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiAP.h:30,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:35,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:79:93: error: expected ')' before '}' token
+   79 |                        { ip4_addr1(addr), ip4_addr2(addr), ip4_addr3(addr), ip4_addr4(addr) });
+      |                                                                                             ^
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:43,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/ipv4_addr.h:41,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/user_interface.h:37,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/glue.h:60,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/arch/cc.h:61,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/arch.h:48,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/debug.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwipopts.h:3557,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/opt.h:51,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/init.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/wl_definitions.h:72,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:28,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:176:41: note: to match this '('
+  176 | #define ip4_addr_get_byte(ipaddr, idx) (((const u8_t*)(&(ipaddr)->addr))[idx])
+      |                                         ^
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:177:27: note: in expansion of macro 'ip4_addr_get_byte'
+  177 | #define ip4_addr1(ipaddr) ip4_addr_get_byte(ipaddr, 0)
+      |                           ^~~~~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:79:26: note: in expansion of macro 'ip4_addr1'
+   79 |                        { ip4_addr1(addr), ip4_addr2(addr), ip4_addr3(addr), ip4_addr4(addr) });
+      |                          ^~~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiAP.h:30,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:35,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:79:93: error: expected ')' before '}' token
+   79 |                        { ip4_addr1(addr), ip4_addr2(addr), ip4_addr3(addr), ip4_addr4(addr) });
+      |                                                                                             ^
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip_addr.h:43,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/ipv4_addr.h:41,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/include/user_interface.h:37,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/glue.h:60,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/arch/cc.h:61,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/arch.h:48,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/debug.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwipopts.h:3557,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/opt.h:51,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/init.h:40,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/wl_definitions.h:72,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:28,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:176:40: note: to match this '('
+  176 | #define ip4_addr_get_byte(ipaddr, idx) (((const u8_t*)(&(ipaddr)->addr))[idx])
+      |                                        ^
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2/tools/sdk/lwip2/include/lwip/ip4_addr.h:177:27: note: in expansion of macro 'ip4_addr_get_byte'
+  177 | #define ip4_addr1(ipaddr) ip4_addr_get_byte(ipaddr, 0)
+      |                           ^~~~~~~~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:79:26: note: in expansion of macro 'ip4_addr1'
+   79 |                        { ip4_addr1(addr), ip4_addr2(addr), ip4_addr3(addr), ip4_addr4(addr) });
+      |                          ^~~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiAP.h:30,
+                 from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:35,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:79:94: error: no matching function for call to 'DhcpServer::OptionsBuffer::add(uint8_t&, <brace-enclosed initializer list>)'
+   79 |                        { ip4_addr1(addr), ip4_addr2(addr), ip4_addr3(addr), ip4_addr4(addr) });
+      |                                                                                              ^
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:52:24: note: candidate: 'DhcpServer::OptionsBuffer& DhcpServer::OptionsBuffer::add(uint8_t, const uint8_t*, size_t)'
+   52 |         OptionsBuffer& add(uint8_t code, const uint8_t* data, size_t size);
+      |                        ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:52:24: note:   candidate expects 3 arguments, 2 provided
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:54:24: note: candidate: 'DhcpServer::OptionsBuffer& DhcpServer::OptionsBuffer::add(uint8_t, const char*, size_t)'
+   54 |         OptionsBuffer& add(uint8_t code, const char* data, size_t size)
+      |                        ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:54:24: note:   candidate expects 3 arguments, 2 provided
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:60:24: note: candidate: 'DhcpServer::OptionsBuffer& DhcpServer::OptionsBuffer::add(uint8_t, const char (&)[Size]) [with unsigned int Size = 1; uint8_t = unsigned char]'
+   60 |         OptionsBuffer& add(uint8_t code, const char (&data)[Size])
+      |                        ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:60:55: note:   no known conversion for argument 2 from '<brace-enclosed initializer list>' to 'const char (&)[1]'
+   60 |         OptionsBuffer& add(uint8_t code, const char (&data)[Size])
+      |                                          ~~~~~~~~~~~~~^~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:66:24: note: candidate: 'DhcpServer::OptionsBuffer& DhcpServer::OptionsBuffer::add(uint8_t, const uint8_t (&)[Size]) [with unsigned int Size = 1; uint8_t = unsigned char]'
+   66 |         OptionsBuffer& add(uint8_t code, const uint8_t (&data)[Size])
+      |                        ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:66:58: note:   no known conversion for argument 2 from '<brace-enclosed initializer list>' to 'const uint8_t (&)[1]' {aka 'const unsigned char (&)[1]'}
+   66 |         OptionsBuffer& add(uint8_t code, const uint8_t (&data)[Size])
+      |                                          ~~~~~~~~~~~~~~~~^~~~~~~~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:71:24: note: candidate: 'DhcpServer::OptionsBuffer& DhcpServer::OptionsBuffer::add(uint8_t, std::initializer_list<unsigned char>)'
+   71 |         OptionsBuffer& add(uint8_t code, std::initializer_list<uint8_t> data)
+      |                        ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:71:73: note:   no known conversion for argument 2 from '<brace-enclosed initializer list>' to 'std::initializer_list<unsigned char>'
+   71 |         OptionsBuffer& add(uint8_t code, std::initializer_list<uint8_t> data)
+      |                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:76:24: note: candidate: 'DhcpServer::OptionsBuffer& DhcpServer::OptionsBuffer::add(uint8_t, const int*)'
+   76 |         OptionsBuffer& add(uint8_t code, const ip4_addr_t* addr)
+      |                        ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:76:60: note:   no known conversion for argument 2 from '<brace-enclosed initializer list>' to 'const int*'
+   76 |         OptionsBuffer& add(uint8_t code, const ip4_addr_t* addr)
+      |                                          ~~~~~~~~~~~~~~~~~~^~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:82:24: note: candidate: 'DhcpServer::OptionsBuffer& DhcpServer::OptionsBuffer::add(uint8_t, uint8_t)'
+   82 |         OptionsBuffer& add(uint8_t code, uint8_t value)
+      |                        ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:82:50: note:   no known conversion for argument 2 from '<brace-enclosed initializer list>' to 'uint8_t' {aka 'unsigned char'}
+   82 |         OptionsBuffer& add(uint8_t code, uint8_t value)
+      |                                          ~~~~~~~~^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:87:24: note: candidate: 'DhcpServer::OptionsBuffer& DhcpServer::OptionsBuffer::add(uint8_t, uint16_t)'
+   87 |         OptionsBuffer& add(uint8_t code, uint16_t value)
+      |                        ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:87:51: note:   no known conversion for argument 2 from '<brace-enclosed initializer list>' to 'uint16_t' {aka 'short unsigned int'}
+   87 |         OptionsBuffer& add(uint8_t code, uint16_t value)
+      |                                          ~~~~~~~~~^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:93:24: note: candidate: 'DhcpServer::OptionsBuffer& DhcpServer::OptionsBuffer::add(uint8_t, uint32_t)'
+   93 |         OptionsBuffer& add(uint8_t code, uint32_t value)
+      |                        ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:93:51: note:   no known conversion for argument 2 from '<brace-enclosed initializer list>' to 'uint32_t' {aka 'unsigned int'}
+   93 |         OptionsBuffer& add(uint8_t code, uint32_t value)
+      |                                          ~~~~~~~~~^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:101:24: note: candidate: 'DhcpServer::OptionsBuffer& DhcpServer::OptionsBuffer::add(uint8_t)'
+  101 |         OptionsBuffer& add(uint8_t code)
+      |                        ^~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:101:24: note:   candidate expects 1 argument, 2 provided
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h: In member function 'void DhcpServer::setDns(int)':
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\cores\esp8266/LwipDhcpServer.h:138:9: error: 'dns_address' was not declared in this scope
+  138 |         dns_address = addr;
+      |         ^~~~~~~~~~~
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:36,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiScan.h: At global scope:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFiScan.h:44:15: error: 'bss_info' does not name a type; did you mean 'rst_info'?
+   44 |         const bss_info *getScanInfoByIndex(int i);
+      |               ^~~~~~~~
+      |               rst_info
+In file included from C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/ESP8266WiFi.h:40,
+                 from C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:4:
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/WiFiServer.h:107:3: error: 'err_t' does not name a type
+  107 |   err_t  _accept(tcp_pcb* newpcb, err_t err);
+      |   ^~~~~
+C:\Users\user\AppData\Local\Arduino15\packages\esp8266\hardware\esp8266\3.1.2\libraries\ESP8266WiFi\src/WiFiServer.h:110:10: error: 'err_t' does not name a type
+  110 |   static err_t _s_accept(void *arg, tcp_pcb* newpcb, err_t err);
+      |          ^~~~~
+C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino: In function 'void sendUid(const String&)':
+C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:60:12: error: 'class ESP8266WiFiClass' has no member named 'status'
+   60 |   if (WiFi.status() != WL_CONNECTED) {
+      |            ^~~~~~
+C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:60:24: error: 'WL_CONNECTED' was not declared in this scope
+   60 |   if (WiFi.status() != WL_CONNECTED) {
+      |                        ^~~~~~~~~~~~
+C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino: In function 'void setup()':
+C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:92:8: error: 'class ESP8266WiFiClass' has no member named 'begin'
+   92 |   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+      |        ^~~~~
+C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:94:15: error: 'class ESP8266WiFiClass' has no member named 'status'
+   94 |   while (WiFi.status() != WL_CONNECTED) {
+      |               ^~~~~~
+C:\Users\user\AppData\Local\Temp\.arduinoIDE-unsaved2026115-19516-1wyqz5u.xg5v\sketch_dec5a\sketch_dec5a.ino:94:27: error: 'WL_CONNECTED' was not declared in this scope
+   94 |   while (WiFi.status() != WL_CONNECTED) {
+      |                           ^~~~~~~~~~~~
+exit status 1
+
+Compilation error: missing terminating " character
