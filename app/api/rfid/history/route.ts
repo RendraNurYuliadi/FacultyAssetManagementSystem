@@ -19,7 +19,8 @@ type RfidScanDocument = {
     method: 'rfid' | 'manual';
     previousStatus: string;
     newStatus: string;
-    actorId: ObjectId;
+    actorId: ObjectId | null;
+    actorType?: 'device';
     scannedAt: Date;
 };
 
@@ -45,7 +46,8 @@ async function GETHandler(_request: Request) {
                 method: scan.method,
                 previousStatus: scan.previousStatus,
                 newStatus: scan.newStatus,
-                actorId: scan.actorId.toString(),
+                actorId: scan.actorId?.toString() ?? 'device',
+                actorType: scan.actorType ?? 'user',
                 scannedAt: scan.scannedAt.toISOString(),
             })),
         });
