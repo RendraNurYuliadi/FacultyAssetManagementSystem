@@ -110,11 +110,23 @@ body {
 }
 
 .dashboard-table-action-cell {
-    position: sticky;
-    right: 0;
-    z-index: 1;
+    width: 1%;
+    white-space: nowrap;
     background-color: var(--color-surface-primary, #ffffff);
-    box-shadow: -0.5rem 0 0.75rem -0.75rem rgb(23 23 23 / 40%);
+}
+
+.dashboard-table-action-cell > div {
+    width: max-content;
+    flex-wrap: nowrap;
+}
+
+@media (min-width: 1024px) {
+    .dashboard-table-action-cell {
+        position: sticky;
+        right: 0;
+        z-index: 1;
+        box-shadow: -0.5rem 0 0.75rem -0.75rem rgb(23 23 23 / 40%);
+    }
 }
 
 .dashboard-table-action-header {
