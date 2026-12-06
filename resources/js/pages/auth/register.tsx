@@ -6,8 +6,52 @@ import Icon from '../../components/Icon';
 import type { IconName } from '../../components/Icon';
 import AuthVisualPanel from '../../components/auth/AuthVisualPanel';
 import FallbackImage from '../../components/FallbackImage';
+import { managementErrorMessage, managementRequest } from '../../lib/management-client';
 
 type BorrowerType = 'mahasiswa' | 'dosen' | 'staf' | 'eksternal';
+type AcademicCatalog = {
+    faculties: { id: string; name: string }[];
+    studyPrograms: { id: string; name: string; facultyId: string }[];
+};
+
+function AcademicSelect({
+    label,
+    name,
+    value,
+    options,
+    onChange,
+    error,
+}: {
+    label: string;
+    name: string;
+    value: string;
+    options: { value: string; label: string }[];
+    onChange: (value: string) => void;
+    error?: string;
+}) {
+    return (
+        <label className="block space-y-2">
+            <span className="text-[10px] font-semibold tracking-wide text-text-primary">
+                {label}
+            </span>
+            <select
+                name={name}
+                required
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+                className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-sm text-text-primary outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+            >
+                <option value="">Pilih {label.toLowerCase()}</option>
+                {options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                        {option.label}
+                    </option>
+                ))}
+            </select>
+            {error && <span className="text-xs text-red-600">{error}</span>}
+        </label>
+    );
+}
 
 function SectionHeading({
     icon,
@@ -58,6 +102,41 @@ export default function Register() {
 
     const [photoPreview, setPhotoPreview] = useState<string | null>(null);
     const [showPhotoModal, setShowPhotoModal] = useState(false);
+    const [academicCatalog, setAcademicCatalog] = useState<AcademicCatalog>({
+        faculties: [],
+        studyPrograms: [],
+    });
+    const [academicCatalogError, setAcademicCatalogError] = useState('');
+
+    useEffect(() => {
+        let active = true;
+        managementRequest<AcademicCatalog>('/api/academic-catalog')
+            .then((catalog) => {
+                if (active) setAcademicCatalog(catalog);
+            })
+            .catch((error: unknown) => {
+                if (active) setAcademicCatalogError(managementErrorMessage(error));
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    const facultyOptions = academicCatalog.faculties.map((faculty) => ({
+        value: faculty.name,
+        label: faculty.name,
+    }));
+    const selectedFaculty = academicCatalog.faculties.find(
+        (faculty) => faculty.name === data.faculty,
+    );
+    const studyProgramOptions = academicCatalog.studyPrograms
+        .filter((program) => program.facultyId === selectedFaculty?.id)
+        .map((program) => ({ value: program.name, label: program.name }));
+    const catalogNotice = academicCatalogError
+        ? `Data fakultas dan program studi gagal dimuat: ${academicCatalogError}`
+        : academicCatalog.faculties.length === 0
+          ? 'Data fakultas belum tersedia. Silakan hubungi administrator.'
+          : '';
 
     // Generate preview URL
     useEffect(() => {
@@ -248,6 +327,15 @@ export default function Register() {
                                 onSubmit={submit}
                                 className="space-y-7"
                             >
+                                {catalogNotice && (
+                                    <div
+                                        role="alert"
+                                        className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"
+                                    >
+                                        {catalogNotice}
+                                    </div>
+                                )}
+
                                 {/* Validation Errors */}
                                 {Object.keys(errors).length > 0 && (
                                     <div
@@ -548,30 +636,28 @@ export default function Register() {
                                                     }
                                                 />
 
-                                                <AuthInput
+                                                <AcademicSelect
                                                     label="FAKULTAS"
                                                     name="faculty"
-                                                    placeholder="Masukkan nama fakultas"
                                                     value={data.faculty}
-                                                    onChange={(e) =>
-                                                        setData(
-                                                            'faculty',
-                                                            e.target.value,
-                                                        )
+                                                    options={facultyOptions}
+                                                    onChange={(value) =>
+                                                        setData((current) => ({
+                                                            ...current,
+                                                            faculty: value,
+                                                            study_program: '',
+                                                        }))
                                                     }
                                                     error={errors.faculty}
                                                 />
 
-                                                <AuthInput
+                                                <AcademicSelect
                                                     label="PROGRAM STUDI"
                                                     name="study_program"
-                                                    placeholder="Masukkan program studi"
                                                     value={data.study_program}
-                                                    onChange={(e) =>
-                                                        setData(
-                                                            'study_program',
-                                                            e.target.value,
-                                                        )
+                                                    options={studyProgramOptions}
+                                                    onChange={(value) =>
+                                                        setData('study_program', value)
                                                     }
                                                     error={errors.study_program}
                                                 />
@@ -613,30 +699,28 @@ export default function Register() {
                                                     }
                                                 />
 
-                                                <AuthInput
+                                                <AcademicSelect
                                                     label="FAKULTAS"
                                                     name="faculty"
-                                                    placeholder="Masukkan nama fakultas"
                                                     value={data.faculty}
-                                                    onChange={(e) =>
-                                                        setData(
-                                                            'faculty',
-                                                            e.target.value,
-                                                        )
+                                                    options={facultyOptions}
+                                                    onChange={(value) =>
+                                                        setData((current) => ({
+                                                            ...current,
+                                                            faculty: value,
+                                                            study_program: '',
+                                                        }))
                                                     }
                                                     error={errors.faculty}
                                                 />
 
-                                                <AuthInput
+                                                <AcademicSelect
                                                     label="PROGRAM STUDI"
                                                     name="study_program"
-                                                    placeholder="Masukkan program studi"
                                                     value={data.study_program}
-                                                    onChange={(e) =>
-                                                        setData(
-                                                            'study_program',
-                                                            e.target.value,
-                                                        )
+                                                    options={studyProgramOptions}
+                                                    onChange={(value) =>
+                                                        setData('study_program', value)
                                                     }
                                                     error={errors.study_program}
                                                 />
@@ -675,19 +759,39 @@ export default function Register() {
                                                     }
                                                 />
 
-                                                <AuthInput
-                                                    label="FAKULTAS"
-                                                    name="faculty"
-                                                    placeholder="Masukkan nama fakultas"
-                                                    value={data.faculty}
-                                                    onChange={(e) =>
-                                                        setData(
-                                                            'faculty',
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                    error={errors.faculty}
-                                                />
+                                                <label className="block space-y-2">
+                                                    <span className="text-[10px] font-semibold tracking-wide text-text-primary">
+                                                        FAKULTAS (OPSIONAL)
+                                                    </span>
+                                                    <select
+                                                        name="faculty"
+                                                        value={data.faculty}
+                                                        onChange={(event) =>
+                                                            setData(
+                                                                'faculty',
+                                                                event.target.value,
+                                                            )
+                                                        }
+                                                        className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-sm text-text-primary outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                                                    >
+                                                        <option value="">
+                                                            Pilih fakultas
+                                                        </option>
+                                                        {facultyOptions.map((option) => (
+                                                            <option
+                                                                key={option.value}
+                                                                value={option.value}
+                                                            >
+                                                                {option.label}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                    {errors.faculty && (
+                                                        <span className="text-xs text-red-600">
+                                                            {errors.faculty}
+                                                        </span>
+                                                    )}
+                                                </label>
 
                                                 <AuthInput
                                                     label="UNIT KERJA"

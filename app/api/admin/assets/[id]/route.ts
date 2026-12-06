@@ -8,7 +8,10 @@ import {
     parseAssetForm,
     type AssetDocument,
 } from '@/lib/server/assets';
-import { reportManagementError, requireAdmin } from '@/lib/server/management';
+import {
+    reportManagementError,
+    requireBorrowingManager,
+} from '@/lib/server/management';
 import { getDb } from '@/lib/server/db';
 import { getLocationDisplay } from '@/lib/server/locations';
 
@@ -32,7 +35,7 @@ function errorResponse(message: string, status = 422) {
 
 async function PATCHHandler(request: Request, { params }: RouteContext) {
     try {
-        const access = await requireAdmin();
+        const access = await requireBorrowingManager();
         if (access.response) return access.response;
 
         const { id } = await params;
@@ -111,7 +114,7 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
 
 async function DELETEHandler(_request: Request, { params }: RouteContext) {
     try {
-        const access = await requireAdmin();
+        const access = await requireBorrowingManager();
         if (access.response) return access.response;
 
         const { id } = await params;

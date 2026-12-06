@@ -22,6 +22,7 @@ import {
     storedBorrowerType,
     validateUserProfile,
 } from '@/lib/server/user-profile';
+import { validateAcademicProfile } from '@/lib/server/academic-catalog';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -223,6 +224,8 @@ async function register(request: NextRequest, fields: FormFields) {
         address,
     };
     const errors = validateUserProfile(profile);
+    const db = await getDb();
+    Object.assign(errors, await validateAcademicProfile(db, profile));
     if (!password || password.length < 8) {
         errors.password = 'Password minimal 8 karakter.';
     } else if (password.length > 255) {
@@ -243,7 +246,7 @@ async function register(request: NextRequest, fields: FormFields) {
     } else if (photoUploadId && !uploadIdPattern.test(photoUploadId)) {
         errors.photo = 'Unggahan foto tidak valid. Pilih foto kembali.';
     } else if (photoUploadId) {
-        const chunks = await (await getDb())
+        const chunks = await db
             .collection<ProfilePhotoChunk>('profile_photo_uploads')
             .find({ uploadId: photoUploadId })
             .sort({ index: 1 })
@@ -269,7 +272,7 @@ async function register(request: NextRequest, fields: FormFields) {
                 errors.photo = 'Foto harus JPG, PNG, atau WEBP dan maksimal 5 MB.';
             }
         }
-        await (await getDb())
+        await db
             .collection<ProfilePhotoChunk>('profile_photo_uploads')
             .deleteMany({ uploadId: photoUploadId });
     } else if (photo !== undefined && !(photo instanceof File)) {
@@ -296,7 +299,6 @@ async function register(request: NextRequest, fields: FormFields) {
     }
     if (Object.keys(errors).length) return fieldErrors(errors);
 
-    const db = await getDb();
     const users = db.collection('users');
     const duplicateErrors: Record<string, string> = {};
     if (await users.findOne({ email }, { projection: { _id: 1 } })) {

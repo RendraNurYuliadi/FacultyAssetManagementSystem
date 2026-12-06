@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { usePage } from '../../../lib/next-compat';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import FallbackImage from '../../../components/FallbackImage';
 import Icon from '../../../components/Icon';
@@ -21,6 +22,7 @@ import {
     managementRequest,
 } from '../../../lib/management-client';
 import {
+    CARD_GRID_PAGE_SIZE,
     getAdaptiveAssetCardClass,
     getAdaptiveAssetGridClass,
 } from '../../../lib/asset-grid';
@@ -110,7 +112,7 @@ type Asset = {
     location: AssetLocation | null;
 };
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = CARD_GRID_PAGE_SIZE;
 
 const formatCurrency = (value: number) =>
     new Intl.NumberFormat('id-ID', {
@@ -149,6 +151,10 @@ const getConditionStyle = (condition: AssetCondition) => {
 };
 
 export default function KatalogAset() {
+    const { auth } = usePage<{
+        auth: { user: { role: string } | null };
+    }>().props;
+    const isAdmin = auth.user?.role === 'admin';
     const [assets, setAssets] = useState<Asset[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
@@ -378,12 +384,14 @@ export default function KatalogAset() {
                 <DashboardMetricVisibility
                     actions={
                         <>
-                            <ClearManagementDataButton
-                                endpoint="/api/admin/assets/clear"
-                                dataLabel="aset"
-                                warning="Data aset juga tampil di menu Data Aset. Pembersihan di sini akan mengosongkan keduanya."
-                                onCleared={() => setAssets([])}
-                            />
+                            {isAdmin && (
+                                <ClearManagementDataButton
+                                    endpoint="/api/admin/assets/clear"
+                                    dataLabel="aset"
+                                    warning="Data aset juga tampil di menu Data Aset. Pembersihan di sini akan mengosongkan keduanya."
+                                    onCleared={() => setAssets([])}
+                                />
+                            )}
                             <div className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm text-neutral-600">
                                 <span className="h-2 w-2 rounded-full bg-neutral-800" />
                                 <span>{assets.length} aset terdaftar</span>

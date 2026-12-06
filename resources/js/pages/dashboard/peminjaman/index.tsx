@@ -2975,7 +2975,7 @@ export default function PeminjamanIndex() {
                                     />
                                 </div>
 
-                                <div className="mt-4 grid grid-cols-6 gap-1.5">
+                                <div className="mt-4 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
                                     {steps.map((step, index) => (
                                         <button
                                             type="button"

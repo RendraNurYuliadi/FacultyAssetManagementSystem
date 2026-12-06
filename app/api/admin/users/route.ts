@@ -17,6 +17,7 @@ import {
     type ManagedUserDocument,
 } from '@/lib/server/user-management';
 import { validateManagedUserProfile } from '@/lib/server/user-profile';
+import { validateAcademicProfile } from '@/lib/server/academic-catalog';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -84,7 +85,9 @@ async function POSTHandler(request: Request) {
             typeof confirmationValue === 'string' ? confirmationValue : '';
         const photo = form.get('photo');
 
+        const db = await getDb();
         const errors = validateManagedUserProfile(profile, role);
+        Object.assign(errors, await validateAcademicProfile(db, profile));
         if (!['admin', 'pengelola', 'peminjam'].includes(role)) {
             errors.role = 'Role pengguna tidak valid.';
         }
@@ -98,7 +101,7 @@ async function POSTHandler(request: Request) {
         }
         if (Object.keys(errors).length) return validationResponse(errors);
 
-        const users = (await getDb()).collection<ManagedUserDocument>('users');
+        const users = db.collection<ManagedUserDocument>('users');
         if (await users.findOne({ email: profile.email }, { projection: { _id: 1 } })) {
             return errorResponse('Email sudah digunakan.', 409);
         }

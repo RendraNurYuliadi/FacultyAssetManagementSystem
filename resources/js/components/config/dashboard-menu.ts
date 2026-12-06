@@ -8,6 +8,11 @@ export const dashboardMenu: DashboardMenuItem[] = [
         icon: 'chart',
     },
     {
+        title: 'Artikel',
+        href: '/dashboard/artikel',
+        icon: 'file-text',
+    },
+    {
         title: 'Manajemen Aset',
         href: '/dashboard/aset',
         icon: 'package',
@@ -146,6 +151,16 @@ export const dashboardMenu: DashboardMenuItem[] = [
                 title: 'Data Organisasi',
                 href: '/dashboard/pengguna/organisasi',
                 icon: 'building',
+            },
+            {
+                title: 'Kelola Fakultas',
+                href: '/dashboard/pengguna/fakultas',
+                icon: 'building',
+            },
+            {
+                title: 'Kelola Prodi',
+                href: '/dashboard/pengguna/prodi',
+                icon: 'book',
             },
         ],
     },

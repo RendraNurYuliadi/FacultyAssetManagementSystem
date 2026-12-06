@@ -361,13 +361,20 @@ async function GETHandler(request: Request) {
             );
         }
 
+        const showAll = new URL(request.url).searchParams.get('scope') === 'all';
+        if (showAll && user.role === 'peminjam') {
+            return errorResponse(
+                'Akses seluruh data peminjaman hanya tersedia untuk pengelola.',
+                403,
+            );
+        }
+
         const db = await getDb();
         await ensureAssetDataModel(db);
         const borrowingCollection =
             db.collection<BorrowingDocument>('borrowings');
         await ensureBorrowingApprovalStatuses(borrowingCollection);
         const userId = new ObjectId(user.id);
-        const showAll = new URL(request.url).searchParams.get('scope') === 'all';
         const [profile, borrowings, borrowableAssets] = await Promise.all([
             db
                 .collection<ManagedUserDocument>('users')

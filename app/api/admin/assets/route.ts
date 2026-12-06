@@ -11,7 +11,7 @@ import {
 } from '@/lib/server/assets';
 import {
     reportManagementError,
-    requireAdmin,
+    requireBorrowingManager,
 } from '@/lib/server/management';
 import { getDb } from '@/lib/server/db';
 import { getLocationDisplay } from '@/lib/server/locations';
@@ -34,7 +34,7 @@ function errorResponse(message: string, status = 422) {
 
 async function GETHandler(_request: Request) {
     try {
-        const access = await requireAdmin();
+        const access = await requireBorrowingManager();
         if (access.response) return access.response;
 
         const db = await getDb();
@@ -54,7 +54,7 @@ async function GETHandler(_request: Request) {
 
 async function POSTHandler(request: Request) {
     try {
-        const access = await requireAdmin();
+        const access = await requireBorrowingManager();
         if (access.response) return access.response;
 
         const form = await request.formData();

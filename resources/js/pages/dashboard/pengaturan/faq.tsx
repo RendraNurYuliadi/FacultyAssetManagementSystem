@@ -6,6 +6,7 @@ import {
 } from 'react';
 import { Head } from '@/lib/next-compat';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import DashboardPageBanner from '../../../components/dashboard/DashboardPageBanner';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudDetailDialog from '../../../components/dashboard/CrudDetailDialog';
@@ -207,23 +208,11 @@ export default function LandingFAQs() {
         <DashboardLayout>
             <Head title="Kelola FAQ | FAMS" />
             <div className="space-y-6 pb-8">
-                <section className="relative isolate overflow-hidden rounded-2xl bg-charcoal-900 p-6 text-white sm:p-8">
-                    <div className="absolute -right-10 -top-20 -z-10 size-64 rounded-full border border-white/10" />
-                    <div className="absolute right-24 -bottom-28 -z-10 size-64 rounded-full bg-primary-500/20 blur-3xl" />
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-300">
-                        Panduan & Pengaturan
-                    </p>
-                    <div className="mt-3">
-                        <h1 className="text-2xl font-bold sm:text-3xl">
-                            Kelola FAQ
-                        </h1>
-                        <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
-                            Tulis pertanyaan dan jawaban, atur urutannya, lalu
-                            pilih FAQ yang ingin ditampilkan kepada pengunjung
-                            landing page.
-                        </p>
-                    </div>
-                </section>
+                <DashboardPageBanner
+                    eyebrow="Panduan & Pengaturan"
+                    title="Kelola FAQ"
+                    description="Tulis pertanyaan dan jawaban, atur urutannya, lalu pilih FAQ yang ingin ditampilkan kepada pengunjung landing page."
+                />
 
                 <DashboardMetricGrid
                     actions={

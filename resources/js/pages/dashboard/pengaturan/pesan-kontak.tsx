@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Head } from '@/lib/next-compat';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import DashboardPageBanner from '../../../components/dashboard/DashboardPageBanner';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
@@ -172,20 +173,11 @@ export default function ContactSubmissions() {
         <DashboardLayout>
             <Head title="Pesan Kontak | FAMS" />
             <div className="space-y-6 pb-8">
-                <section className="relative isolate overflow-hidden rounded-2xl bg-charcoal-900 p-6 text-white sm:p-8">
-                    <div className="absolute -right-10 -top-20 -z-10 size-64 rounded-full border border-white/10" />
-                    <div className="absolute right-24 -bottom-28 -z-10 size-64 rounded-full bg-primary-500/20 blur-3xl" />
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-300">
-                        Panduan & Pengaturan
-                    </p>
-                    <h1 className="mt-3 text-2xl font-bold sm:text-3xl">
-                        Pesan Kontak
-                    </h1>
-                    <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
-                        Semua pertanyaan yang dikirim dari formulir kontak di
-                        landing page masuk ke kotak ini.
-                    </p>
-                </section>
+                <DashboardPageBanner
+                    eyebrow="Panduan & Pengaturan"
+                    title="Pesan Kontak"
+                    description="Semua pertanyaan yang dikirim dari formulir kontak di landing page masuk ke kotak ini."
+                />
 
                 <DashboardMetricGrid
                     metrics={[

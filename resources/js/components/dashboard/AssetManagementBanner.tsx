@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Icon from '../Icon';
 import type { IconName } from '../Icon';
+import DashboardImageBanner from './DashboardImageBanner';
 
 type Props = {
     title: string;
@@ -24,16 +25,7 @@ export default function AssetManagementBanner({
     actions,
 }: Props) {
     return (
-        <section className="relative isolate min-h-[190px] overflow-hidden rounded-xl bg-charcoal-900 text-white">
-            <div
-                className="absolute inset-0 -z-20 bg-cover bg-center"
-                style={{
-                    backgroundImage:
-                        "url('https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1600&q=85')",
-                }}
-            />
-            <div className="absolute inset-0 -z-10 bg-gradient-to-r from-charcoal-900/95 via-charcoal-900/80 to-charcoal-900/30" />
-
+        <DashboardImageBanner className="min-h-[190px] rounded-xl">
             <div className="relative flex min-h-[190px] flex-col justify-center p-5 sm:p-6">
                 <div className="max-w-xl">
                     <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 backdrop-blur-sm">
@@ -74,6 +66,6 @@ export default function AssetManagementBanner({
                     </div>
                 </div>
             </div>
-        </section>
+        </DashboardImageBanner>
     );
 }

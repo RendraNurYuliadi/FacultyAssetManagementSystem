@@ -19,6 +19,7 @@ import {
     optionalUserProfileKeys,
     validateManagedUserProfile,
 } from '@/lib/server/user-profile';
+import { validateAcademicProfile } from '@/lib/server/academic-catalog';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -96,6 +97,13 @@ async function PATCHHandler(request: Request) {
                 { message: 'Data akun tidak ditemukan.' },
                 { status: 404 },
             );
+        }
+        if (
+            profile.faculty !== (existing.faculty ?? '') ||
+            profile.study_program !== (existing.study_program ?? '')
+        ) {
+            Object.assign(errors, await validateAcademicProfile(db, profile));
+            if (Object.keys(errors).length) return validationResponse(errors);
         }
         if (
             profile.email !== existing.email &&

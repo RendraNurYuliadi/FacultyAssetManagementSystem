@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import DashboardLayout from '../../components/layouts/DashboardLayout';
+import AssetManagementBanner from '../../components/dashboard/AssetManagementBanner';
 import FallbackImage from '../../components/FallbackImage';
 import DashboardMetricCard from '../../components/dashboard/DashboardMetricCard';
 import DashboardMetricVisibility from '../../components/dashboard/DashboardMetricVisibility';
@@ -1779,7 +1780,9 @@ export default function DashboardIndex() {
             const [assetResult, borrowingResult, returnResult, complaintResult] =
                 await Promise.all([
                     managementRequest<{ assets: Asset[] }>(
-                        '/api/catalog/assets',
+                        role === 'peminjam'
+                            ? '/api/catalog/assets'
+                            : '/api/admin/assets',
                     ),
                     managementRequest<{ borrowings: Borrowing[] }>(
                         `/api/borrowings${scope}`,
@@ -1791,24 +1794,18 @@ export default function DashboardIndex() {
                         '/api/complaints',
                     ),
                 ]);
-            const complaints =
-                role === 'peminjam'
-                    ? complaintResult.complaints.filter(
-                          (complaint) => complaint.reporterId === user?.id,
-                      )
-                    : complaintResult.complaints;
             setData({
                 assets: assetResult.assets,
                 borrowings: borrowingResult.borrowings,
                 returns: returnResult.returns,
-                complaints,
+                complaints: complaintResult.complaints,
             });
         } catch (requestError) {
             setError(managementErrorMessage(requestError));
         } finally {
             setLoading(false);
         }
-    }, [role, user?.id]);
+    }, [role]);
 
     useEffect(() => {
         void refresh();
@@ -1878,7 +1875,81 @@ export default function DashboardIndex() {
             trend: 'Perlu ditinjau',
         },
     ];
-    const cards: {
+    const managerStats = [
+        {
+            title: 'Menunggu Persetujuan',
+            value: String(pendingBorrowings),
+            description: 'Pengajuan peminjaman perlu ditinjau',
+            icon: 'clock' as const,
+            trend: 'Tindak lanjut',
+        },
+        {
+            title: 'Pemeriksaan Pengembalian',
+            value: String(
+                data.returns.filter((request) =>
+                    request.assets.some((asset) => !asset.inspectionCondition),
+                ).length,
+            ),
+            description: 'Pengembalian belum diperiksa',
+            icon: 'package' as const,
+            trend: 'Perlu diperiksa',
+        },
+        {
+            title: 'Laporan Kerusakan',
+            value: String(
+                data.complaints.filter(
+                    (complaint) => complaint.status === 'Menunggu',
+                ).length,
+            ),
+            description: 'Laporan menunggu tindak lanjut',
+            icon: 'shield' as const,
+            trend: 'Perlu ditinjau',
+        },
+        {
+            title: 'Aset Maintenance',
+            value: String(maintenanceAssets),
+            description: 'Aset sedang dalam pemeliharaan',
+            icon: 'wrench' as const,
+            trend: 'Operasional',
+        },
+    ];
+    const borrowerStats = [
+        {
+            title: 'Pengajuan Saya',
+            value: String(data.borrowings.length),
+            description: 'Total pengajuan peminjaman',
+            icon: 'clipboard-list' as const,
+            trend: 'Akun Anda',
+        },
+        {
+            title: 'Menunggu Persetujuan',
+            value: String(pendingBorrowings),
+            description: 'Pengajuan belum diputuskan',
+            icon: 'clock' as const,
+            trend: 'Status terbaru',
+        },
+        {
+            title: 'Pengembalian Saya',
+            value: String(data.returns.length),
+            description: 'Permohonan pengembalian tercatat',
+            icon: 'package' as const,
+            trend: 'Akun Anda',
+        },
+        {
+            title: 'Laporan Saya',
+            value: String(data.complaints.length),
+            description: 'Laporan kerusakan yang dikirim',
+            icon: 'wrench' as const,
+            trend: 'Akun Anda',
+        },
+    ];
+    const dashboardStats =
+        role === 'peminjam'
+            ? borrowerStats
+            : role === 'pengelola'
+              ? managerStats
+              : stats;
+    const adminCards: {
         title: string;
         description: string;
         value: number;
@@ -1911,58 +1982,125 @@ export default function DashboardIndex() {
             href: manager ? '/dashboard/pemeliharaan' : '/dashboard/pengaduan',
         },
     ];
+    const managerCards = [
+        {
+            title: 'Persetujuan Peminjaman',
+            description: 'pengajuan menunggu tindak lanjut.',
+            value: pendingBorrowings,
+            icon: 'clock' as const,
+            href: '/dashboard/peminjaman/persetujuan',
+        },
+        {
+            title: 'Pemeriksaan Pengembalian',
+            description: 'pengembalian menunggu pemeriksaan.',
+            value: data.returns.filter((request) =>
+                request.assets.some((asset) => !asset.inspectionCondition),
+            ).length,
+            icon: 'package' as const,
+            href: '/dashboard/pengembalian/pemeriksaan',
+        },
+        {
+            title: 'Laporan Kerusakan',
+            description: 'laporan menunggu tindak lanjut.',
+            value: data.complaints.filter(
+                (complaint) => complaint.status === 'Menunggu',
+            ).length,
+            icon: 'shield' as const,
+            href: '/dashboard/pengaduan',
+        },
+        {
+            title: 'Pemeliharaan',
+            description: 'aset dalam proses pemeliharaan.',
+            value: maintenanceAssets,
+            icon: 'wrench' as const,
+            href: '/dashboard/pemeliharaan',
+        },
+    ];
+    const borrowerCards = [
+        {
+            title: 'Katalog Aset',
+            description: 'aset tersedia untuk dipilih.',
+            value: availableAssets,
+            icon: 'package' as const,
+            href: '/dashboard/aset/katalog',
+        },
+        {
+            title: 'Peminjaman Saya',
+            description: 'pengajuan tercatat di akun Anda.',
+            value: data.borrowings.length,
+            icon: 'clipboard-list' as const,
+            href: '/dashboard/peminjaman',
+        },
+        {
+            title: 'Pengembalian Saya',
+            description: 'permohonan pengembalian tercatat.',
+            value: data.returns.length,
+            icon: 'package' as const,
+            href: '/dashboard/pengembalian',
+        },
+        {
+            title: 'Laporan Saya',
+            description: 'laporan kerusakan yang dikirim.',
+            value: data.complaints.length,
+            icon: 'wrench' as const,
+            href: '/dashboard/pengaduan/riwayat',
+        },
+    ];
+    const dashboardCards =
+        role === 'peminjam'
+            ? borrowerCards
+            : role === 'pengelola'
+              ? managerCards
+              : adminCards;
 
     return (
         <DashboardLayout>
             <Head title="Dashboard — FAMS" />
             <div className="w-full min-w-0 space-y-6">
-                <section className="relative isolate min-h-[230px] overflow-hidden rounded-2xl bg-neutral-950 text-white">
-                    <div className="absolute -right-12 -top-20 -z-10 size-64 rounded-full border border-white/10" />
-                    <div className="absolute -right-2 -top-10 -z-10 size-44 rounded-full border border-white/10" />
-                    <div className="absolute bottom-[-90px] right-[20%] -z-10 size-52 rounded-full bg-primary-500/15 blur-2xl" />
-                    <div className="relative flex min-h-[230px] flex-col justify-between gap-8 p-6 sm:p-8">
-                        <div className="max-w-3xl">
-                            <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/80">
-                                <span className="size-1.5 rounded-full bg-primary-400" />
-                                Faculty Asset Management System
+                <AssetManagementBanner
+                    title={`${greeting()}, ${user?.name ?? 'Pengguna'}!`}
+                    description={
+                        role === 'peminjam'
+                            ? 'Pantau status peminjaman, pengembalian, dan laporan Anda dalam satu tempat.'
+                            : role === 'pengelola'
+                              ? 'Pantau antrean persetujuan, pengembalian, kerusakan, dan pemeliharaan aset.'
+                              : 'Pantau ringkasan aset dan aktivitas terbaru FAMS yang diperbarui dari data operasional.'
+                    }
+                    contextLabel={
+                        role === 'peminjam'
+                            ? 'Dashboard Peminjam'
+                            : role === 'pengelola'
+                              ? 'Dashboard Pengelola'
+                              : 'Dashboard Administrator'
+                    }
+                    icon="chart"
+                    statusLabel={
+                        loading ? 'Memperbarui data' : 'Data operasional'
+                    }
+                    actions={
+                        <>
+                            <span className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-[9px] font-semibold text-neutral-950 shadow-lg">
+                                <Icon name="calendar" size={14} />
+                                {formattedDate}
                             </span>
-                            <p className="text-sm font-medium text-white/60">
-                                {greeting()}.
-                            </p>
-                            <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
-                                Selamat datang kembali,{' '}
-                                {user?.name ?? 'Pengguna'}!
-                            </h1>
-                            <p className="mt-3 max-w-lg text-xs leading-6 text-white/65 sm:text-sm">
-                                Pantau ringkasan aset dan aktivitas terbaru FAMS
-                                yang diperbarui dari data operasional.
-                            </p>
-                            <div className="mt-6 flex flex-wrap items-center gap-3">
-                                <span className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-[10px] font-semibold text-neutral-950 shadow-lg">
-                                    <Icon name="calendar" size={14} />
-                                    {formattedDate}
-                                </span>
-                                <span className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 py-2.5 text-[10px] font-medium text-white/90">
-                                    <span className="size-1.5 rounded-full bg-green-400" />
-                                    Data operasional
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={() => setRefreshKey((key) => key + 1)}
-                                    disabled={loading}
-                                    className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 py-2.5 text-[10px] font-medium text-white/90 transition hover:bg-white/15 disabled:opacity-50"
-                                >
-                                    <Icon
-                                        name="refresh-cw"
-                                        size={13}
-                                        className={loading ? 'animate-spin' : ''}
-                                    />
-                                    {loading ? 'Memuat data' : 'Perbarui data'}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </section>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setRefreshKey((key) => key + 1)
+                                }
+                                disabled={loading}
+                                className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-[9px] font-medium text-white/90 transition hover:bg-white/15 disabled:opacity-50"
+                            >
+                                <Icon
+                                    name="refresh-cw"
+                                    size={13}
+                                    className={loading ? 'animate-spin' : ''}
+                                />
+                                {loading ? 'Memuat data' : 'Perbarui data'}
+                            </button>
+                        </>
+                    }
+                />
 
                 {error && (
                     <div
@@ -1985,11 +2123,18 @@ export default function DashboardIndex() {
                     <div className="mb-4 flex items-center justify-between gap-3">
                         <div>
                             <h2 className="text-sm font-semibold text-neutral-900">
-                                Ringkasan Operasional
+                                {role === 'peminjam'
+                                    ? 'Ringkasan Aktivitas Saya'
+                                    : role === 'pengelola'
+                                      ? 'Tugas Operasional'
+                                      : 'Ringkasan Operasional'}
                             </h2>
                             <p className="mt-1 text-[10px] text-neutral-400">
-                                Statistik aset dan transaksi berdasarkan data
-                                terkini.
+                                {role === 'peminjam'
+                                    ? 'Status transaksi dan laporan pada akun Anda.'
+                                    : role === 'pengelola'
+                                      ? 'Prioritas yang perlu ditindaklanjuti pengelola.'
+                                      : 'Statistik aset dan transaksi berdasarkan data terkini.'}
                             </p>
                         </div>
                         {loading && (
@@ -2000,7 +2145,7 @@ export default function DashboardIndex() {
                     </div>
                     <DashboardMetricVisibility>
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                            {stats.map((stat, index) => (
+                            {dashboardStats.map((stat, index) => (
                                 <DashboardMetricCard
                                     key={stat.title}
                                     label={stat.title}
@@ -2017,20 +2162,26 @@ export default function DashboardIndex() {
 
                 <BookingCalendar bookings={bookings} />
 
-                <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-                    <BorrowingChart borrowings={data.borrowings} />
-                    <BorrowerDistribution borrowings={data.borrowings} />
-                </section>
+                {role === 'admin' && (
+                    <>
+                        <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                            <BorrowingChart borrowings={data.borrowings} />
+                            <BorrowerDistribution
+                                borrowings={data.borrowings}
+                            />
+                        </section>
 
-                <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-                    <AssetCategoryCard assets={data.assets} />
-                    <PopularAssets borrowings={data.borrowings} />
-                </section>
+                        <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                            <AssetCategoryCard assets={data.assets} />
+                            <PopularAssets borrowings={data.borrowings} />
+                        </section>
+                    </>
+                )}
 
                 <RecentActivities activities={activities} />
 
                 <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                    {cards.map((card) => (
+                    {dashboardCards.map((card) => (
                         <SummaryCard key={card.title} {...card} />
                     ))}
                 </section>

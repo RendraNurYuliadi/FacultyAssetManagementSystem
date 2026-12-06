@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import DashboardPageBanner from '../../../components/dashboard/DashboardPageBanner';
 import FallbackImage from '../../../components/FallbackImage';
 import Icon from '../../../components/Icon';
 import { Head } from '../../../lib/next-compat';
@@ -32,6 +33,10 @@ type Profile = {
     createdAt: string;
 };
 type FieldErrors = Record<string, string>;
+type AcademicCatalog = {
+    faculties: { id: string; name: string }[];
+    studyPrograms: { id: string; name: string; facultyId: string }[];
+};
 type PasswordForm = {
     currentPassword: string;
     password: string;
@@ -130,6 +135,11 @@ export default function ProfilePage() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [loadError, setLoadError] = useState('');
+    const [academicCatalogError, setAcademicCatalogError] = useState('');
+    const [academicCatalog, setAcademicCatalog] = useState<AcademicCatalog>({
+        faculties: [],
+        studyPrograms: [],
+    });
     const [errors, setErrors] = useState<FieldErrors>({});
     const [message, setMessage] = useState('');
     const [messageType, setMessageType] = useState<'success' | 'error' | ''>(
@@ -164,6 +174,55 @@ export default function ProfilePage() {
             active = false;
         };
     }, []);
+
+    useEffect(() => {
+        let active = true;
+        managementRequest<AcademicCatalog>('/api/academic-catalog')
+            .then((catalog) => {
+                if (active) setAcademicCatalog(catalog);
+            })
+            .catch((error: unknown) => {
+                if (active) setAcademicCatalogError(managementErrorMessage(error));
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    const availableFaculties = academicCatalog.faculties.map((faculty) => ({
+        value: faculty.name,
+        label: faculty.name,
+    }));
+    const selectedFaculty = academicCatalog.faculties.find(
+        (faculty) => faculty.name === form.faculty,
+    );
+    const availableStudyPrograms = academicCatalog.studyPrograms
+        .filter((program) => program.facultyId === selectedFaculty?.id)
+        .map((program) => ({ value: program.name, label: program.name }));
+    const facultyOptions =
+        form.faculty &&
+        !availableFaculties.some((faculty) => faculty.value === form.faculty)
+            ? [
+                  {
+                      value: form.faculty,
+                      label: `${form.faculty} (data lama)`,
+                  },
+                  ...availableFaculties,
+              ]
+            : availableFaculties;
+    const studyProgramOptions =
+        form.studyProgram &&
+        !availableStudyPrograms.some(
+            (program) => program.value === form.studyProgram,
+        )
+            ? [
+                  {
+                      value: form.studyProgram,
+                      label: `${form.studyProgram} (data lama)`,
+                  },
+                  ...availableStudyPrograms,
+              ]
+            : availableStudyPrograms;
 
     useEffect(() => {
         if (!photo) {
@@ -342,20 +401,11 @@ export default function ProfilePage() {
         <DashboardLayout>
             <Head title="Profil Saya — FAMS" />
             <div className="w-full space-y-6">
-                <section className="relative isolate overflow-hidden rounded-2xl bg-neutral-950 p-6 text-white sm:p-8">
-                    <div className="absolute -right-10 -top-20 -z-10 size-64 rounded-full border border-white/10" />
-                    <div className="absolute -bottom-24 right-1/4 -z-10 size-56 rounded-full bg-primary-500/20 blur-3xl" />
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/55">
-                        Akun & Preferensi
-                    </p>
-                    <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
-                        Profil Saya
-                    </h1>
-                    <p className="mt-2 max-w-2xl text-sm leading-6 text-white/65">
-                        Periksa dan perbarui informasi akun, identitas, afiliasi,
-                        serta foto profil Anda.
-                    </p>
-                </section>
+                <DashboardPageBanner
+                    eyebrow="Akun & Preferensi"
+                    title="Profil Saya"
+                    description="Periksa dan perbarui informasi akun, identitas, afiliasi, serta foto profil Anda."
+                />
 
                 {loadError && (
                     <div
@@ -371,6 +421,17 @@ export default function ProfilePage() {
                         >
                             Coba lagi
                         </button>
+                    </div>
+                )}
+
+                {academicCatalogError && (
+                    <div
+                        role="alert"
+                        className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+                    >
+                        Data fakultas dan program studi tidak dapat dimuat:
+                        {' '}{academicCatalogError} Profil tetap dapat diperbarui,
+                        tetapi pilihan afiliasi mungkin tidak tersedia.
                     </div>
                 )}
 
@@ -553,9 +614,33 @@ export default function ProfilePage() {
                                     label="Fakultas"
                                     name="faculty"
                                     value={form.faculty}
-                                    onChange={(value) => update('faculty', value)}
+                                    onChange={(value) => {
+                                        update('faculty', value);
+                                        update('studyProgram', '');
+                                    }}
                                     error={errors.faculty}
-                                />
+                                >
+                                    <select
+                                        id="faculty"
+                                        name="faculty"
+                                        value={form.faculty}
+                                        onChange={(event) => {
+                                            update('faculty', event.target.value);
+                                            update('studyProgram', '');
+                                        }}
+                                        className={inputClass}
+                                    >
+                                        <option value="">Pilih fakultas</option>
+                                        {facultyOptions.map((option) => (
+                                            <option
+                                                key={option.value}
+                                                value={option.value}
+                                            >
+                                                {option.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </ProfileField>
                                 <ProfileField
                                     label="Program studi"
                                     name="studyProgram"
@@ -565,7 +650,33 @@ export default function ProfilePage() {
                                     }
                                     error={errors.study_program}
                                     disabled={borrowerFieldsDisabled}
-                                />
+                                >
+                                    <select
+                                        id="studyProgram"
+                                        name="study_program"
+                                        value={form.studyProgram}
+                                        onChange={(event) =>
+                                            update(
+                                                'studyProgram',
+                                                event.target.value,
+                                            )
+                                        }
+                                        disabled={borrowerFieldsDisabled}
+                                        className={inputClass}
+                                    >
+                                        <option value="">
+                                            Pilih program studi
+                                        </option>
+                                        {studyProgramOptions.map((option) => (
+                                            <option
+                                                key={option.value}
+                                                value={option.value}
+                                            >
+                                                {option.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </ProfileField>
                                 <ProfileField
                                     label="Tahun angkatan"
                                     name="enrollmentYear"

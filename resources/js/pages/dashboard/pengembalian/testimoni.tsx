@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Head, usePage } from '@/lib/next-compat';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import DashboardPageBanner from '../../../components/dashboard/DashboardPageBanner';
 import Icon from '../../../components/Icon';
 import { showMutationFeedback } from '../../../lib/mutation-feedback';
 import {
@@ -94,21 +95,11 @@ export default function TestimonialSubmission() {
         <DashboardLayout>
             <Head title="Kirim Testimoni | FAMS" />
             <div className="w-full space-y-6 pb-8">
-                <section className="relative isolate overflow-hidden rounded-2xl bg-charcoal-900 p-6 text-white sm:p-8">
-                    <div className="absolute -right-10 -top-20 -z-10 size-64 rounded-full border border-white/10" />
-                    <div className="absolute right-24 -bottom-28 -z-10 size-64 rounded-full bg-primary-500/20 blur-3xl" />
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-300">
-                        Pengembalian
-                    </p>
-                    <h1 className="mt-3 text-2xl font-bold sm:text-3xl">
-                        Bagikan Testimoni
-                    </h1>
-                    <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
-                        Ceritakan pengalaman Anda menggunakan fasilitas atau
-                        layanan FAMS. Testimoni akan ditinjau pengelola sebelum
-                        dipilih untuk tampil di halaman utama.
-                    </p>
-                </section>
+                <DashboardPageBanner
+                    eyebrow="Pengembalian"
+                    title="Bagikan Testimoni"
+                    description="Ceritakan pengalaman Anda menggunakan fasilitas atau layanan FAMS. Testimoni akan ditinjau pengelola sebelum dipilih untuk tampil di halaman utama."
+                />
 
                 {submitted ? (
                     <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center">

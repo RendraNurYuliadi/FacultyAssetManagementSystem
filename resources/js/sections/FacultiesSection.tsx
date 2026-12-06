@@ -1,51 +1,78 @@
+import { useEffect, useState } from 'react';
 import Icon from '../components/Icon';
+import {
+    managementErrorMessage,
+    managementRequest,
+} from '../lib/management-client';
 
-const faculties = [
-    {
-        number: '01',
-        acronym: 'FKIP',
-        name: 'Fakultas Keguruan dan Ilmu Pendidikan',
-        description:
-            'Mengembangkan kompetensi pendidikan, pengajaran, dan tenaga pendidik profesional.',
+type Faculty = {
+    id: string;
+    code: string;
+    name: string;
+    description: string;
+};
+
+const cardPalettes = {
+    first: {
+        card: 'bg-[#171717]',
+        border: 'border-white/10',
+        dark: true,
     },
-    {
-        number: '02',
-        acronym: 'FIB',
-        name: 'Fakultas Ilmu Budaya',
-        description:
-            'Mendorong pengembangan ilmu bahasa, sastra, budaya, dan wawasan global.',
+    middle: {
+        card: 'bg-white',
+        border: 'border-orange-100',
+        dark: false,
     },
-    {
-        number: '03',
-        acronym: 'FEB',
-        name: 'Fakultas Ekonomi dan Bisnis',
-        description:
-            'Mempelajari bidang ekonomi, manajemen, akuntansi, dan kewirausahaan.',
+    last: {
+        card: 'bg-[#F97316]',
+        border: 'border-[#F97316]',
+        dark: false,
     },
-    {
-        number: '04',
-        acronym: 'FISIP',
-        name: 'Fakultas Ilmu Sosial dan Ilmu Politik',
-        description:
-            'Berfokus pada ilmu sosial, administrasi publik, dan tata kelola pemerintahan.',
-    },
-    {
-        number: '05',
-        acronym: 'FIKES',
-        name: 'Fakultas Ilmu Kesehatan',
-        description:
-            'Mengembangkan keilmuan dan kompetensi di bidang kesehatan masyarakat dan keperawatan.',
-    },
-    {
-        number: '06',
-        acronym: 'FTI',
-        name: 'Fakultas Teknologi Informasi',
-        description:
-            'Mengembangkan kompetensi informatika, sistem informasi, dan teknologi digital.',
-    },
-];
+} as const;
 
 export default function FacultiesSection() {
+    const [faculties, setFaculties] = useState<Faculty[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [refreshKey, setRefreshKey] = useState(0);
+
+    useEffect(() => {
+        let active = true;
+        async function loadFaculties() {
+            try {
+                const result = await managementRequest<{
+                    faculties: Faculty[];
+                }>('/api/landing/faculties');
+                if (!active) return;
+                setFaculties(result.faculties);
+                setError('');
+            } catch (loadError: unknown) {
+                if (active) setError(managementErrorMessage(loadError));
+            } finally {
+                if (active) setLoading(false);
+            }
+        }
+        function reloadWhenVisible() {
+            if (document.visibilityState === 'visible') {
+                void loadFaculties();
+            }
+        }
+
+        void loadFaculties();
+        window.addEventListener('focus', reloadWhenVisible);
+        window.addEventListener('fams:data-changed', reloadWhenVisible);
+        document.addEventListener('visibilitychange', reloadWhenVisible);
+        return () => {
+            active = false;
+            window.removeEventListener('focus', reloadWhenVisible);
+            window.removeEventListener('fams:data-changed', reloadWhenVisible);
+            document.removeEventListener(
+                'visibilitychange',
+                reloadWhenVisible,
+            );
+        };
+    }, [refreshKey]);
+
     return (
         <section
             id="fakultas"
@@ -78,7 +105,7 @@ export default function FacultiesSection() {
                         </h2>
 
                         <p className="mt-5 max-w-xl text-body leading-7 text-gray-600">
-                            Enam fakultas dengan bidang keilmuan yang beragam
+                            Beragam fakultas dengan bidang keilmuan yang beragam
                             sebagai bagian dari lingkungan akademik Universitas
                             Sebelas April.
                         </p>
@@ -92,7 +119,7 @@ export default function FacultiesSection() {
 
                         <div>
                             <p className="text-2xl font-bold tracking-tight text-[#171717]">
-                                06
+                                {String(faculties.length).padStart(2, '0')}
                             </p>
                             <p className="text-caption text-gray-500">
                                 Fakultas
@@ -104,113 +131,173 @@ export default function FacultiesSection() {
                 {/* Faculty Cards */}
                 <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:mt-16 lg:grid-cols-3">
                     {faculties.map((faculty, index) => {
-                        const isFTI = faculty.acronym === 'FTI';
+                        const palette =
+                            index === 0
+                                ? cardPalettes.first
+                                : index === faculties.length - 1
+                                  ? cardPalettes.last
+                                  : cardPalettes.middle;
+                        const dark = palette.dark;
 
                         return (
                             <article
-                                key={faculty.acronym}
-                                className={`group relative flex min-h-[310px] flex-col overflow-hidden rounded-2xl border p-6 transition-all duration-300 hover:-translate-y-1 sm:p-7 ${
-                                    isFTI
-                                        ? 'border-[#EA580C] bg-[#F97316] text-white shadow-[0_15px_35px_rgba(234,88,12,0.16)]'
-                                        : 'border-orange-100 bg-white text-[#171717] shadow-[0_8px_25px_rgba(23,23,23,0.04)] hover:border-orange-300 hover:shadow-[0_16px_35px_rgba(249,115,22,0.10)]'
+                                key={faculty.id}
+                                className={`group relative flex min-h-[310px] flex-col overflow-hidden rounded-2xl border p-6 text-[#171717] shadow-[0_8px_25px_rgba(23,23,23,0.06)] transition-all duration-300 hover:-translate-y-1 sm:p-7 ${
+                                    dark
+                                        ? `${palette.card} ${palette.border} text-white shadow-[0_15px_35px_rgba(23,23,23,0.16)]`
+                                        : `${palette.card} ${palette.border}`
                                 }`}
                             >
-                                {/* Card Header */}
-                                <div className="flex items-center justify-between">
-                                    <span
-                                        className={`text-caption font-semibold tracking-widest ${
-                                            isFTI
-                                                ? 'text-white/70'
-                                                : 'text-gray-400'
-                                        }`}
-                                    >
-                                        {faculty.number}
-                                    </span>
-
-                                    <span
-                                        className={`flex h-9 w-9 items-center justify-center rounded-full transition-all duration-300 ${
-                                            isFTI
-                                                ? 'bg-white/15 text-white group-hover:bg-white group-hover:text-[#EA580C]'
-                                                : 'bg-[#FFF3E8] text-[#EA580C] group-hover:bg-[#F97316] group-hover:text-white'
-                                        }`}
-                                    >
-                                        <Icon name="arrow-up-right" size={17} />
-                                    </span>
-                                </div>
-
-                                {/* Faculty Acronym */}
-                                <div className="mt-8">
-                                    <h3
-                                        className={`text-display-md font-bold tracking-tight sm:text-display-lg ${
-                                            isFTI
-                                                ? 'text-white'
-                                                : 'text-[#171717]'
-                                        }`}
-                                    >
-                                        {faculty.acronym}
-                                        <span
-                                            className={
-                                                isFTI
-                                                    ? 'text-orange-200'
-                                                    : 'text-[#F97316]'
-                                            }
-                                        >
-                                            .
-                                        </span>
-                                    </h3>
-
-                                    <div
-                                        className={`mt-4 h-1 w-10 rounded-full transition-all duration-300 group-hover:w-16 ${
-                                            isFTI ? 'bg-white' : 'bg-[#F97316]'
-                                        }`}
-                                    />
-                                </div>
-
-                                {/* Faculty Information */}
-                                <div className="mt-5 flex-1">
-                                    <p
-                                        className={`text-body leading-6 font-semibold ${
-                                            isFTI
-                                                ? 'text-white'
-                                                : 'text-gray-900'
-                                        }`}
-                                    >
-                                        {faculty.name}
-                                    </p>
-
-                                    <p
-                                        className={`mt-3 text-caption leading-6 ${
-                                            isFTI
-                                                ? 'text-white/80'
-                                                : 'text-gray-500'
-                                        }`}
-                                    >
-                                        {faculty.description}
-                                    </p>
-                                </div>
-
-                                {/* Card Footer */}
                                 <div
-                                    className={`mt-7 flex items-center justify-between border-t pt-4 ${
-                                        isFTI
-                                            ? 'border-white/25 text-white/75'
-                                            : 'border-gray-100 text-gray-400'
-                                    }`}
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit]"
+                                    style={{
+                                        backgroundImage: dark
+                                            ? 'repeating-linear-gradient(135deg, rgba(255,255,255,0.055) 0, rgba(255,255,255,0.055) 1px, transparent 1px, transparent 13px), radial-gradient(circle at 88% 16%, rgba(255,255,255,0.14), transparent 34%), radial-gradient(circle at 5% 95%, rgba(255,255,255,0.08), transparent 38%)'
+                                            : 'repeating-linear-gradient(135deg, rgba(120,53,15,0.07) 0, rgba(120,53,15,0.07) 1px, transparent 1px, transparent 13px), radial-gradient(circle at 88% 16%, rgba(255,255,255,0.48), transparent 34%), radial-gradient(circle at 5% 95%, rgba(120,53,15,0.10), transparent 38%)',
+                                    }}
                                 >
-                                    <span className="text-[10px] font-semibold tracking-[0.12em]">
-                                        UNIVERSITAS SEBELAS APRIL
-                                    </span>
-
-                                    <Icon
-                                        name="arrow-right"
-                                        size={16}
-                                        className="transition-transform duration-300 group-hover:translate-x-1"
+                                    <span
+                                        className={`absolute -top-14 -right-14 size-48 rounded-full border-[24px] opacity-10 ${
+                                            dark ? 'border-white' : 'border-black'
+                                        }`}
                                     />
+                                    <span
+                                        className={`absolute -right-3 -bottom-20 size-36 rounded-full border-[18px] opacity-[0.07] ${
+                                            dark ? 'border-white' : 'border-black'
+                                        }`}
+                                    />
+                                </div>
+                                <div className="relative z-10 flex flex-1 flex-col">
+                                    {/* Card Header */}
+                                    <div className="flex items-center justify-between">
+                                        <span
+                                            className={`text-caption font-semibold tracking-widest ${
+                                                dark
+                                                    ? 'text-white/70'
+                                                    : 'text-neutral-700'
+                                            }`}
+                                        >
+                                            {String(index + 1).padStart(2, '0')}
+                                        </span>
+
+                                        <span
+                                            className={`flex h-9 w-9 items-center justify-center rounded-full transition-all duration-300 ${
+                                                dark
+                                                    ? 'bg-white/15 text-white group-hover:bg-white group-hover:text-[#EA580C]'
+                                                    : 'bg-white/70 text-[#92400E] group-hover:bg-[#171717] group-hover:text-white'
+                                            }`}
+                                        >
+                                            <Icon
+                                                name="arrow-up-right"
+                                                size={17}
+                                            />
+                                        </span>
+                                    </div>
+
+                                    {/* Faculty Acronym */}
+                                    <div className="mt-8">
+                                        <h3
+                                            className={`text-display-md font-bold tracking-tight sm:text-display-lg ${
+                                                dark
+                                                    ? 'text-white'
+                                                    : 'text-[#171717]'
+                                            }`}
+                                        >
+                                            {faculty.code}
+                                            <span
+                                                className={
+                                                    dark
+                                                        ? 'text-orange-200'
+                                                        : 'text-[#92400E]'
+                                                }
+                                            >
+                                                .
+                                            </span>
+                                        </h3>
+
+                                        <div
+                                            className={`mt-4 h-1 w-10 rounded-full transition-all duration-300 group-hover:w-16 ${
+                                                dark
+                                                    ? 'bg-white'
+                                                    : 'bg-[#92400E]'
+                                            }`}
+                                        />
+                                    </div>
+
+                                    {/* Faculty Information */}
+                                    <div className="mt-5 flex-1">
+                                        <p
+                                            className={`text-body leading-6 font-semibold ${
+                                                dark
+                                                    ? 'text-white'
+                                                    : 'text-gray-900'
+                                            }`}
+                                        >
+                                            {faculty.name}
+                                        </p>
+
+                                        <p
+                                            className={`mt-3 text-caption leading-6 ${
+                                                dark
+                                                    ? 'text-white/80'
+                                                    : 'text-neutral-800'
+                                            }`}
+                                        >
+                                            {faculty.description}
+                                        </p>
+                                    </div>
+
+                                    {/* Card Footer */}
+                                    <div
+                                        className={`mt-7 flex items-center justify-between border-t pt-4 ${
+                                            dark
+                                                ? 'border-white/25 text-white/75'
+                                                : 'border-black/15 text-neutral-700'
+                                        }`}
+                                    >
+                                        <span className="text-[10px] font-semibold tracking-[0.12em]">
+                                            UNIVERSITAS SEBELAS APRIL
+                                        </span>
+
+                                        <Icon
+                                            name="arrow-right"
+                                            size={16}
+                                            className="transition-transform duration-300 group-hover:translate-x-1"
+                                        />
+                                    </div>
                                 </div>
                             </article>
                         );
                     })}
                 </div>
+                {(error || loading || faculties.length === 0) && (
+                    <div
+                        role={error ? 'alert' : 'status'}
+                        className={`mt-5 rounded-xl border p-4 text-sm ${
+                            error
+                                ? 'border-red-200 bg-red-50 text-red-800'
+                                : 'border-orange-100 bg-white/80 text-gray-600'
+                        }`}
+                    >
+                        {error
+                            ? `Data fakultas gagal dimuat: ${error}`
+                            : loading
+                              ? 'Memuat data fakultas...'
+                              : 'Belum ada data fakultas aktif.'}
+                        {!loading && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setRefreshKey((current) => current + 1)
+                                }
+                                className="ml-3 font-semibold text-primary-700 underline underline-offset-2"
+                            >
+                                Muat ulang
+                            </button>
+                        )}
+                    </div>
+                )}
 
                 {/* Bottom Information */}
                 <div className="mt-10 flex flex-col items-start justify-between gap-6 rounded-2xl bg-charcoal-900 p-6 text-white sm:flex-row sm:items-center sm:p-8">

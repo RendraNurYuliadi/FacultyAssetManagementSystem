@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import type { ReactNode } from 'react';
+import { usePage } from '../../../lib/next-compat';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import FallbackImage from '../../../components/FallbackImage';
 import Icon from '../../../components/Icon';
@@ -25,6 +26,7 @@ import {
 import { nextNumberedUniqueValue } from '../../../lib/duplicate';
 import { copyStoredImage } from '../../../lib/image-file';
 import {
+    CARD_GRID_PAGE_SIZE,
     getAdaptiveAssetCardClass,
     getAdaptiveAssetGridClass,
 } from '../../../lib/asset-grid';
@@ -91,7 +93,7 @@ type ItemForm = {
 type LocationOption = LocationSnapshot;
 
 const MAX_IMAGES = 10;
-const PER_PAGE = 5;
+const PER_PAGE = CARD_GRID_PAGE_SIZE;
 
 const masterCategories = [
     'Elektronik',
@@ -154,6 +156,10 @@ function formatDate(value: string) {
 }
 
 export default function DataBarang() {
+    const { auth } = usePage<{
+        auth: { user: { role: string } | null };
+    }>().props;
+    const isAdmin = auth.user?.role === 'admin';
     const [items, setItems] = useState<Item[]>([]);
     const [locations, setLocations] = useState<LocationOption[]>([]);
     const [loading, setLoading] = useState(true);
@@ -621,12 +627,14 @@ export default function DataBarang() {
                 <DashboardMetricVisibility
                     actions={
                         <>
-                            <ClearManagementDataButton
-                                endpoint="/api/admin/items/clear"
-                                dataLabel="barang"
-                                warning="Data barang yang masih dipakai oleh aset tidak dapat dihapus. Bersihkan aset terkait terlebih dahulu."
-                                onCleared={() => setItems([])}
-                            />
+                            {isAdmin && (
+                                <ClearManagementDataButton
+                                    endpoint="/api/admin/items/clear"
+                                    dataLabel="barang"
+                                    warning="Data barang yang masih dipakai oleh aset tidak dapat dihapus. Bersihkan aset terkait terlebih dahulu."
+                                    onCleared={() => setItems([])}
+                                />
+                            )}
                             <button
                                 type="button"
                                 onClick={openCreateModal}

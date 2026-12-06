@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, FormEvent, ReactNode } from 'react';
+import { usePage } from '../../../lib/next-compat';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import FallbackImage from '../../../components/FallbackImage';
 import Icon from '../../../components/Icon';
@@ -21,6 +22,7 @@ import {
 import { nextNumberedUniqueValue } from '../../../lib/duplicate';
 import { copyStoredImage } from '../../../lib/image-file';
 import {
+    CARD_GRID_PAGE_SIZE,
     getAdaptiveAssetCardClass,
     getAdaptiveAssetGridClass,
 } from '../../../lib/asset-grid';
@@ -61,7 +63,7 @@ type LocationForm = {
 };
 
 const MAX_IMAGES = 10;
-const PER_PAGE = 5;
+const PER_PAGE = CARD_GRID_PAGE_SIZE;
 
 const locationTypeStyles: Record<LocationType, string> = {
     Gedung: 'bg-neutral-100 text-neutral-800',
@@ -106,6 +108,10 @@ function Field({
 }
 
 export default function DataLokasi() {
+    const { auth } = usePage<{
+        auth: { user: { role: string } | null };
+    }>().props;
+    const isAdmin = auth.user?.role === 'admin';
     const [locations, setLocations] = useState<Location[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
@@ -499,12 +505,14 @@ export default function DataLokasi() {
                 <DashboardMetricVisibility
                     actions={
                         <>
-                            <ClearManagementDataButton
-                                endpoint="/api/admin/locations/clear"
-                                dataLabel="lokasi"
-                                warning="Lokasi yang masih digunakan oleh barang, ruangan, atau aset tidak dapat dihapus."
-                                onCleared={() => setLocations([])}
-                            />
+                            {isAdmin && (
+                                <ClearManagementDataButton
+                                    endpoint="/api/admin/locations/clear"
+                                    dataLabel="lokasi"
+                                    warning="Lokasi yang masih digunakan oleh barang, ruangan, atau aset tidak dapat dihapus."
+                                    onCleared={() => setLocations([])}
+                                />
+                            )}
                             <button
                                 type="button"
                                 onClick={openCreateModal}

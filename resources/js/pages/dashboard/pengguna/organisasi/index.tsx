@@ -432,7 +432,7 @@ export default function DataOrganisasi() {
 
     return (
         <DashboardLayout>
-            <div className="space-y-6 p-4 sm:p-6 lg:p-8">
+            <div className="space-y-6">
                 <AssetManagementBanner
                     title="Kelola Data Organisasi."
                     description="Atur data organisasi dan unit kegiatan untuk mendukung pengelolaan peminjaman aset fakultas."

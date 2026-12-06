@@ -33,9 +33,12 @@ import ComplaintHistory from '../pages/dashboard/pengaduan/riwayat';
 import Maintenance from '../pages/dashboard/pemeliharaan/index';
 import Users from '../pages/dashboard/pengguna/index';
 import Organizations from '../pages/dashboard/pengguna/organisasi/index';
+import Faculties from '../pages/dashboard/pengguna/fakultas';
+import StudyPrograms from '../pages/dashboard/pengguna/prodi';
 import Profile from '../pages/dashboard/pengaturan/profil';
 import ContactSubmissions from '../pages/dashboard/pengaturan/pesan-kontak';
 import LandingArticles from '../pages/dashboard/pengaturan/artikel';
+import ArticleLibrary from '../pages/dashboard/artikel';
 import LandingFAQs from '../pages/dashboard/pengaturan/faq';
 import LandingTestimonials from '../pages/dashboard/pengaturan/testimoni';
 import EmailSubscribers from '../pages/dashboard/pengaturan/subscriber';
@@ -75,6 +78,7 @@ const pages: Record<string, ComponentType<PageProps>> = {
     '/reset-password': ResetPassword,
     '/verify-email': VerifyEmail,
     '/dashboard': Dashboard,
+    '/dashboard/artikel': ArticleLibrary,
     '/dashboard/aset': Asset,
     '/dashboard/aset/barang': AssetItems,
     '/dashboard/aset/katalog': AssetCatalog,
@@ -91,6 +95,8 @@ const pages: Record<string, ComponentType<PageProps>> = {
     '/dashboard/pengaduan/riwayat': ComplaintHistory,
     '/dashboard/pengguna': () => <Users />,
     '/dashboard/pengguna/organisasi': () => <Organizations />,
+    '/dashboard/pengguna/fakultas': Faculties,
+    '/dashboard/pengguna/prodi': StudyPrograms,
     '/dashboard/pemeliharaan': Maintenance,
     '/dashboard/laporan': reportPage('overview'),
     '/dashboard/laporan/aset': reportPage('assets'),

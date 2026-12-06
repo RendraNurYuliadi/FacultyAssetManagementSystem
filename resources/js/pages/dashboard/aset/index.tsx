@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
+import { usePage } from '../../../lib/next-compat';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import FallbackImage from '../../../components/FallbackImage';
 import Icon from '../../../components/Icon';
@@ -23,6 +24,7 @@ import {
 } from '../../../lib/management-client';
 import { nextNumberedUniqueValue } from '../../../lib/duplicate';
 import {
+    CARD_GRID_PAGE_SIZE,
     getAdaptiveAssetCardClass,
     getAdaptiveAssetGridClass,
 } from '../../../lib/asset-grid';
@@ -117,7 +119,7 @@ type AssetForm = {
     images: string[];
 };
 
-const PER_PAGE = 5;
+const PER_PAGE = CARD_GRID_PAGE_SIZE;
 
 type MasterRecord = {
     id: string;
@@ -213,6 +215,10 @@ const inputClass =
     'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-500 focus:ring-2 focus:ring-neutral-100 disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-400';
 
 export default function DataAset() {
+    const { auth } = usePage<{
+        auth: { user: { role: string } | null };
+    }>().props;
+    const isAdmin = auth.user?.role === 'admin';
     const [assets, setAssets] = useState<Asset[]>([]);
     const [items, setItems] = useState<MasterRecord[]>([]);
     const [rooms, setRooms] = useState<MasterRecord[]>([]);
@@ -584,12 +590,14 @@ export default function DataAset() {
                 <DashboardMetricVisibility
                     actions={
                         <>
-                            <ClearManagementDataButton
-                                endpoint="/api/admin/assets/clear"
-                                dataLabel="aset"
-                                warning="Data aset juga tampil di Katalog Aset. Pembersihan di sini akan mengosongkan keduanya."
-                                onCleared={() => setAssets([])}
-                            />
+                            {isAdmin && (
+                                <ClearManagementDataButton
+                                    endpoint="/api/admin/assets/clear"
+                                    dataLabel="aset"
+                                    warning="Data aset juga tampil di Katalog Aset. Pembersihan di sini akan mengosongkan keduanya."
+                                    onCleared={() => setAssets([])}
+                                />
+                            )}
                             <button
                                 type="button"
                                 onClick={openCreateModal}

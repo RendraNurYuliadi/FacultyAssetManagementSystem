@@ -5,7 +5,7 @@ import {
     handleManagementImageError,
     removeOldManagementImage,
     reportManagementError,
-    requireAdmin,
+    requireBorrowingManager,
     storeManagementImage,
 } from '@/lib/server/management';
 import { ensureAssetDataModel } from '@/lib/server/assets';
@@ -182,7 +182,7 @@ function errorResponse(message: string, status = 422) {
 
 async function GETHandler(_request: Request) {
     try {
-        const access = await requireAdmin();
+        const access = await requireBorrowingManager();
         if (access.response) return access.response;
 
         const db = await getDb();
@@ -210,7 +210,7 @@ async function POSTHandler(request: Request) {
     const storedImages: string[] = [];
     let imagesPersisted = false;
     try {
-        const access = await requireAdmin();
+        const access = await requireBorrowingManager();
         if (access.response) return access.response;
 
         const form = await request.formData();

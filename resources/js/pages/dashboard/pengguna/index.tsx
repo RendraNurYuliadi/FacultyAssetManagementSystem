@@ -50,6 +50,16 @@ type UserForm = Omit<User, 'id' | 'createdAt'> & {
     password: string;
     passwordConfirmation: string;
 };
+type AcademicFaculty = { id: string; name: string };
+type AcademicStudyProgram = {
+    id: string;
+    name: string;
+    facultyId: string;
+};
+type AcademicCatalog = {
+    faculties: AcademicFaculty[];
+    studyPrograms: AcademicStudyProgram[];
+};
 
 const PER_PAGE = 5;
 
@@ -163,8 +173,57 @@ function FormInput({
     );
 }
 
+function FormSelect({
+    label,
+    name,
+    value,
+    onChange,
+    options,
+    required = false,
+    disabled = false,
+    placeholder,
+}: {
+    label: string;
+    name: string;
+    value: string;
+    onChange: (value: string) => void;
+    options: { value: string; label: string }[];
+    required?: boolean;
+    disabled?: boolean;
+    placeholder: string;
+}) {
+    return (
+        <label className="block space-y-2">
+            <span className="text-xs font-semibold text-neutral-700">
+                {label}
+                {required && ' *'}
+            </span>
+            <select
+                id={name}
+                name={name}
+                required={required}
+                disabled={disabled}
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+                className={`${inputClass} disabled:cursor-not-allowed disabled:bg-neutral-50 disabled:text-neutral-400`}
+            >
+                <option value="">{placeholder}</option>
+                {options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                        {option.label}
+                    </option>
+                ))}
+            </select>
+        </label>
+    );
+}
+
 export default function ManageUser() {
     const [users, setUsers] = useState<User[]>([]);
+    const [academicCatalog, setAcademicCatalog] = useState<AcademicCatalog>({
+        faculties: [],
+        studyPrograms: [],
+    });
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [roleFilter, setRoleFilter] = useState('Semua');
@@ -201,9 +260,14 @@ export default function ManageUser() {
 
     useEffect(() => {
         let active = true;
-        managementRequest<{ users: User[] }>('/api/admin/users')
-            .then((result) => {
-                if (active) setUsers(result.users);
+        Promise.all([
+            managementRequest<{ users: User[] }>('/api/admin/users'),
+            managementRequest<AcademicCatalog>('/api/academic-catalog'),
+        ])
+            .then(([userResult, catalogResult]) => {
+                if (!active) return;
+                setUsers(userResult.users);
+                setAcademicCatalog(catalogResult);
             })
             .catch((error: unknown) => {
                 if (active) alert(managementErrorMessage(error));
@@ -215,6 +279,48 @@ export default function ManageUser() {
             active = false;
         };
     }, []);
+
+    const facultyOptions = useMemo(() => {
+            const options = academicCatalog.faculties.map((faculty) => ({
+                value: faculty.name,
+                label: faculty.name,
+            }));
+            return form.faculty &&
+                !options.some((faculty) => faculty.value === form.faculty)
+                ? [
+                      {
+                          value: form.faculty,
+                          label: `${form.faculty} (data lama)`,
+                      },
+                      ...options,
+                  ]
+                : options;
+        }, [academicCatalog.faculties, form.faculty]);
+    const studyProgramOptions = useMemo(() => {
+            const options = academicCatalog.studyPrograms
+                .filter((program) => {
+                    const selectedFaculty = academicCatalog.faculties.find(
+                        (faculty) => faculty.name === form.faculty,
+                    );
+                    return selectedFaculty?.id === program.facultyId;
+                })
+                .map((program) => ({
+                    value: program.name,
+                    label: program.name,
+                }));
+            return form.studyProgram &&
+                !options.some(
+                    (program) => program.value === form.studyProgram,
+                )
+                ? [
+                      {
+                          value: form.studyProgram,
+                          label: `${form.studyProgram} (data lama)`,
+                      },
+                      ...options,
+                  ]
+                : options;
+        }, [academicCatalog, form.faculty, form.studyProgram]);
 
     useEffect(() => {
         if (!photoFile) {
@@ -541,7 +647,7 @@ export default function ManageUser() {
 
     return (
         <DashboardLayout>
-            <div className="space-y-6 p-4 sm:p-6 lg:p-8">
+            <div className="space-y-6">
                 <AssetManagementBanner
                     title="Kelola Pengguna."
                     description="Atur akun, informasi, dan hak akses pengguna dalam sistem Faculty Asset Management System."
@@ -1104,25 +1210,36 @@ export default function ManageUser() {
                                         {(form.borrowerType === 'mahasiswa' ||
                                             form.borrowerType === 'dosen') && (
                                             <>
-                                                <FormInput
+                                                <FormSelect
                                                     label="Fakultas"
                                                     name="faculty"
                                                     value={form.faculty}
-                                                    placeholder="Masukkan nama fakultas"
+                                                    placeholder="Pilih fakultas"
                                                     required
+                                                    options={facultyOptions}
                                                     onChange={(value) =>
-                                                        updateForm(
-                                                            'faculty',
-                                                            value,
-                                                        )
+                                                        setForm((current) => ({
+                                                            ...current,
+                                                            faculty: value,
+                                                            studyProgram: '',
+                                                        }))
                                                     }
                                                 />
-                                                <FormInput
+                                                <FormSelect
                                                     label="Program Studi"
                                                     name="study_program"
                                                     value={form.studyProgram}
-                                                    placeholder="Masukkan program studi"
+                                                    placeholder={
+                                                        form.faculty
+                                                            ? 'Pilih program studi'
+                                                            : 'Pilih fakultas terlebih dahulu'
+                                                    }
                                                     required
+                                                    disabled={
+                                                        !form.faculty ||
+                                                        !facultyOptions.length
+                                                    }
+                                                    options={studyProgramOptions}
                                                     onChange={(value) =>
                                                         updateForm(
                                                             'studyProgram',
@@ -1152,11 +1269,12 @@ export default function ManageUser() {
                                         )}
                                         {form.borrowerType === 'staf' && (
                                             <>
-                                                <FormInput
+                                                <FormSelect
                                                     label="Fakultas"
                                                     name="faculty"
                                                     value={form.faculty}
-                                                    placeholder="Masukkan nama fakultas"
+                                                    placeholder="Pilih fakultas (opsional)"
+                                                    options={facultyOptions}
                                                     onChange={(value) =>
                                                         updateForm(
                                                             'faculty',
@@ -1249,11 +1367,12 @@ export default function ManageUser() {
                                                 )
                                             }
                                         />
-                                        <FormInput
+                                        <FormSelect
                                             label="Fakultas"
                                             name="faculty"
                                             value={form.faculty}
-                                            placeholder="Masukkan fakultas"
+                                            placeholder="Pilih fakultas (opsional)"
+                                            options={facultyOptions}
                                             onChange={(value) =>
                                                 updateForm('faculty', value)
                                             }

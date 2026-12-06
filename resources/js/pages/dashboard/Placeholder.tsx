@@ -1,5 +1,6 @@
 import { Head } from '@/lib/next-compat';
 import DashboardLayout from '../../components/layouts/DashboardLayout';
+import DashboardPageBanner from '../../components/dashboard/DashboardPageBanner';
 import DashboardMetricGrid from '../../components/dashboard/DashboardMetricGrid';
 import Icon, { type IconName } from '../../components/Icon';
 
@@ -123,30 +124,12 @@ export default function Placeholder({ title }: PlaceholderProps) {
             <Head title={`${pageTitle} | FAMS`} />
 
             <div className="space-y-6 pb-8">
-                <section className="relative isolate overflow-hidden rounded-2xl bg-charcoal-900 p-6 text-white sm:p-8 lg:p-10">
-                    <div className="absolute -right-14 -top-20 -z-10 size-72 rounded-full border border-white/10" />
-                    <div className="absolute right-16 -bottom-28 -z-10 size-64 rounded-full bg-primary-500/20 blur-3xl" />
-                    <div className="absolute right-[28%] top-8 -z-10 hidden size-24 rotate-12 rounded-3xl border border-primary-300/20 bg-primary-500/10 lg:block" />
-
-                    <div className="max-w-3xl">
-                        <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/75">
-                            <Icon
-                                name="book"
-                                size={14}
-                                className="text-primary-300"
-                            />
-                            Panduan penggunaan FAMS
-                        </span>
-                        <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
-                            Mulai dari langkah yang tepat.
-                        </h1>
-                        <p className="mt-3 max-w-2xl text-sm leading-6 text-white/70">
-                            Ikuti urutan ini untuk mencari aset, mengajukan
-                            peminjaman, memantau persetujuan, hingga
-                            mengembalikan aset.
-                        </p>
-                    </div>
-                </section>
+                <DashboardPageBanner
+                    eyebrow="Panduan penggunaan FAMS"
+                    icon="book"
+                    title="Mulai dari langkah yang tepat."
+                    description="Ikuti urutan ini untuk mencari aset, mengajukan peminjaman, memantau persetujuan, hingga mengembalikan aset."
+                />
 
                 <DashboardMetricGrid
                     metrics={[

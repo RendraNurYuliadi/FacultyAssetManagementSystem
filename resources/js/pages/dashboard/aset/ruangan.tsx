@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
+import { usePage } from '../../../lib/next-compat';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import FallbackImage from '../../../components/FallbackImage';
 import Icon from '../../../components/Icon';
@@ -21,6 +22,7 @@ import {
 import { nextNumberedUniqueValue } from '../../../lib/duplicate';
 import { copyStoredImage } from '../../../lib/image-file';
 import {
+    CARD_GRID_PAGE_SIZE,
     getAdaptiveAssetCardClass,
     getAdaptiveAssetGridClass,
 } from '../../../lib/asset-grid';
@@ -93,7 +95,7 @@ type RoomForm = {
 };
 
 const MAX_IMAGES = 10;
-const PER_PAGE = 5;
+const PER_PAGE = CARD_GRID_PAGE_SIZE;
 
 const roomTypeStyles: Record<RoomType, string> = {
     'Ruang Kelas': 'bg-neutral-100 text-neutral-800',
@@ -153,6 +155,10 @@ const inputClass =
     'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-500 focus:ring-2 focus:ring-neutral-100 disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-400';
 
 export default function DataRuangan() {
+    const { auth } = usePage<{
+        auth: { user: { role: string } | null };
+    }>().props;
+    const isAdmin = auth.user?.role === 'admin';
     const [rooms, setRooms] = useState<Room[]>([]);
     const [locations, setLocations] = useState<LocationOption[]>([]);
     const [loading, setLoading] = useState(true);
@@ -607,12 +613,14 @@ export default function DataRuangan() {
                 <DashboardMetricVisibility
                     actions={
                         <>
-                            <ClearManagementDataButton
-                                endpoint="/api/admin/rooms/clear"
-                                dataLabel="ruangan"
-                                warning="Data ruangan yang masih dipakai oleh aset tidak dapat dihapus. Bersihkan aset terkait terlebih dahulu."
-                                onCleared={() => setRooms([])}
-                            />
+                            {isAdmin && (
+                                <ClearManagementDataButton
+                                    endpoint="/api/admin/rooms/clear"
+                                    dataLabel="ruangan"
+                                    warning="Data ruangan yang masih dipakai oleh aset tidak dapat dihapus. Bersihkan aset terkait terlebih dahulu."
+                                    onCleared={() => setRooms([])}
+                                />
+                            )}
                             <button
                                 type="button"
                                 onClick={openCreateModal}

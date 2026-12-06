@@ -4,6 +4,7 @@ import Icon from '../Icon';
 import FallbackImage from '../FallbackImage';
 import SidebarMenu from './SidebarMenu';
 import { dashboardMenu, settingsMenu } from '../config/dashboard-menu';
+import { filterDashboardMenu } from '../../lib/dashboard-access';
 import {
     managementErrorMessage,
     managementRequest,
@@ -35,6 +36,7 @@ export default function Sidebar({
     const { url } = page;
     const role = auth.user?.role;
     const account = auth.user;
+    const isCollapsed = collapsed && !mobileOpen;
     const [badgeCounts, setBadgeCounts] = useState<Record<string, number>>({});
     const [badgeError, setBadgeError] = useState('');
 
@@ -95,70 +97,11 @@ export default function Sidebar({
             );
         };
     }, [role, url]);
-    const visibleDashboardMenu =
-        role === 'admin'
-            ? dashboardMenu
-            : role === 'pengelola'
-              ? dashboardMenu.filter(
-                    (item) =>
-                        item.href !== '/dashboard/pengguna' &&
-                        item.href !== '/dashboard/log-aktivitas',
-                )
-              : dashboardMenu
-                    .map((item) => {
-                        if (
-                            item.href === '/dashboard' ||
-                            item.href === '/dashboard/notifikasi'
-                        ) {
-                            return item;
-                        }
-                        const children = item.children?.filter(({ href }) =>
-                            [
-                                '/dashboard/aset/katalog',
-                                '/dashboard/peminjaman',
-                                '/dashboard/pengembalian',
-                                '/dashboard/pengaduan',
-                            ].some((section) => {
-                                if (
-                                    section === '/dashboard/peminjaman' ||
-                                    section === '/dashboard/pengembalian'
-                                ) {
-                                    return (
-                                        href === section ||
-                                        (section === '/dashboard/pengembalian' &&
-                                            href ===
-                                                '/dashboard/pengembalian/testimoni')
-                                    );
-                                }
-                                return (
-                                    href === section ||
-                                    href.startsWith(`${section}/`)
-                                );
-                            }),
-                        );
-
-                        return children?.length ? { ...item, children } : null;
-                    })
-                    .filter((item) => item !== null);
-    const visibleSettingsMenu =
-        role === 'peminjam'
-            ? settingsMenu.filter(
-                  (item) => item.href === '/dashboard/pengaturan/profil',
-              )
-            : role === 'pengelola'
-              ? settingsMenu.map((item) =>
-                    item.href === '/dashboard/pengaturan'
-                        ? {
-                              ...item,
-                              children: item.children?.filter(
-                                  (child) =>
-                                      child.href ===
-                                      '/dashboard/pengaturan',
-                              ),
-                          }
-                        : item,
-                )
-              : settingsMenu;
+    const visibleDashboardMenu = filterDashboardMenu(
+        dashboardMenu,
+        role ?? '',
+    );
+    const visibleSettingsMenu = filterDashboardMenu(settingsMenu, role ?? '');
     return (
         <>
             {/* Mobile overlay */}
@@ -172,12 +115,12 @@ export default function Sidebar({
             )}
 
             <aside
-                className={`fixed inset-y-3 left-3 z-50 flex h-[calc(100dvh-1.5rem)] w-[270px] flex-col rounded-card border border-charcoal-700 bg-charcoal-900 text-white shadow-[0_20px_60px_rgba(36,36,36,0.22)] transition-[width,transform] duration-300 ease-in-out lg:sticky lg:inset-y-auto lg:top-4 lg:left-auto lg:z-30 lg:my-4 lg:mr-0 lg:ml-4 lg:h-[calc(100dvh-2rem)] lg:translate-x-0 ${collapsed ? 'lg:w-[82px]' : 'lg:w-[270px]'} ${mobileOpen ? 'translate-x-0' : '-translate-x-[calc(100%_+_0.75rem)] lg:translate-x-0'} `}
+                className={`fixed inset-y-3 left-3 z-50 flex h-[calc(100dvh-1.5rem)] w-[270px] flex-col rounded-card border border-charcoal-700 bg-charcoal-900 text-white shadow-[0_20px_60px_rgba(36,36,36,0.22)] transition-[width,transform] duration-300 ease-in-out lg:sticky lg:inset-y-auto lg:top-4 lg:left-auto lg:z-30 lg:my-4 lg:mr-0 lg:ml-4 lg:h-[calc(100dvh-2rem)] lg:translate-x-0 ${isCollapsed ? 'lg:w-[82px]' : 'lg:w-[270px]'} ${mobileOpen ? 'translate-x-0' : '-translate-x-[calc(100%_+_0.75rem)] lg:translate-x-0'} `}
             >
                 {/* Logo: fixed at top */}
                 <div
                     className={`flex h-[76px] shrink-0 items-center rounded-t-card border-b border-white/10 ${
-                        collapsed
+                        isCollapsed
                             ? 'justify-center px-3'
                             : 'justify-between px-5'
                     }`}
@@ -191,7 +134,7 @@ export default function Sidebar({
                             F
                         </div>
 
-                        {!collapsed && (
+                        {!isCollapsed && (
                             <div className="min-w-0">
                                 <p className="text-lg leading-tight font-bold tracking-tight text-white">
                                     FAMS
@@ -204,7 +147,7 @@ export default function Sidebar({
                         )}
                     </Link>
 
-                    {!collapsed && (
+                    {!isCollapsed && (
                         <button
                             type="button"
                             onClick={onToggle}
@@ -215,7 +158,7 @@ export default function Sidebar({
                         </button>
                     )}
 
-                    {collapsed && (
+                    {isCollapsed && (
                         <button
                             type="button"
                             onClick={onToggle}
@@ -246,10 +189,10 @@ export default function Sidebar({
                 >
                     <p
                         className={`mb-3 px-3 text-[10px] font-bold tracking-[0.16em] text-neutral-500 ${
-                            collapsed ? 'text-center' : ''
+                            isCollapsed ? 'text-center' : ''
                         }`}
                     >
-                        {collapsed ? 'MENU' : 'MENU UTAMA'}
+                        {isCollapsed ? 'MENU' : 'MENU UTAMA'}
                     </p>
 
                     <nav className="sidebar-menu-enter space-y-1">
@@ -258,7 +201,7 @@ export default function Sidebar({
                                 key={item.href}
                                 item={item}
                                 badgeCounts={badgeCounts}
-                                collapsed={collapsed}
+                                collapsed={isCollapsed}
                                 onNavigate={onCloseMobile}
                             />
                         ))}
@@ -279,10 +222,10 @@ export default function Sidebar({
                     {visibleSettingsMenu.length > 0 && (
                         <p
                             className={`mb-3 px-3 text-[10px] font-bold tracking-[0.16em] text-neutral-500 ${
-                                collapsed ? 'text-center' : ''
+                                isCollapsed ? 'text-center' : ''
                             }`}
                         >
-                            {collapsed ? 'LAIN' : 'PREFERENSI'}
+                            {isCollapsed ? 'LAIN' : 'PREFERENSI'}
                         </p>
                     )}
 
@@ -293,14 +236,14 @@ export default function Sidebar({
                                     key={item.href}
                                     item={item}
                                     badgeCounts={badgeCounts}
-                                    collapsed={collapsed}
+                                    collapsed={isCollapsed}
                                     onNavigate={onCloseMobile}
                                 />
                             ))}
                         </nav>
                     )}
 
-                    {!collapsed && account && (
+                    {!isCollapsed && account && (
                         <div className="mt-4 flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary-500 text-xs font-bold text-white">
                                 <FallbackImage

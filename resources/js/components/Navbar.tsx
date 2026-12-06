@@ -255,6 +255,16 @@ export default function Navbar() {
                         </Button>
                     </div>
 
+                    <div className="hidden shrink-0 md:block xl:hidden">
+                        <Button
+                            href="/splash-login"
+                            className="!px-space-md text-caption"
+                        >
+                            Masuk
+                            <Icon name="arrow-up-right" size={14} />
+                        </Button>
+                    </div>
+
                     {/* MOBILE MENU BUTTON */}
                     <button
                         type="button"
@@ -323,8 +333,9 @@ export default function Navbar() {
 
                             <div className="mt-space-lg">
                                 <Button
-                                    href="/login"
+                                    href="/splash-login"
                                     onClick={() => setOpen(false)}
+                                    className="w-full"
                                 >
                                     Masuk ke Sistem{' '}
                                     <Icon name="arrow-up-right" size={16} />

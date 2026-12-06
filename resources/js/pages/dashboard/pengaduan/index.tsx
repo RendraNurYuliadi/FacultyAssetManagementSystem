@@ -20,6 +20,7 @@ import {
     managementRequest,
 } from '../../../lib/management-client';
 import {
+    CARD_GRID_PAGE_SIZE,
     getAdaptiveAssetCardClass,
     getAdaptiveAssetGridClass,
 } from '../../../lib/asset-grid';
@@ -131,7 +132,7 @@ type ScheduleForm = {
 
 type TabKey = 'laporkan' | 'menunggu' | 'maintenance' | 'tersedia';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = CARD_GRID_PAGE_SIZE;
 const inputClass =
     'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-500 focus:ring-2 focus:ring-neutral-100';
 

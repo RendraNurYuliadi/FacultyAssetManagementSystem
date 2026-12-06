@@ -4,10 +4,12 @@ import {
     getSessionUser,
 } from '@/lib/server/auth';
 import { recordPageActivity } from '@/lib/server/activity';
+import { canAccessDashboardPath } from '@/lib/dashboard-access';
 import NextPage from '@/components/NextPage';
 
 const dashboardPaths = [
     '/dashboard',
+    '/dashboard/artikel',
     '/dashboard/aset',
     '/dashboard/aset/barang',
     '/dashboard/aset/katalog',
@@ -38,6 +40,8 @@ const dashboardPaths = [
     '/dashboard/log-aktivitas',
     '/dashboard/pengguna',
     '/dashboard/pengguna/organisasi',
+    '/dashboard/pengguna/fakultas',
+    '/dashboard/pengguna/prodi',
     '/dashboard/pengaturan',
     '/dashboard/pengaturan/profil',
     '/dashboard/pengaturan/pesan-kontak',
@@ -85,51 +89,7 @@ export default async function Page({ params, searchParams }: Props) {
 
     if (dashboardPaths.includes(pathname)) {
         if (!user) redirect('/login');
-        if (
-            [
-                '/dashboard/pengaturan/pesan-kontak',
-                '/dashboard/pengaturan/artikel',
-                '/dashboard/pengaturan/faq',
-                '/dashboard/pengaturan/testimoni',
-                '/dashboard/pengaturan/subscriber',
-            ].includes(pathname) &&
-            user.role !== 'admin'
-        ) {
-            notFound();
-        }
-        if (
-            user.role === 'pengelola' &&
-            pathname.startsWith('/dashboard/pengguna')
-        ) {
-            notFound();
-        }
-        if (user.role !== 'admin' && pathname === '/dashboard/log-aktivitas') {
-            notFound();
-        }
-        if (
-            user.role === 'peminjam' &&
-            pathname === '/dashboard/peminjaman/persetujuan'
-        ) {
-            notFound();
-        }
-        if (
-            user.role === 'peminjam' &&
-            ![
-                '/dashboard',
-                '/dashboard/aset/katalog',
-                '/dashboard/peminjaman',
-                '/dashboard/pengembalian',
-                '/dashboard/pengaduan',
-                '/dashboard/notifikasi',
-                '/dashboard/pengaturan/profil',
-            ].some(
-                (section) =>
-                    pathname === section ||
-                    pathname.startsWith(`${section}/`),
-            )
-        ) {
-            notFound();
-        }
+        if (!canAccessDashboardPath(user.role, pathname)) notFound();
         await recordPageActivity(user, pathname);
     } else if (guestOnlyPaths.includes(pathname) && user) {
         redirect('/dashboard');

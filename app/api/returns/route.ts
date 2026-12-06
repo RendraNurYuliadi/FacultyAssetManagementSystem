@@ -106,18 +106,27 @@ async function GETHandler(request: Request) {
             return errorResponse('Identitas akun tidak valid.', 401);
         }
 
+        const showAll = new URL(request.url).searchParams.get('scope') === 'all';
+        if (showAll && user.role === 'peminjam') {
+            return errorResponse(
+                'Akses seluruh data pengembalian hanya tersedia untuk pengelola.',
+                403,
+            );
+        }
+
         const db = await getDb();
         await ensureAssetDataModel(db);
         await ensureReturnDataModel(db);
         const userId = new ObjectId(user.id);
-        const showAll = new URL(request.url).searchParams.get('scope') === 'all';
         const borrowings =
             db.collection<BorrowingDocument>('borrowings');
         await ensureBorrowingApprovalStatuses(borrowings);
         const [approvedBorrowings, returnRequests] = await Promise.all([
             borrowings
                 .find(
-                    { userId, approvalStatus: 'Disetujui' },
+                    showAll
+                        ? { approvalStatus: 'Disetujui' }
+                        : { userId, approvalStatus: 'Disetujui' },
                     {
                         projection: {
                             assets: 1,

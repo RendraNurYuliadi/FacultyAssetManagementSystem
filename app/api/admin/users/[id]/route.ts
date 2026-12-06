@@ -20,6 +20,7 @@ import {
     optionalUserProfileKeys,
     validateManagedUserProfile,
 } from '@/lib/server/user-profile';
+import { validateAcademicProfile } from '@/lib/server/academic-catalog';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -69,7 +70,19 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         const removePhoto =
             form.get('removePhoto') === 'true';
 
+        const db = await getDb();
+        const users = db.collection<ManagedUserDocument>('users');
+        const userId = new ObjectId(id);
+        const existing = await users.findOne({ _id: userId });
+        if (!existing) return errorResponse('Pengguna tidak ditemukan.', 404);
+
         const errors = validateManagedUserProfile(profile, role);
+        if (
+            profile.faculty !== (existing.faculty ?? '') ||
+            profile.study_program !== (existing.study_program ?? '')
+        ) {
+            Object.assign(errors, await validateAcademicProfile(db, profile));
+        }
         if (!['admin', 'pengelola', 'peminjam'].includes(role)) {
             errors.role = 'Role pengguna tidak valid.';
         }
@@ -87,11 +100,6 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         }
         if (Object.keys(errors).length) return validationResponse(errors);
 
-        const db = await getDb();
-        const users = db.collection<ManagedUserDocument>('users');
-        const userId = new ObjectId(id);
-        const existing = await users.findOne({ _id: userId });
-        if (!existing) return errorResponse('Pengguna tidak ditemukan.', 404);
         if (id === access.user.id && role !== 'admin') {
             return errorResponse('Role administrator yang sedang digunakan tidak dapat diturunkan.', 409);
         }

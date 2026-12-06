@@ -5,7 +5,7 @@ import {
     handleManagementImageError,
     removeOldManagementImage,
     reportManagementError,
-    requireAdmin,
+    requireBorrowingManager,
     storeManagementImage,
 } from '@/lib/server/management';
 import { ensureAssetDataModel } from '@/lib/server/assets';
@@ -211,7 +211,7 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
     const storedImages: string[] = [];
     let imagesPersisted = false;
     try {
-        const access = await requireAdmin();
+        const access = await requireBorrowingManager();
         if (access.response) return access.response;
 
         const { id } = await params;
@@ -318,7 +318,7 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
 
 async function DELETEHandler(_request: Request, { params }: RouteContext) {
     try {
-        const access = await requireAdmin();
+        const access = await requireBorrowingManager();
         if (access.response) return access.response;
 
         const { id } = await params;
