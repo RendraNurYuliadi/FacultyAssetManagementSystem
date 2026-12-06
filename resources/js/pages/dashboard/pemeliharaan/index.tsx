@@ -203,7 +203,7 @@ export default function DataPemeliharaan() {
 
     return (
         <DashboardLayout>
-            <div className="space-y-6 p-4 md:p-6">
+            <div className="w-full min-w-0 space-y-6">
                 <AssetManagementBanner
                     title="Data Pemeliharaan."
                     description="Pantau aset yang sedang diperbaiki setelah laporan kerusakannya disetujui."

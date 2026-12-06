@@ -2077,7 +2077,7 @@ export default function ReportDashboard({
                     }
                 }
             `}</style>
-            <div id="report-print-area" className="space-y-6 p-4 md:p-6">
+            <div id="report-print-area" className="w-full min-w-0 space-y-6">
                 <AssetManagementBanner
                     title="Laporan Operasional."
                     description="Pantau dan unduh rekap aset, peminjaman, pengembalian, pengaduan, pemeliharaan, RFID, pengguna, organisasi, dan lokasi."

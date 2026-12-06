@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
+import type { UserNotification } from '@/lib/server/activity';
 import {
     ensureAssetDataModel,
     listAssetDisplays,
@@ -130,6 +131,54 @@ export async function POST(request: Request) {
         }
 
         const now = new Date();
+        const recipients = await db
+            .collection<{ _id: ObjectId }>('users')
+            .find(
+                { role: { $in: ['admin', 'pengelola'] } },
+                { projection: { _id: 1 } },
+            )
+            .toArray();
+        const scannedAt = new Intl.DateTimeFormat('id-ID', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+            timeZone: 'Asia/Jakarta',
+        }).format(now);
+        const notificationIds = recipients.map(() => new ObjectId());
+        const notifications: UserNotification[] = recipients.map(
+            (recipient, index) => ({
+                _id: notificationIds[index],
+                userId: recipient._id,
+                title:
+                    nextStatus === 'Dipinjam'
+                        ? 'Aset dipinjam melalui RFID'
+                        : 'Aset tersedia melalui RFID',
+                description:
+                    `${selected.code} - ${selected.name}: ` +
+                    `${asset.status} menjadi ${nextStatus}. ` +
+                    `UID ${selected.rfidCode}. Dipindai pada ${scannedAt} WIB.`,
+                severity: 'success',
+                href: '/dashboard/rfid/history',
+                actorName: 'Perangkat RFID',
+                method: 'RFID',
+                path: '/api/iot/rfid/scan',
+                status: 'unread',
+                createdAt: now,
+                readAt: null,
+            }),
+        );
+        const scan: RfidScanDocument = {
+            _id: new ObjectId(),
+            assetId: selected.id,
+            assetCode: selected.code,
+            assetName: selected.name,
+            rfidCode: selected.rfidCode,
+            method: 'rfid',
+            previousStatus: asset.status,
+            newStatus: nextStatus,
+            actorId: null,
+            actorType: 'device',
+            scannedAt: now,
+        };
         const updateResult = await db
             .collection<AssetDocument>('assets')
             .updateOne(
@@ -143,21 +192,35 @@ export async function POST(request: Request) {
             );
         }
 
+        const scanCollection = db.collection<RfidScanDocument>('rfid_scans');
+        const notificationCollection =
+            db.collection<UserNotification>('notifications');
+        let scanInserted = false;
         try {
-            await db.collection<RfidScanDocument>('rfid_scans').insertOne({
-                _id: new ObjectId(),
-                assetId: selected.id,
-                assetCode: selected.code,
-                assetName: selected.name,
-                rfidCode: selected.rfidCode,
-                method: 'rfid',
-                previousStatus: asset.status,
-                newStatus: nextStatus,
-                actorId: null,
-                actorType: 'device',
-                scannedAt: now,
-            });
+            await scanCollection.insertOne(scan);
+            scanInserted = true;
+            if (notifications.length) {
+                await notificationCollection.insertMany(notifications);
+            }
         } catch (error) {
+            const cleanupErrors: unknown[] = [];
+            if (notificationIds.length) {
+                try {
+                    await notificationCollection.deleteMany({
+                        _id: { $in: notificationIds },
+                    });
+                } catch (cleanupError) {
+                    cleanupErrors.push(cleanupError);
+                }
+            }
+            if (scanInserted) {
+                try {
+                    await scanCollection.deleteOne({ _id: scan._id });
+                } catch (cleanupError) {
+                    cleanupErrors.push(cleanupError);
+                }
+            }
+
             const rollback = await db
                 .collection<AssetDocument>('assets')
                 .updateOne(
@@ -177,6 +240,12 @@ export async function POST(request: Request) {
                 throw new Error(
                     'Riwayat RFID gagal disimpan dan status aset tidak dapat dipulihkan.',
                     { cause: error },
+                );
+            }
+            if (cleanupErrors.length) {
+                throw new Error(
+                    'Notifikasi atau riwayat RFID gagal dibersihkan setelah pembatalan perubahan status.',
+                    { cause: new AggregateError([error, ...cleanupErrors]) },
                 );
             }
             throw error;

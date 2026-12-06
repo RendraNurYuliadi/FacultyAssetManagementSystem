@@ -644,7 +644,7 @@ export default function PengaduanIndex() {
 
     return (
         <DashboardLayout>
-            <div className="space-y-6 p-4 md:p-6">
+            <div className="w-full min-w-0 space-y-6">
                 <AssetManagementBanner
                     title="Laporan Kerusakan."
                     description="Ajukan kerusakan aset dan ikuti proses persetujuan, pemeliharaan, hingga status aset terkini."

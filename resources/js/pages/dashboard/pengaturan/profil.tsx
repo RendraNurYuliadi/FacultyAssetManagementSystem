@@ -340,7 +340,7 @@ export default function ProfilePage() {
     return (
         <DashboardLayout>
             <Head title="Profil Saya — FAMS" />
-            <div className="mx-auto w-full max-w-6xl space-y-6">
+            <div className="w-full space-y-6">
                 <section className="relative isolate overflow-hidden rounded-2xl bg-neutral-950 p-6 text-white sm:p-8">
                     <div className="absolute -right-10 -top-20 -z-10 size-64 rounded-full border border-white/10" />
                     <div className="absolute -bottom-24 right-1/4 -z-10 size-56 rounded-full bg-primary-500/20 blur-3xl" />

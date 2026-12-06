@@ -93,7 +93,7 @@ export default function TestimonialSubmission() {
     return (
         <DashboardLayout>
             <Head title="Kirim Testimoni | FAMS" />
-            <div className="mx-auto max-w-4xl space-y-6 pb-8">
+            <div className="w-full space-y-6 pb-8">
                 <section className="relative isolate overflow-hidden rounded-2xl bg-charcoal-900 p-6 text-white sm:p-8">
                     <div className="absolute -right-10 -top-20 -z-10 size-64 rounded-full border border-white/10" />
                     <div className="absolute right-24 -bottom-28 -z-10 size-64 rounded-full bg-primary-500/20 blur-3xl" />

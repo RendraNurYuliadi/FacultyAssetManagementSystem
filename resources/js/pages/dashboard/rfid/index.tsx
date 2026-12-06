@@ -280,7 +280,7 @@ export default function RfidManagementPage() {
 
     return (
         <DashboardLayout>
-            <div className="space-y-6 p-4 md:p-6">
+            <div className="w-full min-w-0 space-y-6">
                 <AssetManagementBanner
                     title="RFID & IoT."
                     description="Kelola perubahan status aset dengan kode RFID atau aksi manual. Pembaca RFID dapat digunakan sebagai input keyboard; integrasi ESP32 belum diaktifkan."
@@ -354,7 +354,7 @@ export default function RfidManagementPage() {
                     {mode === 'rfid' ? (
                         <form
                             onSubmit={scanRfid}
-                            className="mx-auto max-w-2xl space-y-5 p-5 sm:p-8"
+                            className="w-full space-y-5 p-5 sm:p-8"
                         >
                             <div className="text-center">
                                 <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-800">
@@ -471,7 +471,7 @@ export default function RfidManagementPage() {
                                                                             .inspectionCondition !==
                                                                             'Baik'))
                                                             }
-                                                            className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+                                                            className="rounded-lg border border-orange-200 bg-orange-50/50 px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:border-orange-300 hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
                                                         >
                                                             {updatingAssetId ===
                                                             asset.id

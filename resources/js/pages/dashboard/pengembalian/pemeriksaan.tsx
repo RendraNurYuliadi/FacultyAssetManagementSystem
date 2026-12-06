@@ -262,7 +262,7 @@ export default function PemeriksaanPengembalian() {
 
     return (
         <DashboardLayout>
-            <div className="space-y-6 p-4 md:p-6">
+            <div className="w-full min-w-0 space-y-6">
                 <AssetManagementBanner
                     title="Pemeriksaan Aset."
                     description="Catat kondisi aset yang dikembalikan. Setelah disimpan, status tetap Diproses Pengembalian; perubahan menjadi Tersedia dilakukan melalui RFID & IoT > Ubah manual."

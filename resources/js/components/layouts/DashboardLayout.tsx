@@ -25,11 +25,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     onCloseMobile={() => setMobileOpen(false)}
                 />
 
-                <div className="min-w-0 flex-1">
+                <div className="w-full min-w-0 flex-1">
                     <Header onOpenSidebar={() => setMobileOpen(true)} />
 
-                    <main className="min-h-[calc(100vh-72px)] px-4 py-5 sm:px-6 lg:px-8">
-                        <div key={url} className="dashboard-page-enter">
+                    <main className="min-h-[calc(100vh-72px)] w-full min-w-0 px-4 py-5 sm:px-6 lg:px-8">
+                        <div key={url} className="dashboard-page-enter w-full min-w-0">
                             {children}
                         </div>
                     </main>

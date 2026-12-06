@@ -189,26 +189,26 @@ export default function Notifications() {
 
     return (
         <DashboardLayout>
-            <div className="space-y-6 p-4 md:p-6">
+            <div className="w-full min-w-0 space-y-6">
                 <AssetManagementBanner
                     title="Notifikasi."
                     description="Semua pemberitahuan aktivitas sistem untuk akun Anda."
                     contextLabel="Pusat notifikasi"
                     icon="bell"
                     statusLabel={`${unreadCount.toLocaleString('id-ID')} belum dibaca`}
-                    actions={
-                        <button
-                            type="button"
-                            onClick={() => setConfirmDeleteOpen(true)}
-                            disabled={total === 0 || loading || deleting}
-                            className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-red-600 px-3 py-2 text-[9px] font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            <Icon name="trash-2" size={14} />
-                            Hapus semua notifikasi
-                        </button>
-                    }
                     metrics={[]}
                 />
+                <div className="flex justify-end">
+                    <button
+                        type="button"
+                        onClick={() => setConfirmDeleteOpen(true)}
+                        disabled={total === 0 || loading || deleting}
+                        className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        <Icon name="trash-2" size={15} />
+                        Hapus semua notifikasi
+                    </button>
+                </div>
                 <DashboardMetricGrid metrics={metrics} />
 
                 <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">

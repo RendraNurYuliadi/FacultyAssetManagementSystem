@@ -202,7 +202,7 @@ export default function ActivityLogs() {
 
     return (
         <DashboardLayout>
-            <div className="space-y-6 p-4 md:p-6">
+            <div className="w-full min-w-0 space-y-6">
                 <AssetManagementBanner
                     title="Log Aktivitas."
                     description="Audit aktivitas dan permintaan data sistem. Pencatatan mencakup baca, cari, tambah, ubah, dan hapus."

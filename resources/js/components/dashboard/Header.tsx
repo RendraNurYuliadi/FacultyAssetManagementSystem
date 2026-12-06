@@ -19,7 +19,7 @@ export default function Header({ onOpenSidebar }: Props) {
     }, [mobileSearchOpen]);
 
     return (
-        <header className="sticky top-0 z-30 px-4 pt-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 bg-white px-4 pt-4 sm:px-6 lg:px-8">
             <div className="flex h-16 w-full shrink-0 items-center justify-between gap-2 rounded-card border border-white/10 bg-charcoal-900 px-3 text-white shadow-xl shadow-black/15 sm:h-[76px] sm:gap-4 sm:px-6 lg:px-8">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                     <button
