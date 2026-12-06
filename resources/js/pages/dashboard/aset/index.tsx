@@ -2,12 +2,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
-import AssetImagePlaceholder from '../../../components/AssetImagePlaceholder';
+import FallbackImage from '../../../components/FallbackImage';
 import Icon from '../../../components/Icon';
 import type { IconName } from '../../../components/Icon';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import ClearManagementDataButton from '../../../components/dashboard/ClearManagementDataButton';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
+import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
@@ -579,38 +580,40 @@ export default function DataAset() {
                     ]}
                 />
 
-                <div className="flex justify-end">
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                        <ClearManagementDataButton
-                            endpoint="/api/admin/assets/clear"
-                            dataLabel="aset"
-                            warning="Data aset juga tampil di Katalog Aset. Pembersihan di sini akan mengosongkan keduanya."
-                            onCleared={() => setAssets([])}
-                        />
-                        <button
-                            type="button"
-                            onClick={openCreateModal}
-                            disabled={loading}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
-                        >
-                            <Icon name="plus" size={17} />
-                            Tambah Aset
-                        </button>
-                    </div>
-                </div>
-
                 {/* STATISTICS */}
-                <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                    {stats.map((stat, index) => (
-                        <DashboardMetricCard
-                            key={stat.label}
-                            label={stat.label}
-                            value={stat.value}
-                            icon={stat.icon}
-                            index={index}
-                        />
-                    ))}
-                </div>
+                <DashboardMetricVisibility
+                    actions={
+                        <>
+                            <ClearManagementDataButton
+                                endpoint="/api/admin/assets/clear"
+                                dataLabel="aset"
+                                warning="Data aset juga tampil di Katalog Aset. Pembersihan di sini akan mengosongkan keduanya."
+                                onCleared={() => setAssets([])}
+                            />
+                            <button
+                                type="button"
+                                onClick={openCreateModal}
+                                disabled={loading}
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                            >
+                                <Icon name="plus" size={17} />
+                                Tambah Aset
+                            </button>
+                        </>
+                    }
+                >
+                    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                        {stats.map((stat, index) => (
+                            <DashboardMetricCard
+                                key={stat.label}
+                                label={stat.label}
+                                value={stat.value}
+                                icon={stat.icon}
+                                index={index}
+                            />
+                        ))}
+                    </div>
+                </DashboardMetricVisibility>
 
                 {/* MAIN TABLE */}
                 <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
@@ -726,15 +729,12 @@ export default function DataAset() {
                                     className={`group overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left transition duration-200 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${getAdaptiveAssetCardClass(paginatedAssets.length)}`}
                                 >
                                     <div className="relative h-56 overflow-hidden bg-neutral-100">
-                                        {asset.images[0] ? (
-                                            <img
-                                                src={asset.images[0]}
-                                                alt={asset.name}
-                                                className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                                            />
-                                        ) : (
-                                            <AssetImagePlaceholder />
-                                        )}
+                                        <FallbackImage
+                                            src={asset.images[0]}
+                                            fallback="asset"
+                                            alt={asset.name}
+                                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                                        />
                                         <div className="absolute left-3 top-3">
                                             <span className="rounded-lg border border-white/60 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-neutral-800 backdrop-blur">
                                                 {asset.category}
@@ -804,7 +804,7 @@ export default function DataAset() {
                         </div>
                     ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[3600px] text-left text-sm">
+                        <table className="dashboard-table-sticky-actions w-full min-w-[3600px] text-left text-sm">
                             <thead className="bg-neutral-50 text-xs text-neutral-500">
                                 <tr>
                                     <th className="px-5 py-4 font-semibold">
@@ -846,7 +846,7 @@ export default function DataAset() {
                                     <th className="px-5 py-4 font-semibold">
                                         Diperbarui
                                     </th>
-                                    <th className="px-5 py-4 text-right font-semibold">
+                                    <th className="dashboard-table-action-cell dashboard-table-action-header px-5 py-4 text-right font-semibold">
                                         Aksi
                                     </th>
                                 </tr>
@@ -874,15 +874,12 @@ export default function DataAset() {
                                                     className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100"
                                                     title="Lihat gambar aset"
                                                 >
-                                                    {asset.images[0] ? (
-                                                        <img
-                                                            src={asset.images[0]}
-                                                            alt={asset.name}
-                                                            className="h-full w-full object-cover"
-                                                        />
-                                                    ) : (
-                                                        <AssetImagePlaceholder compact />
-                                                    )}
+                                                    <FallbackImage
+                                                        src={asset.images[0]}
+                                                        fallback="asset"
+                                                        alt={asset.name}
+                                                        className="h-full w-full object-cover"
+                                                    />
                                                 </button>
 
                                                 <div>
@@ -1033,7 +1030,7 @@ export default function DataAset() {
                                             {asset.updatedAt || '-'}
                                         </td>
 
-                                        <td className="px-5 py-4">
+                                        <td className="dashboard-table-action-cell px-5 py-4">
                                             <div className="flex flex-wrap justify-end gap-1.5">
                                                 <CrudActionButton
                                                     label="Duplikat"
@@ -1404,8 +1401,9 @@ export default function DataAset() {
                                                         className="group relative h-full w-full cursor-zoom-in"
                                                         title="Lihat foto aset"
                                                     >
-                                                        <img
+                                                        <FallbackImage
                                                             src={form.images[0]}
+                                                            fallback="asset"
                                                             alt="Preview foto aset"
                                                             className="h-full w-full object-cover"
                                                         />
@@ -1456,8 +1454,9 @@ export default function DataAset() {
                                                             className="h-full w-full cursor-zoom-in"
                                                             title={`Lihat foto ${index + 1}`}
                                                         >
-                                                            <img
+                                                            <FallbackImage
                                                                 src={image}
+                                                                fallback="asset"
                                                                 alt={`Foto aset ${index + 1}`}
                                                                 className="h-full w-full object-cover"
                                                             />

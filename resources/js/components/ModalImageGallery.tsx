@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import FallbackImage, { type FallbackKind } from './FallbackImage';
 
 type Props = {
     images: string[];
     label: string;
     altText: string;
     initialIndex?: number;
+    fallback?: FallbackKind;
 };
 
 export default function ModalImageGallery({
@@ -12,6 +14,7 @@ export default function ModalImageGallery({
     label,
     altText,
     initialIndex = 0,
+    fallback = 'asset',
 }: Props) {
     const [activeIndex, setActiveIndex] = useState(initialIndex);
     const currentIndex = Math.min(activeIndex, Math.max(images.length - 1, 0));
@@ -31,8 +34,9 @@ export default function ModalImageGallery({
             {activeImage ? (
                 <>
                     <div className="flex aspect-[16/10] items-center justify-center overflow-hidden rounded-lg bg-neutral-100">
-                        <img
+                        <FallbackImage
                             src={activeImage}
+                            fallback={fallback}
                             alt={`${altText} ${currentIndex + 1}`}
                             className="h-full w-full object-contain"
                         />
@@ -55,8 +59,9 @@ export default function ModalImageGallery({
                                             : 'border-transparent hover:border-orange-200'
                                     }`}
                                 >
-                                    <img
+                                    <FallbackImage
                                         src={image}
+                                        fallback={fallback}
                                         alt=""
                                         className="h-full w-full object-cover"
                                     />
@@ -66,8 +71,13 @@ export default function ModalImageGallery({
                     )}
                 </>
             ) : (
-                <div className="flex aspect-[16/10] items-center justify-center rounded-lg bg-neutral-100 text-xs text-neutral-500">
-                    Belum ada foto
+                <div className="aspect-[16/10] overflow-hidden rounded-lg bg-neutral-100">
+                    <FallbackImage
+                        src={null}
+                        fallback={fallback}
+                        alt={`${altText}, foto belum tersedia`}
+                        className="h-full w-full object-contain"
+                    />
                 </div>
             )}
         </section>

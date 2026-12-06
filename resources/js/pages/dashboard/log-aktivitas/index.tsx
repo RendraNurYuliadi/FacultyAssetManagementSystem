@@ -389,7 +389,7 @@ export default function ActivityLogs() {
                     )}
 
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[1080px] text-left text-xs">
+                        <table className="dashboard-table-sticky-actions w-full min-w-[1080px] text-left text-xs">
                             <thead className="bg-neutral-50 text-[10px] font-semibold tracking-wide text-neutral-500 uppercase">
                                 <tr>
                                     <th className="px-5 py-3">Waktu</th>
@@ -398,7 +398,7 @@ export default function ActivityLogs() {
                                     <th className="px-5 py-3">Rute</th>
                                     <th className="px-5 py-3">Status</th>
                                     <th className="px-5 py-3">Detail Aktivitas</th>
-                                    <th className="px-5 py-3">Detail</th>
+                                    <th className="dashboard-table-action-cell dashboard-table-action-header px-5 py-3">Detail</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-neutral-100">
@@ -434,7 +434,7 @@ export default function ActivityLogs() {
                                         <td className="max-w-[360px] px-5 py-3 leading-5 text-neutral-600">
                                             {log.detailActivity}
                                         </td>
-                                        <td className="px-5 py-3">
+                                        <td className="dashboard-table-action-cell px-5 py-3">
                                             <button
                                                 type="button"
                                                 onClick={() => setSelected(log)}

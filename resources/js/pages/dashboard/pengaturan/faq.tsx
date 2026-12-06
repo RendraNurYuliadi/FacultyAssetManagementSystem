@@ -225,18 +225,17 @@ export default function LandingFAQs() {
                     </div>
                 </section>
 
-                <div className="flex justify-end">
-                    <button
-                        type="button"
-                        onClick={startCreate}
-                        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700"
-                    >
-                        <Icon name="plus" size={17} />
-                        Tambah FAQ
-                    </button>
-                </div>
-
                 <DashboardMetricGrid
+                    actions={
+                        <button
+                            type="button"
+                            onClick={startCreate}
+                            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                        >
+                            <Icon name="plus" size={17} />
+                            Tambah FAQ
+                        </button>
+                    }
                     metrics={[
                         {
                             label: 'Semua FAQ',

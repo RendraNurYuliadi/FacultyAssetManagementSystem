@@ -44,21 +44,17 @@ export default function Breadcrumb() {
     const items = [...dashboardMenu, ...settingsMenu];
 
     const matchedBreadcrumbs = findBreadcrumb(items, pathname);
-    const breadcrumbs = matchedBreadcrumbs
-        ? matchedBreadcrumbs.length > 1
-            ? [{ title: 'Dashboard', href: '/dashboard' }, ...matchedBreadcrumbs]
-            : matchedBreadcrumbs
-        : [
-              {
-                  title:
-                      pathname
-                          .split('/')
-                          .filter(Boolean)
-                          .pop()
-                          ?.replace(/-/g, ' ') ?? 'Halaman',
-                  href: pathname,
-              },
-          ];
+    const breadcrumbs = matchedBreadcrumbs ?? [
+        {
+            title:
+                pathname
+                    .split('/')
+                    .filter(Boolean)
+                    .pop()
+                    ?.replace(/-/g, ' ') ?? 'Halaman',
+            href: pathname,
+        },
+    ];
 
     return (
         <nav

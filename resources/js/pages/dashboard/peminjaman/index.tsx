@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import DashboardLayout from '@/components/layouts/DashboardLayout';
-import AssetImagePlaceholder from '@/components/AssetImagePlaceholder';
+import FallbackImage from '@/components/FallbackImage';
 import Icon, { type IconName } from '@/components/Icon';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
 import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
@@ -147,6 +147,7 @@ type BorrowerProfile = {
     organizationName: string;
     borrowingContext: string;
     address: string;
+    avatar: string;
 };
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -190,6 +191,8 @@ const formatFileSize = (bytes: number) => {
 
 const inputClass =
     'w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-gray-700 outline-none transition placeholder:text-gray-400 focus:border-gray-400 focus:ring-2 focus:ring-gray-100';
+const profileInputClass =
+    `${inputClass} cursor-not-allowed bg-gray-50 text-gray-600 disabled:opacity-100`;
 
 const emptyForm = {
     // Step 1: Identitas
@@ -342,9 +345,13 @@ function DetailItem({ label, value }: { label: string; value: string }) {
 
 function FileThumbnail({
     file,
+    imageUrl,
+    fallback = 'profile',
     className = '',
 }: {
     file: File | null;
+    imageUrl?: string;
+    fallback?: 'asset' | 'profile' | 'content';
     className?: string;
 }) {
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -361,20 +368,27 @@ function FileThumbnail({
         return () => URL.revokeObjectURL(url);
     }, [file]);
 
+    const imageSource = previewUrl ?? imageUrl;
+
     return (
         <div
             className={`flex shrink-0 items-center justify-center overflow-hidden bg-gray-100 text-gray-400 ${className}`}
         >
-            {previewUrl ? (
-                <img
-                    src={previewUrl}
+            {imageSource ? (
+                <FallbackImage
+                    src={imageSource}
+                    fallback={fallback}
                     alt={file?.name ?? 'Pratinjau foto'}
                     className="h-full w-full object-cover"
                 />
+            ) : file ? (
+                <Icon name="file-check" size={20} />
             ) : (
-                <Icon
-                    name={file ? 'file-check' : 'user-round'}
-                    size={file ? 20 : 28}
+                <FallbackImage
+                    src={null}
+                    fallback="profile"
+                    alt="Foto profil default FAMS"
+                    className="h-full w-full object-cover"
                 />
             )}
         </div>
@@ -897,68 +911,84 @@ export default function PeminjamanIndex() {
         let message = '';
 
         if (step === 0) {
-            if (!form.photo) {
-                message = 'Foto profil peminjam wajib diunggah.';
-            } else if (!form.borrower.trim()) {
-                message = 'Nama lengkap wajib diisi.';
-            } else if (!form.identity.trim()) {
-                message = 'NIM/NIP/NIK wajib diisi.';
-            } else if (!form.phone.trim()) {
-                message = 'Nomor HP wajib diisi.';
-            } else if (!form.email.trim()) {
-                message = 'Email wajib diisi.';
-            } else if (
-                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)
+            const missingFields: string[] = [];
+            if (!profile?.avatar && !form.photo) {
+                missingFields.push('Foto Profil Peminjam');
+            }
+            if (!form.borrower.trim()) missingFields.push('Nama Lengkap');
+            if (!form.identity.trim()) missingFields.push('NIM / NIP / NIK');
+            if (!form.phone.trim()) missingFields.push('Nomor HP / WhatsApp');
+            if (
+                ['Mahasiswa', 'Dosen'].includes(form.borrowerType) &&
+                !form.faculty.trim()
             ) {
-                message = 'Format email tidak valid.';
-            } else if (
-                form.borrowerType === 'Mahasiswa' &&
+                missingFields.push('Fakultas / Instansi');
+            }
+            if (!form.email.trim()) {
+                missingFields.push('Email Aktif');
+            } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+                missingFields.push('Email Aktif (format tidak valid)');
+            }
+            if (
+                ['Mahasiswa', 'Dosen'].includes(form.borrowerType) &&
                 !form.studyProgram.trim()
             ) {
-                message = 'Program studi wajib diisi.';
-            } else if (
-                form.borrowerType === 'Staff' &&
+                missingFields.push('Program Studi');
+            }
+            if (
+                ['Staff', 'Dosen', 'Pihak Eksternal'].includes(
+                    form.borrowerType,
+                ) &&
                 !form.position.trim()
             ) {
-                message = 'Jabatan wajib diisi.';
+                missingFields.push('Jabatan');
+            }
+            if (missingFields.length) {
+                message = `Sebelum melanjutkan, lengkapi: ${missingFields.join(', ')}. Data identitas dapat diperbarui melalui menu Profil Saya.`;
             }
         }
 
         if (step === 1) {
+            const missingFields: string[] = [];
             if (
                 form.borrowingCategory !== 'Individu' &&
                 !form.organization.trim()
             ) {
-                message = 'Nama organisasi wajib diisi.';
-            } else if (!form.activityName.trim()) {
-                message = 'Nama kegiatan wajib diisi.';
-            } else if (!form.responsiblePerson.trim()) {
-                message = 'Nama penanggung jawab wajib diisi.';
-            } else if (!form.responsiblePhone.trim()) {
-                message = 'Nomor penanggung jawab wajib diisi.';
+                missingFields.push('Nama Organisasi / Kepanitiaan');
+            }
+            if (!form.responsiblePerson.trim()) {
+                missingFields.push('Nama Penanggung Jawab');
+            }
+            if (!form.responsiblePhone.trim()) {
+                missingFields.push('Nomor HP Penanggung Jawab');
+            }
+            if (missingFields.length) {
+                message = `Sebelum melanjutkan, lengkapi: ${missingFields.join(', ')}. Data penanggung jawab diambil dari Profil Saya.`;
             }
         }
 
         if (step === 2) {
+            const missingFields: string[] = [];
             if (form.selectedAssets.length === 0) {
-                message = 'Pilih minimal satu aset dari katalog.';
-            } else if (!form.purpose.trim()) {
-                message = 'Tujuan penggunaan wajib diisi.';
-            } else if (form.quantity < 1) {
-                message = 'Jumlah minimal 1.';
-            } else if (hasSelectedRooms && !form.usageLocation.trim()) {
-                message = 'Lokasi penggunaan wajib diisi.';
+                missingFields.push('pilih minimal satu aset');
+            }
+            if (!form.purpose.trim()) {
+                missingFields.push('Tujuan Penggunaan');
+            }
+            if (form.quantity < 1) missingFields.push('Jumlah minimal 1');
+            if (missingFields.length) {
+                message = `Sebelum melanjutkan, lengkapi: ${missingFields.join(', ')}.`;
             }
         }
 
         if (step === 3) {
-            if (
-                !form.borrowDate ||
-                !form.startTime ||
-                !form.endDate ||
-                !form.endTime
-            ) {
-                message = 'Lengkapi tanggal dan jam peminjaman.';
+            const missingFields: string[] = [];
+            if (!form.borrowDate) missingFields.push('Tanggal Mulai');
+            if (!form.startTime) missingFields.push('Jam Mulai');
+            if (!form.endDate) missingFields.push('Tanggal Selesai');
+            if (!form.endTime) missingFields.push('Jam Selesai');
+            if (missingFields.length) {
+                message = `Sebelum melanjutkan, lengkapi: ${missingFields.join(', ')}.`;
             } else if (form.endDate < form.borrowDate) {
                 message =
                     'Tanggal selesai tidak boleh sebelum tanggal mulai.';
@@ -971,16 +1001,21 @@ export default function PeminjamanIndex() {
         }
 
         if (step === 4) {
+            const missingDocuments: string[] = [];
             if (!form.applicationLetter) {
-                message =
-                    'Surat pengajuan peminjaman wajib diunggah.';
-            } else if (!form.identityDocument) {
-                message = 'Kartu identitas wajib diunggah.';
-            } else if (
+                missingDocuments.push('Surat Pengajuan Peminjaman');
+            }
+            if (!form.identityDocument) {
+                missingDocuments.push('Kartu Identitas');
+            }
+            if (
                 form.borrowingCategory !== 'Individu' &&
                 !form.organizationLetter
             ) {
-                message = 'Surat pengantar organisasi wajib diunggah.';
+                missingDocuments.push('Surat Pengantar Organisasi');
+            }
+            if (missingDocuments.length) {
+                message = `Sebelum melanjutkan, unggah dokumen wajib: ${missingDocuments.join(', ')}.`;
             }
 
             const files = [
@@ -1002,7 +1037,7 @@ export default function PeminjamanIndex() {
 
         if (step === 5 && !form.agreement) {
             message =
-                'Anda harus menyetujui pernyataan tanggung jawab.';
+                'Sebelum mengirim pengajuan, setujui pernyataan tanggung jawab.';
         }
 
         setFormError(message);
@@ -1024,6 +1059,9 @@ export default function PeminjamanIndex() {
     };
 
     const goPrevious = () => {
+        setCompletedSteps((completed) =>
+            completed.filter((step) => step < currentStep),
+        );
         setCurrentStep((step) => Math.max(step - 1, 0));
         setFormError('');
     };
@@ -1031,6 +1069,15 @@ export default function PeminjamanIndex() {
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
+        for (let step = 0; step < 5; step += 1) {
+            if (!validateStep(step)) {
+                setCompletedSteps((completed) =>
+                    completed.filter((completedStep) => completedStep < step),
+                );
+                setCurrentStep(step);
+                return;
+            }
+        }
         if (!validateStep(5)) return;
 
         setCompletedSteps(steps.map((_, index) => index));
@@ -1175,51 +1222,64 @@ export default function PeminjamanIndex() {
                             description="Lengkapi informasi pribadi orang yang bertanggung jawab atas peminjaman."
                         />
 
+                        <p className="mb-4 rounded-xl border border-sky-100 bg-sky-50 px-4 py-3 text-xs leading-5 text-sky-800">
+                            Data identitas diambil dari profil akun dan tidak
+                            dapat diubah di formulir ini. Perbarui data melalui
+                            menu Profil Saya jika ada informasi yang belum
+                            sesuai.
+                        </p>
+
                         <div className="mb-5 flex flex-col items-center gap-3 rounded-xl border border-gray-100 bg-gray-50 p-5 sm:flex-row">
                             <FileThumbnail
                                 file={form.photo}
+                                imageUrl={profile?.avatar}
                                 className="h-20 w-20 rounded-full border border-gray-200 bg-white"
                             />
 
                             <div className="flex-1 text-center sm:text-left">
                                 <p className="text-sm font-semibold text-gray-800">
                                     Foto Profil Peminjam{' '}
-                                    <span className="text-neutral-500">*</span>
+                                    {!profile?.avatar && (
+                                        <span className="text-neutral-500">
+                                            *
+                                        </span>
+                                    )}
                                 </p>
                                 <p className="mt-1 text-xs text-gray-400">
-                                    Gunakan foto yang jelas. Format JPG atau
-                                    PNG. Maksimal 10 MB.
+                                    {profile?.avatar
+                                        ? 'Foto profil akun akan digunakan otomatis.'
+                                        : 'Wajib diisi jika profil akun belum memiliki foto. Format JPG atau PNG, maksimal 10 MB.'}
                                 </p>
 
-                                <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50">
-                                    <Icon name="upload" size={14} />
-                                    Pilih Foto
-                                    <input
-                                        type="file"
-                                        accept="image/png,image/jpeg"
-                                        className="hidden"
-                                        onChange={(e) => {
-                                            const file =
-                                                e.target.files?.[0];
-                                            if (!file) return;
+                                {!profile?.avatar && (
+                                    <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50">
+                                        <Icon name="upload" size={14} />
+                                        Pilih Foto
+                                        <input
+                                            type="file"
+                                            accept="image/png,image/jpeg"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                                const file =
+                                                    e.target.files?.[0];
+                                                if (!file) return;
 
-                                            if (
-                                                file.size > MAX_FILE_SIZE
-                                            ) {
-                                                setFormError(
-                                                    `Foto terlalu besar (${formatFileSize(file.size)}). Maksimal 10 MB.`,
-                                                );
-                                                e.target.value = '';
-                                                return;
-                                            }
+                                                if (file.size > MAX_FILE_SIZE) {
+                                                    setFormError(
+                                                        `Foto terlalu besar (${formatFileSize(file.size)}). Maksimal 10 MB.`,
+                                                    );
+                                                    e.target.value = '';
+                                                    return;
+                                                }
 
-                                            updateForm('photo', file);
-                                            setFormError('');
-                                        }}
-                                    />
-                                </label>
+                                                updateForm('photo', file);
+                                                setFormError('');
+                                            }}
+                                        />
+                                    </label>
+                                )}
 
-                                {form.photo && (
+                                {!profile?.avatar && form.photo && (
                                     <button
                                         type="button"
                                         onClick={() =>
@@ -1237,13 +1297,8 @@ export default function PeminjamanIndex() {
                             <Field label="Tipe Peminjam" required>
                                 <select
                                     value={form.borrowerType}
-                                    onChange={(e) =>
-                                        updateForm(
-                                            'borrowerType',
-                                            e.target.value,
-                                        )
-                                    }
-                                    className={inputClass}
+                                    disabled
+                                    className={profileInputClass}
                                 >
                                     <option>Mahasiswa</option>
                                     <option>Dosen</option>
@@ -1255,42 +1310,32 @@ export default function PeminjamanIndex() {
                             <Field label="Nama Lengkap" required>
                                 <input
                                     value={form.borrower}
-                                    onChange={(e) =>
-                                        updateForm(
-                                            'borrower',
-                                            e.target.value,
-                                        )
-                                    }
-                                    placeholder="Masukkan nama lengkap"
-                                    className={inputClass}
+                                    disabled
+                                    placeholder="Belum diisi di profil akun"
+                                    className={profileInputClass}
                                 />
                             </Field>
 
                             <Field label="NIM / NIP / NIK" required>
                                 <input
                                     value={form.identity}
-                                    onChange={(e) =>
-                                        updateForm(
-                                            'identity',
-                                            e.target.value,
-                                        )
-                                    }
-                                    placeholder="Masukkan nomor identitas"
-                                    className={inputClass}
+                                    disabled
+                                    placeholder="Belum diisi di profil akun"
+                                    className={profileInputClass}
                                 />
                             </Field>
 
-                            <Field label="Fakultas / Instansi">
+                            <Field
+                                label="Fakultas / Instansi"
+                                required={['Mahasiswa', 'Dosen'].includes(
+                                    form.borrowerType,
+                                )}
+                            >
                                 <input
                                     value={form.faculty}
-                                    onChange={(e) =>
-                                        updateForm(
-                                            'faculty',
-                                            e.target.value,
-                                        )
-                                    }
-                                    placeholder="Nama fakultas atau instansi"
-                                    className={inputClass}
+                                    disabled
+                                    placeholder="Belum diisi di profil akun"
+                                    className={profileInputClass}
                                 />
                             </Field>
 
@@ -1298,37 +1343,24 @@ export default function PeminjamanIndex() {
                                 form.borrowerType === 'Dosen') && (
                                 <Field
                                     label="Program Studi"
-                                    required={
-                                        form.borrowerType === 'Mahasiswa'
-                                    }
+                                    required
                                 >
                                     <input
                                         value={form.studyProgram}
-                                        onChange={(e) =>
-                                            updateForm(
-                                                'studyProgram',
-                                                e.target.value,
-                                            )
-                                        }
-                                        placeholder="Contoh: Informatika"
-                                        className={inputClass}
+                                        disabled
+                                        placeholder="Belum diisi di profil akun"
+                                        className={profileInputClass}
                                     />
                                 </Field>
                             )}
 
-                            {(form.borrowerType === 'Staff' ||
-                                form.borrowerType === 'Dosen') && (
-                                <Field label="Jabatan">
+                            {form.borrowerType !== 'Mahasiswa' && (
+                                <Field label="Jabatan" required>
                                     <input
                                         value={form.position}
-                                        onChange={(e) =>
-                                            updateForm(
-                                                'position',
-                                                e.target.value,
-                                            )
-                                        }
-                                        placeholder="Masukkan jabatan"
-                                        className={inputClass}
+                                        disabled
+                                        placeholder="Belum diisi di profil akun"
+                                        className={profileInputClass}
                                     />
                                 </Field>
                             )}
@@ -1336,11 +1368,9 @@ export default function PeminjamanIndex() {
                             <Field label="Nomor HP / WhatsApp" required>
                                 <input
                                     value={form.phone}
-                                    onChange={(e) =>
-                                        updateForm('phone', e.target.value)
-                                    }
-                                    placeholder="08xxxxxxxxxx"
-                                    className={inputClass}
+                                    disabled
+                                    placeholder="Belum diisi di profil akun"
+                                    className={profileInputClass}
                                 />
                             </Field>
 
@@ -1348,27 +1378,20 @@ export default function PeminjamanIndex() {
                                 <input
                                     type="email"
                                     value={form.email}
-                                    onChange={(e) =>
-                                        updateForm('email', e.target.value)
-                                    }
-                                    placeholder="nama@email.com"
-                                    className={inputClass}
+                                    disabled
+                                    placeholder="Belum diisi di profil akun"
+                                    className={profileInputClass}
                                 />
                             </Field>
 
                             <div className="sm:col-span-2">
-                                <Field label="Alamat">
+                                <Field label="Alamat (Opsional)">
                                     <textarea
                                         rows={2}
                                         value={form.address}
-                                        onChange={(e) =>
-                                            updateForm(
-                                                'address',
-                                                e.target.value,
-                                            )
-                                        }
-                                        placeholder="Alamat domisili atau instansi"
-                                        className={inputClass}
+                                        disabled
+                                        placeholder="Belum diisi di profil akun"
+                                        className={profileInputClass}
                                     />
                                 </Field>
                             </div>
@@ -1409,20 +1432,15 @@ export default function PeminjamanIndex() {
                                 >
                                     <input
                                         value={form.organization}
-                                        onChange={(e) =>
-                                            updateForm(
-                                                'organization',
-                                                e.target.value,
-                                            )
-                                        }
-                                        placeholder="Contoh: UKM TahuNgoding"
-                                        className={inputClass}
+                                        disabled
+                                        placeholder="Belum diisi di profil akun"
+                                        className={profileInputClass}
                                     />
                                 </Field>
                             )}
 
                             <div className="sm:col-span-2">
-                                <Field label="Nama Kegiatan" required>
+                                <Field label="Nama Kegiatan (Opsional)">
                                     <input
                                         value={form.activityName}
                                         onChange={(e) =>
@@ -1432,13 +1450,14 @@ export default function PeminjamanIndex() {
                                             )
                                         }
                                         placeholder="Contoh: Workshop Teknologi"
+                                        maxLength={255}
                                         className={inputClass}
                                     />
                                 </Field>
                             </div>
 
                             {form.borrowingCategory !== 'Individu' && (
-                                <Field label="Jabatan dalam Kegiatan">
+                                <Field label="Jabatan dalam Kegiatan (Opsional)">
                                     <input
                                         value={form.activityPosition}
                                         onChange={(e) =>
@@ -1459,14 +1478,9 @@ export default function PeminjamanIndex() {
                             >
                                 <input
                                     value={form.responsiblePerson}
-                                    onChange={(e) =>
-                                        updateForm(
-                                            'responsiblePerson',
-                                            e.target.value,
-                                        )
-                                    }
-                                    placeholder="Nama penanggung jawab kegiatan"
-                                    className={inputClass}
+                                    disabled
+                                    placeholder="Belum diisi di profil akun"
+                                    className={profileInputClass}
                                 />
                             </Field>
 
@@ -1476,14 +1490,9 @@ export default function PeminjamanIndex() {
                             >
                                 <input
                                     value={form.responsiblePhone}
-                                    onChange={(e) =>
-                                        updateForm(
-                                            'responsiblePhone',
-                                            e.target.value,
-                                        )
-                                    }
-                                    placeholder="08xxxxxxxxxx"
-                                    className={inputClass}
+                                    disabled
+                                    placeholder="Belum diisi di profil akun"
+                                    className={profileInputClass}
                                 />
                             </Field>
                         </div>
@@ -1595,15 +1604,12 @@ export default function PeminjamanIndex() {
                                         }`}
                                     >
                                         <div className="relative h-40 overflow-hidden bg-gray-100">
-                                            {asset.image ? (
-                                                <img
-                                                    src={asset.image}
-                                                    alt={asset.name}
-                                                    className="h-full w-full object-cover transition duration-500 hover:scale-105"
-                                                />
-                                            ) : (
-                                                <AssetImagePlaceholder />
-                                            )}
+                                            <FallbackImage
+                                                src={asset.image}
+                                                fallback="asset"
+                                                alt={asset.name}
+                                                className="h-full w-full object-cover transition duration-500 hover:scale-105"
+                                            />
                                             <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-gray-700 shadow-sm">
                                                 {asset.type}
                                             </span>
@@ -1830,8 +1836,7 @@ export default function PeminjamanIndex() {
                             </div>
 
                             <Field
-                                label="Lokasi Penggunaan"
-                                required={hasSelectedRooms}
+                                label="Lokasi Penggunaan (Opsional)"
                             >
                                 <input
                                     value={form.usageLocation}
@@ -1847,7 +1852,7 @@ export default function PeminjamanIndex() {
                             </Field>
 
                             {hasSelectedRooms && (
-                                <Field label="Perkiraan Jumlah Peserta">
+                                <Field label="Perkiraan Jumlah Peserta (Opsional)">
                                     <input
                                         type="number"
                                         min={1}
@@ -1931,7 +1936,7 @@ export default function PeminjamanIndex() {
                             </Field>
 
                             <div className="sm:col-span-2">
-                                <Field label="Catatan Tambahan">
+                                <Field label="Catatan Tambahan (Opsional)">
                                     <textarea
                                         rows={3}
                                         value={form.notes}
@@ -1955,7 +1960,7 @@ export default function PeminjamanIndex() {
                             description="Unggah dokumen untuk membantu proses verifikasi pengajuan."
                         />
 
-                        <div className="space-y-4">
+                        <div className="grid gap-4 md:grid-cols-2">
                             <FileUpload
                                 label="Surat Pengajuan Peminjaman"
                                 file={form.applicationLetter}
@@ -1975,7 +1980,7 @@ export default function PeminjamanIndex() {
                             />
 
                             <FileUpload
-                                label="Proposal Kegiatan"
+                                label="Proposal Kegiatan (Opsional)"
                                 file={form.proposalDocument}
                                 onChange={(file) =>
                                     updateForm('proposalDocument', file)
@@ -1997,7 +2002,7 @@ export default function PeminjamanIndex() {
                             )}
 
                             <FileUpload
-                                label="Dokumen Pendukung Lainnya"
+                                label="Dokumen Pendukung Lainnya (Opsional)"
                                 file={form.otherDocument}
                                 onChange={(file) =>
                                     updateForm('otherDocument', file)
@@ -2051,7 +2056,7 @@ export default function PeminjamanIndex() {
                             description="Periksa kembali data yang telah diisi sebelum mengirim pengajuan."
                         />
 
-                        <div className="space-y-5">
+                        <div className="grid gap-5 xl:grid-cols-2">
                             <div className="rounded-xl border border-gray-200 p-4">
                                 <div className="mb-3 flex items-center justify-between">
                                     <h4 className="text-sm font-semibold text-gray-800">
@@ -2069,6 +2074,7 @@ export default function PeminjamanIndex() {
                                 <div className="mb-4 flex items-center gap-3 rounded-xl bg-gray-50 p-3">
                                     <FileThumbnail
                                         file={form.photo}
+                                        imageUrl={profile?.avatar}
                                         className="h-16 w-16 rounded-full border border-gray-200"
                                     />
                                     <div className="min-w-0">
@@ -2077,7 +2083,9 @@ export default function PeminjamanIndex() {
                                         </p>
                                         <p className="mt-1 truncate text-xs text-gray-500">
                                             {form.photo?.name ??
-                                                'Tidak ada foto yang diunggah'}
+                                                (profile?.avatar
+                                                    ? 'Menggunakan foto profil akun'
+                                                    : 'Belum ada foto')}
                                         </p>
                                         {form.photo && (
                                             <p className="mt-0.5 text-[10px] text-gray-400">
@@ -2158,7 +2166,10 @@ export default function PeminjamanIndex() {
                                     />
                                     <DetailItem
                                         label="Nama Kegiatan"
-                                        value={form.activityName}
+                                        value={
+                                            form.activityName.trim() ||
+                                            'Peminjaman aset'
+                                        }
                                     />
                                     <DetailItem
                                         label="Jabatan dalam Kegiatan"
@@ -2443,17 +2454,12 @@ export default function PeminjamanIndex() {
                                             key={asset.id}
                                             className="flex min-w-0 gap-3 rounded-xl border border-gray-100 p-3"
                                         >
-                                            {asset.image ? (
-                                                <img
-                                                    src={asset.image}
-                                                    alt={asset.name}
-                                                    className="h-20 w-24 shrink-0 rounded-lg object-cover"
-                                                />
-                                            ) : (
-                                                <div className="h-20 w-24 shrink-0 overflow-hidden rounded-lg">
-                                                    <AssetImagePlaceholder compact />
-                                                </div>
-                                            )}
+                                            <FallbackImage
+                                                src={asset.image}
+                                                fallback="asset"
+                                                alt={asset.name}
+                                                className="h-20 w-24 shrink-0 rounded-lg object-cover"
+                                            />
                                             <div className="min-w-0">
                                                 <p className="text-[10px] font-medium text-gray-400">
                                                     {asset.code}
@@ -2508,6 +2514,7 @@ export default function PeminjamanIndex() {
                                             >
                                                 <FileThumbnail
                                                     file={file}
+                                                    fallback="content"
                                                     className="h-14 w-16 rounded-lg border border-gray-200"
                                                 />
                                                 <div className="min-w-0">
@@ -2683,7 +2690,7 @@ export default function PeminjamanIndex() {
                     </div>
 
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[900px] text-left">
+                        <table className="dashboard-table-sticky-actions w-full min-w-[900px] text-left">
                             <thead className="bg-gray-50/80">
                                 <tr className="text-xs font-semibold uppercase tracking-wide text-gray-400">
                                     <th className="px-5 py-4">Nama Orang</th>
@@ -2696,7 +2703,7 @@ export default function PeminjamanIndex() {
                                     <th className="px-5 py-4">
                                         Status Persetujuan
                                     </th>
-                                    <th className="px-5 py-4 text-center">
+                                    <th className="dashboard-table-action-cell dashboard-table-action-header px-5 py-4 text-center">
                                         Aksi
                                     </th>
                                 </tr>
@@ -2781,7 +2788,7 @@ export default function PeminjamanIndex() {
                                             />
                                         </td>
 
-                                        <td className="px-5 py-4">
+                                        <td className="dashboard-table-action-cell px-5 py-4">
                                             <div className="flex flex-wrap items-center justify-center gap-2">
                                                 <CrudActionButton
                                                     label="Detail"
@@ -2917,7 +2924,7 @@ export default function PeminjamanIndex() {
                             }
                         }}
                     >
-                        <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                        <div className="flex max-h-[94vh] w-full max-w-[1600px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                             {/* Modal Header */}
                             <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-5 py-4 sm:px-7">
                                 <div>
@@ -2975,6 +2982,12 @@ export default function PeminjamanIndex() {
                                             key={step.title}
                                             onClick={() => {
                                                 if (index < currentStep && completedSteps.includes(index)) {
+                                                    setCompletedSteps((completed) =>
+                                                        completed.filter(
+                                                            (stepIndex) =>
+                                                                stepIndex < index,
+                                                        ),
+                                                    );
                                                     setCurrentStep(index);
                                                     setFormError('');
                                                 }
@@ -3058,11 +3071,11 @@ export default function PeminjamanIndex() {
                                     {renderStepContent()}
 
                                     {formError && (
-                                        <div className="mt-5 flex items-start gap-2 rounded-xl border border-neutral-300 bg-neutral-100 p-3 text-sm text-neutral-700">
+                                        <div className="mt-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                                             <Icon
                                                 name="alert-circle"
                                                 size={17}
-                                                className="mt-0.5 shrink-0"
+                                                className="mt-0.5 shrink-0 text-amber-700"
                                             />
                                             <div>
                                                 <p>{formError}</p>

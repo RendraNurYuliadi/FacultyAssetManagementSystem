@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Icon from '../components/Icon';
+import FallbackImage from '../components/FallbackImage';
 import BookingDetailsModal, {
     type BookingDetails,
 } from '../components/dashboard/BookingDetailsModal';
@@ -710,22 +711,12 @@ export default function BookingCalendarSection() {
                                                     </p>
 
                                                     <div className="flex items-center gap-3">
-                                                        {booking.borrowerImage ? (
-                                                            <img
-                                                                src={booking.borrowerImage}
-                                                                alt=""
-                                                                className="size-10 rounded-full object-cover"
-                                                            />
-                                                        ) : (
-                                                            <span className="flex size-10 items-center justify-center rounded-full bg-orange-50 text-xs font-bold text-orange-700">
-                                                                {booking.borrower
-                                                                    .split(/\s+/)
-                                                                    .slice(0, 2)
-                                                                    .map((part) => part[0])
-                                                                    .join('')
-                                                                    .toUpperCase()}
-                                                            </span>
-                                                        )}
+                                                        <FallbackImage
+                                                            src={booking.borrowerImage}
+                                                            fallback="profile"
+                                                            alt={`Foto ${booking.borrower}`}
+                                                            className="size-10 rounded-full object-cover"
+                                                        />
                                                         <p className="text-caption font-bold text-gray-900">
                                                             {booking.borrower}
                                                         </p>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
+import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
 import AccountScopeSelect from '../../../components/dashboard/AccountScopeSelect';
 import Pagination from '../../../components/Pagination';
 import Icon from '../../../components/Icon';
@@ -2095,17 +2096,19 @@ export default function ReportDashboard({
                     ]}
                 />
 
-                <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                    {stats.map((item, index) => (
-                        <DashboardMetricCard
-                            key={item.label}
-                            label={item.label}
-                            value={item.value}
-                            icon={item.icon}
-                            index={index}
-                        />
-                    ))}
-                </div>
+                <DashboardMetricVisibility>
+                    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                        {stats.map((item, index) => (
+                            <DashboardMetricCard
+                                key={item.label}
+                                label={item.label}
+                                value={item.value}
+                                icon={item.icon}
+                                index={index}
+                            />
+                        ))}
+                    </div>
+                </DashboardMetricVisibility>
 
                 {failedSources.length > 0 && (
                     <div

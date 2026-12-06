@@ -1,12 +1,13 @@
-import { withActivity } from '@/lib/server/activity';
+import {
+    ensureBorrowingDeadlineNotifications,
+    publicMutationDescription,
+    type UserNotification,
+    withActivity,
+} from '@/lib/server/activity';
 import { ObjectId } from 'mongodb';
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/server/auth';
 import { getDb } from '@/lib/server/db';
-import {
-    ensureBorrowingDeadlineNotifications,
-    type UserNotification,
-} from '@/lib/server/activity';
 import { requireClearConfirmation } from '@/lib/server/management';
 
 export const runtime = 'nodejs';
@@ -44,24 +45,40 @@ async function GETHandler(request: Request) {
     const query = { userId: new ObjectId(user.id) };
     const [notifications, unreadCount, total] = await Promise.all([
         collection
-        .find({ userId: new ObjectId(user.id) })
-        .sort({ createdAt: -1 })
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .toArray(),
+            .find(query)
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * limit)
+            .limit(limit)
+            .toArray(),
         collection.countDocuments({ ...query, status: 'unread' }),
         collection.countDocuments(query),
     ]);
 
     return NextResponse.json({
-        notifications: notifications.map((notification) => ({
-            ...notification,
-            id: notification._id?.toString(),
-            _id: undefined,
-            userId: undefined,
-            createdAt: notification.createdAt.toISOString(),
-            readAt: notification.readAt?.toISOString() ?? null,
-        })),
+        notifications: notifications.map((notification) => {
+            const isAdmin = user.role === 'admin';
+            const containsBackendDetails =
+                /\b(?:POST|PUT|PATCH|DELETE)\s+\/api\//.test(
+                    notification.description,
+                );
+            return {
+                ...notification,
+                description:
+                    !isAdmin && containsBackendDetails
+                        ? publicMutationDescription(
+                              notification.title,
+                              notification.actorName,
+                          )
+                        : notification.description,
+                method: isAdmin ? notification.method : '',
+                path: isAdmin ? notification.path : '',
+                id: notification._id?.toString(),
+                _id: undefined,
+                userId: undefined,
+                createdAt: notification.createdAt.toISOString(),
+                readAt: notification.readAt?.toISOString() ?? null,
+            };
+        }),
         unreadCount,
         total,
         page,

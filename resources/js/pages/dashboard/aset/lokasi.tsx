@@ -2,12 +2,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, FormEvent, ReactNode } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
-import AssetImagePlaceholder from '../../../components/AssetImagePlaceholder';
+import FallbackImage from '../../../components/FallbackImage';
 import Icon from '../../../components/Icon';
 import type { IconName } from '../../../components/Icon';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import ClearManagementDataButton from '../../../components/dashboard/ClearManagementDataButton';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
+import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
@@ -494,37 +495,39 @@ export default function DataLokasi() {
                     ]}
                 />
 
-                <div className="flex justify-end">
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                        <ClearManagementDataButton
-                            endpoint="/api/admin/locations/clear"
-                            dataLabel="lokasi"
-                            warning="Lokasi yang masih digunakan oleh barang, ruangan, atau aset tidak dapat dihapus."
-                            onCleared={() => setLocations([])}
-                        />
-                        <button
-                            type="button"
-                            onClick={openCreateModal}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
-                        >
-                            <Icon name="plus" size={17} />
-                            Tambah Lokasi
-                        </button>
-                    </div>
-                </div>
-
                 {/* STATISTICS */}
-                <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                    {stats.map((stat, index) => (
-                        <DashboardMetricCard
-                            key={stat.label}
-                            label={stat.label}
-                            value={stat.value}
-                            icon={stat.icon}
-                            index={index}
-                        />
-                    ))}
-                </div>
+                <DashboardMetricVisibility
+                    actions={
+                        <>
+                            <ClearManagementDataButton
+                                endpoint="/api/admin/locations/clear"
+                                dataLabel="lokasi"
+                                warning="Lokasi yang masih digunakan oleh barang, ruangan, atau aset tidak dapat dihapus."
+                                onCleared={() => setLocations([])}
+                            />
+                            <button
+                                type="button"
+                                onClick={openCreateModal}
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                            >
+                                <Icon name="plus" size={17} />
+                                Tambah Lokasi
+                            </button>
+                        </>
+                    }
+                >
+                    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                        {stats.map((stat, index) => (
+                            <DashboardMetricCard
+                                key={stat.label}
+                                label={stat.label}
+                                value={stat.value}
+                                icon={stat.icon}
+                                index={index}
+                            />
+                        ))}
+                    </div>
+                </DashboardMetricVisibility>
 
                 {/* MAIN TABLE */}
                 <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
@@ -584,7 +587,7 @@ export default function DataLokasi() {
                             {paginatedLocations.map((location) => (
                                 <button key={location.id} type="button" onClick={() => setDetailLocation(location)} className={`group overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left transition duration-200 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${getAdaptiveAssetCardClass(paginatedLocations.length)}`}>
                                     <div className="relative h-56 overflow-hidden bg-neutral-100">
-                                        {location.images[0] ? <img src={location.images[0]} alt={location.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <AssetImagePlaceholder />}
+                                        <FallbackImage src={location.images[0]} fallback="asset" alt={location.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                                         <div className="absolute left-3 top-3">
                                             <span className="rounded-lg border border-white/60 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-neutral-800 backdrop-blur">{location.type}</span>
                                         </div>
@@ -607,7 +610,7 @@ export default function DataLokasi() {
                         </div>
                     ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[1650px] text-left text-sm">
+                        <table className="dashboard-table-sticky-actions w-full min-w-[1650px] text-left text-sm">
                             <thead className="bg-neutral-50 text-xs text-neutral-500">
                                 <tr>
                                     <th className="px-5 py-4 font-semibold">
@@ -640,7 +643,7 @@ export default function DataLokasi() {
                                     <th className="px-5 py-4 font-semibold">
                                         Diperbarui
                                     </th>
-                                    <th className="px-5 py-4 text-right font-semibold">
+                                    <th className="dashboard-table-action-cell dashboard-table-action-header px-5 py-4 text-right font-semibold">
                                         Aksi
                                     </th>
                                 </tr>
@@ -668,15 +671,12 @@ export default function DataLokasi() {
                                                     className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100"
                                                     title="Lihat gambar lokasi"
                                                 >
-                                                    {location.images[0] ? (
-                                                        <img
-                                                            src={location.images[0]}
-                                                            alt={location.name}
-                                                            className="h-full w-full object-cover"
-                                                        />
-                                                    ) : (
-                                                        <AssetImagePlaceholder compact />
-                                                    )}
+                                                    <FallbackImage
+                                                        src={location.images[0]}
+                                                        fallback="asset"
+                                                        alt={location.name}
+                                                        className="h-full w-full object-cover"
+                                                    />
                                                 </button>
 
                                                 <div>
@@ -747,7 +747,7 @@ export default function DataLokasi() {
                                             {location.updatedAt || '-'}
                                         </td>
 
-                                        <td className="px-5 py-4">
+                                        <td className="dashboard-table-action-cell px-5 py-4">
                                             <div className="flex flex-wrap justify-end gap-1.5">
                                                 <CrudActionButton
                                                     label="Duplikat"
@@ -1065,8 +1065,9 @@ export default function DataLokasi() {
                                                 className="group relative h-full w-full cursor-zoom-in"
                                                 title="Lihat foto lokasi"
                                             >
-                                                <img
+                                                <FallbackImage
                                                     src={form.images[0].src}
+                                                    fallback="asset"
                                                     alt="Preview foto lokasi"
                                                     className="h-full w-full object-cover"
                                                 />
@@ -1173,8 +1174,9 @@ export default function DataLokasi() {
                                                     className="h-full w-full cursor-zoom-in"
                                                     title={`Lihat foto ${index + 1}`}
                                                 >
-                                                    <img
+                                                    <FallbackImage
                                                         src={image.src}
+                                                        fallback="asset"
                                                         alt={`Foto lokasi ${index + 1}`}
                                                         className="h-full w-full object-cover"
                                                     />

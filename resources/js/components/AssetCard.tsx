@@ -1,6 +1,6 @@
 import type { Asset } from '../data/landing';
 import Icon from './Icon';
-import AssetImagePlaceholder from './AssetImagePlaceholder';
+import FallbackImage from './FallbackImage';
 import { getStatusIconName } from '../lib/status-colors';
 
 type Props = {
@@ -74,19 +74,14 @@ export default function AssetCard({ asset, onSelect }: Props) {
                 }}
             />
             <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
-                {asset.image ? (
-                    <>
-                        <img
-                            src={asset.image}
-                            alt={asset.name}
-                            loading="lazy"
-                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/10 opacity-70 transition-opacity group-hover:opacity-90" />
-                    </>
-                ) : (
-                    <AssetImagePlaceholder />
-                )}
+                <FallbackImage
+                    src={asset.image}
+                    fallback="asset"
+                    alt={asset.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/10 opacity-70 transition-opacity group-hover:opacity-90" />
                 <span
                     className={`absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-pill px-space-md py-1.5 text-micro font-semibold shadow-sm backdrop-blur-md ${tone.badge}`}
                 >

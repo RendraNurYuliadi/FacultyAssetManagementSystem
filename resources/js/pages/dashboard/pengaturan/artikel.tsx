@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { Head } from '@/lib/next-compat';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import FallbackImage from '../../../components/FallbackImage';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudDetailDialog from '../../../components/dashboard/CrudDetailDialog';
@@ -343,18 +344,17 @@ export default function LandingArticles() {
                     </div>
                 </section>
 
-                <div className="flex justify-end">
-                    <button
-                        type="button"
-                        onClick={startCreate}
-                        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700"
-                    >
-                        <Icon name="plus" size={17} />
-                        Buat artikel
-                    </button>
-                </div>
-
                 <DashboardMetricGrid
+                    actions={
+                        <button
+                            type="button"
+                            onClick={startCreate}
+                            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                        >
+                            <Icon name="plus" size={17} />
+                            Buat artikel
+                        </button>
+                    }
                     metrics={[
                         {
                             label: 'Semua Artikel',
@@ -406,17 +406,12 @@ export default function LandingArticles() {
                                     key={item.id}
                                     className="overflow-hidden rounded-xl border border-neutral-200"
                                 >
-                                    {item.images[item.coverImageIndex] ? (
-                                        <img
-                                            src={item.images[item.coverImageIndex]}
-                                            alt=""
-                                            className="h-44 w-full bg-neutral-100 object-cover"
-                                        />
-                                    ) : (
-                                        <div className="flex h-44 items-center justify-center bg-orange-50 text-orange-700">
-                                            <Icon name="image" size={30} />
-                                        </div>
-                                    )}
+                                    <FallbackImage
+                                        src={item.images[item.coverImageIndex]}
+                                        fallback="content"
+                                        alt={item.title}
+                                        className="h-44 w-full bg-neutral-100 object-cover"
+                                    />
                                     <div className="p-4">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span
@@ -779,8 +774,9 @@ export default function LandingArticles() {
                                                             aria-label={`Jadikan gambar ${index + 1} sebagai sampul`}
                                                             className="block aspect-[4/3] w-full"
                                                         >
-                                                            <img
+                                                            <FallbackImage
                                                                 src={image}
+                                                                fallback="content"
                                                                 alt={`Gambar artikel ${index + 1}`}
                                                                 className="h-full w-full object-cover"
                                                             />
@@ -895,6 +891,7 @@ export default function LandingArticles() {
                                 images={detailTarget.images}
                                 label="Gambar artikel"
                                 altText={detailTarget.title}
+                                fallback="content"
                             />
                         )}
                         <section>

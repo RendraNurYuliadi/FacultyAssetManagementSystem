@@ -10,6 +10,7 @@ import DashboardLayout from '@/components/layouts/DashboardLayout';
 import Icon from '@/components/Icon';
 import AccountScopeSelect from '@/components/dashboard/AccountScopeSelect';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
+import FallbackImage from '@/components/FallbackImage';
 import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import {
@@ -874,8 +875,9 @@ export default function PengembalianPage() {
                                                         rel="noreferrer"
                                                         className="overflow-hidden rounded-xl border border-neutral-200"
                                                     >
-                                                        <img
+                                                        <FallbackImage
                                                             src={photo}
+                                                            fallback="content"
                                                             alt={`Foto bukti pengembalian ${index + 1}`}
                                                             className="h-32 w-full object-cover"
                                                         />

@@ -198,18 +198,20 @@ export default function Notifications() {
                     statusLabel={`${unreadCount.toLocaleString('id-ID')} belum dibaca`}
                     metrics={[]}
                 />
-                <div className="flex justify-end">
-                    <button
-                        type="button"
-                        onClick={() => setConfirmDeleteOpen(true)}
-                        disabled={total === 0 || loading || deleting}
-                        className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                        <Icon name="trash-2" size={15} />
-                        Hapus semua notifikasi
-                    </button>
-                </div>
-                <DashboardMetricGrid metrics={metrics} />
+                <DashboardMetricGrid
+                    metrics={metrics}
+                    actions={
+                        <button
+                            type="button"
+                            onClick={() => setConfirmDeleteOpen(true)}
+                            disabled={total === 0 || loading || deleting}
+                            className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <Icon name="trash-2" size={15} />
+                            Hapus semua notifikasi
+                        </button>
+                    }
+                />
 
                 <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
                     <div className="flex flex-col gap-3 border-b border-neutral-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
@@ -401,10 +403,14 @@ export default function Notifications() {
                             <dd className="text-neutral-700">
                                 {formatTime(selected.createdAt)}
                             </dd>
-                            <dt className="text-neutral-400">Aksi</dt>
-                            <dd className="break-all text-neutral-700">
-                                {selected.method} {selected.path}
-                            </dd>
+                            {selected.method && selected.path && (
+                                <>
+                                    <dt className="text-neutral-400">Aksi</dt>
+                                    <dd className="break-all text-neutral-700">
+                                        {selected.method} {selected.path}
+                                    </dd>
+                                </>
+                            )}
                             <dt className="text-neutral-400">Status baca</dt>
                             <dd>
                                 <span

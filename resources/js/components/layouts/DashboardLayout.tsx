@@ -4,6 +4,7 @@ import { usePage } from '@/lib/next-compat';
 import Sidebar from '../dashboard/Sidebar';
 import Header from '../dashboard/Header';
 import MutationToasts from '../dashboard/MutationToasts';
+import DashboardWelcomePopup from '../dashboard/DashboardWelcomePopup';
 
 type DashboardLayoutProps = {
     children: ReactNode;
@@ -17,6 +18,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     return (
         <div className="dashboard-theme min-h-screen bg-surface-warm text-text-primary">
             <MutationToasts />
+            <DashboardWelcomePopup />
             <div className="flex min-h-screen items-start">
                 <Sidebar
                     collapsed={collapsed}

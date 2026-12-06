@@ -3,6 +3,7 @@ import DashboardLayout from '@/components/layouts/DashboardLayout';
 import Icon from '@/components/Icon';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
 import DashboardMetricCard from '@/components/dashboard/DashboardMetricCard';
+import DashboardMetricVisibility from '@/components/dashboard/DashboardMetricVisibility';
 import CrudActionButton from '@/components/dashboard/CrudActionButton';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import StatusFilterSelect from '@/components/dashboard/StatusFilterSelect';
@@ -273,17 +274,19 @@ export default function PersetujuanPeminjaman() {
                     ]}
                 />
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {metrics.map((metric, index) => (
-                        <DashboardMetricCard
-                            key={metric.label}
-                            label={metric.label}
-                            value={metric.value}
-                            icon={metric.icon}
-                            index={index}
-                        />
-                    ))}
-                </div>
+                <DashboardMetricVisibility>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {metrics.map((metric, index) => (
+                            <DashboardMetricCard
+                                key={metric.label}
+                                label={metric.label}
+                                value={metric.value}
+                                icon={metric.icon}
+                                index={index}
+                            />
+                        ))}
+                    </div>
+                </DashboardMetricVisibility>
 
                 {notice && (
                     <div
@@ -366,7 +369,7 @@ export default function PersetujuanPeminjaman() {
                     </div>
 
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[1000px] text-left text-sm">
+                        <table className="dashboard-table-sticky-actions w-full min-w-[1000px] text-left text-sm">
                             <thead className="bg-neutral-50 text-xs text-neutral-500">
                                 <tr>
                                     <th className="px-5 py-4 font-semibold">
@@ -387,7 +390,7 @@ export default function PersetujuanPeminjaman() {
                                     <th className="px-5 py-4 font-semibold">
                                         Status Persetujuan
                                     </th>
-                                    <th className="px-5 py-4 text-right font-semibold">
+                                    <th className="dashboard-table-action-cell dashboard-table-action-header px-5 py-4 text-right font-semibold">
                                         Aksi
                                     </th>
                                 </tr>
@@ -434,7 +437,7 @@ export default function PersetujuanPeminjaman() {
                                                 status={request.approvalStatus}
                                             />
                                         </td>
-                                        <td className="px-5 py-4">
+                                        <td className="dashboard-table-action-cell px-5 py-4">
                                             <div className="flex flex-wrap justify-end gap-2">
                                                 <CrudActionButton
                                                     label="Detail"

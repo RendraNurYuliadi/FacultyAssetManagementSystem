@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import SectionHeading from '../components/SectionHeading';
 import Icon from '../components/Icon';
+import FallbackImage from '../components/FallbackImage';
 import ModalImageGallery from '../components/ModalImageGallery';
 import MarkdownContent from '../components/MarkdownContent';
 import {
@@ -135,18 +136,13 @@ export default function ArticlesSection() {
                                 >
                                     {/* Image Area */}
                                     <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#FFF0E3]">
-                                        {coverImage ? (
-                                            <img
-                                                src={coverImage}
-                                                alt={article.title}
-                                                loading="lazy"
-                                                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                                            />
-                                        ) : (
-                                            <div className="flex h-full items-center justify-center text-orange-300">
-                                                <Icon name="image" size={40} />
-                                            </div>
-                                        )}
+                                        <FallbackImage
+                                            src={coverImage}
+                                            fallback="content"
+                                            alt={article.title}
+                                            loading="lazy"
+                                            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                                        />
 
                                         {/* Image Overlay */}
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/10 transition-opacity duration-500 group-hover:from-black/65" />
@@ -297,6 +293,7 @@ export default function ArticlesSection() {
                                 initialIndex={selectedArticle.coverImageIndex}
                                 label="Galeri artikel"
                                 altText={selectedArticle.title}
+                                fallback="content"
                             />
                             <div className="mt-4 rounded-xl border border-orange-100 bg-white p-4">
                                 <p className="text-[10px] font-bold tracking-[0.16em] text-orange-700">

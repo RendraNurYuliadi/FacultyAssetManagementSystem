@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import DashboardLayout from '../../components/layouts/DashboardLayout';
-import AssetImagePlaceholder from '../../components/AssetImagePlaceholder';
+import FallbackImage from '../../components/FallbackImage';
 import DashboardMetricCard from '../../components/dashboard/DashboardMetricCard';
+import DashboardMetricVisibility from '../../components/dashboard/DashboardMetricVisibility';
 import BorrowingRoadmap from '../../components/dashboard/BorrowingRoadmap';
 import StatusBadge from '../../components/dashboard/StatusBadge';
 import Icon from '../../components/Icon';
@@ -662,24 +663,13 @@ function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                     ),
                                                 }}
                                             >
-                                                {booking.assets[0]?.image ? (
-                                                    <img
-                                                        src={
-                                                            booking.assets[0]
-                                                                .image
-                                                        }
-                                                        alt=""
-                                                        loading="lazy"
-                                                        className="size-5 shrink-0 rounded object-cover sm:size-6"
-                                                    />
-                                                ) : (
-                                                    <span className="flex size-5 shrink-0 items-center justify-center rounded bg-white/70 sm:size-6">
-                                                        <Icon
-                                                            name="image"
-                                                            size={11}
-                                                        />
-                                                    </span>
-                                                )}
+                                                <FallbackImage
+                                                    src={booking.assets[0]?.image}
+                                                    fallback="asset"
+                                                    alt=""
+                                                    loading="lazy"
+                                                    className="size-5 shrink-0 rounded object-cover sm:size-6"
+                                                />
                                                 <span className="block truncate">
                                                     {booking.asset}
                                                 </span>
@@ -792,17 +782,12 @@ function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                 : 'border-orange-100 bg-white hover:border-orange-300 hover:bg-orange-50/60'
                                         }`}
                                     >
-                                        {booking.assets[0]?.image ? (
-                                            <img
-                                                src={booking.assets[0].image}
-                                                alt=""
-                                                className="size-12 shrink-0 rounded-lg object-cover"
-                                            />
-                                        ) : (
-                                            <span className="size-12 shrink-0 overflow-hidden rounded-lg">
-                                                <AssetImagePlaceholder compact />
-                                            </span>
-                                        )}
+                                        <FallbackImage
+                                            src={booking.assets[0]?.image}
+                                            fallback="asset"
+                                            alt=""
+                                            className="size-12 shrink-0 rounded-lg object-cover"
+                                        />
                                         <span className="min-w-0">
                                             <span className="block truncate text-xs font-semibold text-neutral-900">
                                                 {booking.asset}
@@ -881,22 +866,12 @@ function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                 Peminjam
                                             </p>
                                             <div className="mt-2 flex items-center gap-3">
-                                                {selectedBooking.borrowerImage ? (
-                                                    <img
-                                                        src={selectedBooking.borrowerImage}
-                                                        alt=""
-                                                        className="size-12 rounded-full object-cover"
-                                                    />
-                                                ) : (
-                                                    <span className="flex size-12 items-center justify-center rounded-full bg-orange-50 text-sm font-bold text-orange-700">
-                                                        {selectedBooking.borrower
-                                                            .split(/\s+/)
-                                                            .slice(0, 2)
-                                                            .map((part) => part[0])
-                                                            .join('')
-                                                            .toUpperCase()}
-                                                    </span>
-                                                )}
+                                                <FallbackImage
+                                                    src={selectedBooking.borrowerImage}
+                                                    fallback="profile"
+                                                    alt={`Foto ${selectedBooking.borrower}`}
+                                                    className="size-12 rounded-full object-cover"
+                                                />
                                                 <div>
                                                     <p className="text-sm font-semibold text-neutral-900">
                                                         {selectedBooking.borrower}
@@ -957,18 +932,13 @@ function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                     className="rounded-lg border border-neutral-100 bg-neutral-50 p-2"
                                                 >
                                                     <div className="flex gap-2">
-                                                        {asset.image ? (
-                                                            <img
-                                                                src={asset.image}
-                                                                alt={`Foto ${asset.name}`}
-                                                                loading="lazy"
-                                                                className="size-14 shrink-0 rounded-lg object-cover"
-                                                            />
-                                                        ) : (
-                                                            <span className="size-14 shrink-0 overflow-hidden rounded-lg">
-                                                                <AssetImagePlaceholder compact />
-                                                            </span>
-                                                        )}
+                                                        <FallbackImage
+                                                            src={asset.image}
+                                                            fallback="asset"
+                                                            alt={`Foto ${asset.name}`}
+                                                            loading="lazy"
+                                                            className="size-14 shrink-0 rounded-lg object-cover"
+                                                        />
                                                         <div className="min-w-0">
                                                             <p className="text-[9px] font-semibold uppercase tracking-wider text-neutral-400">
                                                                 {asset.type ||
@@ -2028,19 +1998,21 @@ export default function DashboardIndex() {
                             </span>
                         )}
                     </div>
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        {stats.map((stat, index) => (
-                            <DashboardMetricCard
-                                key={stat.title}
-                                label={stat.title}
-                                value={stat.value}
-                                description={stat.description}
-                                icon={stat.icon}
-                                trend={stat.trend}
-                                index={index}
-                            />
-                        ))}
-                    </div>
+                    <DashboardMetricVisibility>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                            {stats.map((stat, index) => (
+                                <DashboardMetricCard
+                                    key={stat.title}
+                                    label={stat.title}
+                                    value={stat.value}
+                                    description={stat.description}
+                                    icon={stat.icon}
+                                    trend={stat.trend}
+                                    index={index}
+                                />
+                            ))}
+                        </div>
+                    </DashboardMetricVisibility>
                 </section>
 
                 <BookingCalendar bookings={bookings} />

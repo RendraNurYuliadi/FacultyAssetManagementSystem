@@ -104,6 +104,28 @@ body {
     min-height: 100vh;
 }
 
+.dashboard-table-sticky-actions {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.dashboard-table-action-cell {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background-color: var(--color-surface-primary, #ffffff);
+    box-shadow: -0.5rem 0 0.75rem -0.75rem rgb(23 23 23 / 40%);
+}
+
+.dashboard-table-action-header {
+    z-index: 2;
+    background-color: var(--color-neutral-50, #fafafa);
+}
+
+.dashboard-table-sticky-actions tbody tr:hover > .dashboard-table-action-cell {
+    background-color: var(--color-neutral-50, #fafafa);
+}
+
 .dashboard-theme {
     --color-black: var(--color-charcoal-900);
     --color-neutral-50: #fffbf6;

@@ -2,12 +2,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
-import AssetImagePlaceholder from '../../../components/AssetImagePlaceholder';
+import FallbackImage from '../../../components/FallbackImage';
 import Icon from '../../../components/Icon';
 import type { IconName } from '../../../components/Icon';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import ClearManagementDataButton from '../../../components/dashboard/ClearManagementDataButton';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
+import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
@@ -602,38 +603,40 @@ export default function DataRuangan() {
                     ]}
                 />
 
-                <div className="flex justify-end">
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                        <ClearManagementDataButton
-                            endpoint="/api/admin/rooms/clear"
-                            dataLabel="ruangan"
-                            warning="Data ruangan yang masih dipakai oleh aset tidak dapat dihapus. Bersihkan aset terkait terlebih dahulu."
-                            onCleared={() => setRooms([])}
-                        />
-                        <button
-                            type="button"
-                            onClick={openCreateModal}
-                            disabled={loading}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
-                        >
-                            <Icon name="plus" size={17} />
-                            Tambah Ruangan
-                        </button>
-                    </div>
-                </div>
-
                 {/* STATISTICS */}
-                <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                    {stats.map((stat, index) => (
-                        <DashboardMetricCard
-                            key={stat.label}
-                            label={stat.label}
-                            value={stat.value}
-                            icon={stat.icon}
-                            index={index}
-                        />
-                    ))}
-                </div>
+                <DashboardMetricVisibility
+                    actions={
+                        <>
+                            <ClearManagementDataButton
+                                endpoint="/api/admin/rooms/clear"
+                                dataLabel="ruangan"
+                                warning="Data ruangan yang masih dipakai oleh aset tidak dapat dihapus. Bersihkan aset terkait terlebih dahulu."
+                                onCleared={() => setRooms([])}
+                            />
+                            <button
+                                type="button"
+                                onClick={openCreateModal}
+                                disabled={loading}
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                            >
+                                <Icon name="plus" size={17} />
+                                Tambah Ruangan
+                            </button>
+                        </>
+                    }
+                >
+                    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                        {stats.map((stat, index) => (
+                            <DashboardMetricCard
+                                key={stat.label}
+                                label={stat.label}
+                                value={stat.value}
+                                icon={stat.icon}
+                                index={index}
+                            />
+                        ))}
+                    </div>
+                </DashboardMetricVisibility>
 
                 {/* MAIN TABLE */}
                 <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
@@ -713,7 +716,7 @@ export default function DataRuangan() {
                             {paginatedRooms.map((room) => (
                                 <button key={room.id} type="button" onClick={() => setDetailRoom(room)} className={`group overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left transition duration-200 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${getAdaptiveAssetCardClass(paginatedRooms.length)}`}>
                                     <div className="relative h-56 overflow-hidden bg-neutral-100">
-                                        {room.images[0] ? <img src={room.images[0]} alt={room.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <AssetImagePlaceholder />}
+                                        <FallbackImage src={room.images[0]} fallback="asset" alt={room.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                                         <div className="absolute left-3 top-3">
                                             <span className="rounded-lg border border-white/60 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-neutral-800 backdrop-blur">{room.type}</span>
                                         </div>
@@ -736,7 +739,7 @@ export default function DataRuangan() {
                         </div>
                     ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[2600px] text-left text-sm">
+                        <table className="dashboard-table-sticky-actions w-full min-w-[2600px] text-left text-sm">
                             <thead className="bg-neutral-50 text-xs text-neutral-500">
                                 <tr>
                                     <th className="px-5 py-4 font-semibold">
@@ -778,7 +781,7 @@ export default function DataRuangan() {
                                     <th className="px-5 py-4 font-semibold">
                                         Diperbarui
                                     </th>
-                                    <th className="px-5 py-4 text-right font-semibold">
+                                    <th className="dashboard-table-action-cell dashboard-table-action-header px-5 py-4 text-right font-semibold">
                                         Aksi
                                     </th>
                                 </tr>
@@ -806,15 +809,12 @@ export default function DataRuangan() {
                                                     className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100"
                                                     title="Lihat foto ruangan"
                                                 >
-                                                    {room.images[0] ? (
-                                                        <img
-                                                            src={room.images[0]}
-                                                            alt={room.name}
-                                                            className="h-full w-full object-cover"
-                                                        />
-                                                    ) : (
-                                                        <AssetImagePlaceholder compact />
-                                                    )}
+                                                    <FallbackImage
+                                                        src={room.images[0]}
+                                                        fallback="asset"
+                                                        alt={room.name}
+                                                        className="h-full w-full object-cover"
+                                                    />
                                                 </button>
 
                                                 <div>
@@ -911,7 +911,7 @@ export default function DataRuangan() {
                                             {room.updatedAt || '-'}
                                         </td>
 
-                                        <td className="px-5 py-4">
+                                        <td className="dashboard-table-action-cell px-5 py-4">
                                             <div className="flex flex-wrap justify-end gap-1.5">
                                                 <CrudActionButton
                                                     label="Duplikat"
@@ -1192,8 +1192,9 @@ export default function DataRuangan() {
                                                         className="h-12 w-12 overflow-hidden rounded-lg border border-neutral-200 bg-white"
                                                         title={`Lihat foto lokasi ${index + 1}`}
                                                     >
-                                                        <img
+                                                        <FallbackImage
                                                             src={image}
+                                                            fallback="asset"
                                                             alt={`Foto lokasi ${index + 1} ${selectedLocation.name}`}
                                                             className="h-full w-full object-cover"
                                                         />
@@ -1365,8 +1366,9 @@ export default function DataRuangan() {
                                                     }
                                                     className="h-full w-full cursor-zoom-in"
                                                 >
-                                                    <img
+                                                    <FallbackImage
                                                         src={form.images[0].src}
+                                                        fallback="asset"
                                                         alt="Preview ruangan"
                                                         className="h-full w-full object-cover"
                                                     />
@@ -1473,8 +1475,9 @@ export default function DataRuangan() {
                                                     }
                                                     className="h-full w-full cursor-zoom-in"
                                                 >
-                                                    <img
+                                                    <FallbackImage
                                                         src={image.src}
+                                                        fallback="asset"
                                                         alt={`Foto ruangan ${index + 1}`}
                                                         className="h-full w-full object-cover"
                                                     />

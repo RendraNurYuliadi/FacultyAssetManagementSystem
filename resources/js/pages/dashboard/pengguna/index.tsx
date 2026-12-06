@@ -3,12 +3,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent, HTMLInputTypeAttribute } from 'react';
 
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import FallbackImage from '../../../components/FallbackImage';
 import Icon from '../../../components/Icon';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudDetailDialog from '../../../components/dashboard/CrudDetailDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
+import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
 import {
@@ -557,29 +559,31 @@ export default function ManageUser() {
                     ]}
                 />
 
-                <div className="flex justify-end">
-                    <button
-                        type="button"
-                        onClick={openCreateModal}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
-                    >
-                        <Icon name="plus" size={17} />
-                        Tambah Pengguna
-                    </button>
-                </div>
-
                 {/* STATISTICS */}
-                <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                    {stats.map((stat, index) => (
-                        <DashboardMetricCard
-                            key={stat.label}
-                            label={stat.label}
-                            value={stat.value}
-                            icon={stat.icon}
-                            index={index}
-                        />
-                    ))}
-                </div>
+                <DashboardMetricVisibility
+                    actions={
+                        <button
+                            type="button"
+                            onClick={openCreateModal}
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                        >
+                            <Icon name="plus" size={17} />
+                            Tambah Pengguna
+                        </button>
+                    }
+                >
+                    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                        {stats.map((stat, index) => (
+                            <DashboardMetricCard
+                                key={stat.label}
+                                label={stat.label}
+                                value={stat.value}
+                                icon={stat.icon}
+                                index={index}
+                            />
+                        ))}
+                    </div>
+                </DashboardMetricVisibility>
 
                 {/* USER TABLE */}
                 <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
@@ -627,7 +631,7 @@ export default function ManageUser() {
                     </div>
 
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[1000px] text-left text-sm">
+                        <table className="dashboard-table-sticky-actions w-full min-w-[1000px] text-left text-sm">
                             <thead className="bg-neutral-50 text-xs text-neutral-500">
                                 <tr>
                                     <th className="px-5 py-4 font-semibold">
@@ -648,7 +652,7 @@ export default function ManageUser() {
                                     <th className="px-5 py-4 font-semibold">
                                         Tanggal Bergabung
                                     </th>
-                                    <th className="px-5 py-4 text-right font-semibold">
+                                    <th className="dashboard-table-action-cell dashboard-table-action-header px-5 py-4 text-right font-semibold">
                                         Aksi
                                     </th>
                                 </tr>
@@ -663,20 +667,12 @@ export default function ManageUser() {
                                         <td className="px-5 py-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-neutral-100 text-sm font-bold text-neutral-700">
-                                                    {user.avatar ? (
-                                                        <img
-                                                            src={user.avatar}
-                                                            alt=""
-                                                            className="h-full w-full object-cover"
-                                                        />
-                                                    ) : (
-                                                        user.name
-                                                            .split(' ')
-                                                            .slice(0, 2)
-                                                            .map((part) => part[0])
-                                                            .join('')
-                                                            .toUpperCase()
-                                                    )}
+                                                    <FallbackImage
+                                                        src={user.avatar}
+                                                        fallback="profile"
+                                                        alt={user.name}
+                                                        className="h-full w-full object-cover"
+                                                    />
                                                 </div>
 
                                                 <div>
@@ -723,7 +719,7 @@ export default function ManageUser() {
                                             {user.createdAt}
                                         </td>
 
-                                        <td className="px-5 py-4">
+                                        <td className="dashboard-table-action-cell px-5 py-4">
                                             <div className="flex flex-wrap justify-end gap-1.5">
                                                 <CrudActionButton
                                                     label="Duplikat"
@@ -898,8 +894,9 @@ export default function ManageUser() {
                                                 aria-label="Lihat pratinjau foto profil"
                                                 className="h-full w-full cursor-zoom-in"
                                             >
-                                                <img
+                                                <FallbackImage
                                                     src={photoPreview}
+                                                    fallback="profile"
                                                     alt=""
                                                     className="h-full w-full object-cover"
                                                 />
@@ -1508,13 +1505,12 @@ export default function ManageUser() {
                         : []
                 }
             >
-                {detailUser?.avatar && (
-                    <img
-                        src={detailUser.avatar}
-                        alt={`Foto ${detailUser.name}`}
-                        className="size-24 rounded-xl object-cover"
-                    />
-                )}
+                <FallbackImage
+                    src={detailUser?.avatar}
+                    fallback="profile"
+                    alt={`Foto ${detailUser?.name ?? 'pengguna'}`}
+                    className="size-24 rounded-xl object-cover"
+                />
             </CrudDetailDialog>
             <ConfirmDeleteDialog
                 open={deleteId !== null}

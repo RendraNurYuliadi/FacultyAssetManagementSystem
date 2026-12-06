@@ -18,7 +18,10 @@ import {
     type AssetDocument,
 } from '@/lib/server/assets';
 import { getBorrowingAssetAvailability } from '@/lib/server/borrowing-availability';
-import type { ManagedUserDocument } from '@/lib/server/user-management';
+import {
+    displayManagedUser,
+    type ManagedUserDocument,
+} from '@/lib/server/user-management';
 import { reportManagementError } from '@/lib/server/management';
 
 export const runtime = 'nodejs';
@@ -47,7 +50,7 @@ type ValidatedRequest =
           email: string;
           category: string;
           organization: string;
-          activityName: string;
+          activityName: string | null;
           responsiblePerson: string;
           responsiblePhone: string;
           purpose: string;
@@ -56,9 +59,26 @@ type ValidatedRequest =
           endDate: string;
           endTime: string;
           returnDate: string;
-          participantCount: string;
-          usageLocation: string;
+          participantCount: string | null;
+          usageLocation: string | null;
       };
+
+type BorrowerAccountProfile = {
+    name: string;
+    identity: string;
+    borrowerType: string;
+    phone: string;
+    email: string;
+    faculty: string;
+    studyProgram: string;
+    position: string;
+    organizationName: string;
+    borrowingContext: string;
+    address: string;
+    avatar: string;
+    photo: string;
+    hasAvatar: boolean;
+};
 
 function errorResponse(message: string, status = 422) {
     return NextResponse.json({ message }, { status });
@@ -92,6 +112,27 @@ function formatBorrowerType(value: string | null | undefined) {
         default:
             return 'Pihak Eksternal';
     }
+}
+
+function borrowerAccountProfile(
+    user: ManagedUserDocument,
+): BorrowerAccountProfile {
+    return {
+        name: user.name,
+        identity: user.identity_number ?? '',
+        borrowerType: formatBorrowerType(user.borrower_type),
+        phone: user.phone ?? '',
+        email: user.email,
+        faculty: user.faculty ?? '',
+        studyProgram: user.study_program ?? '',
+        position: user.position ?? '',
+        organizationName: user.organization_name ?? '',
+        borrowingContext: user.borrowing_context ?? '',
+        address: user.address ?? '',
+        avatar: user.avatar ? displayManagedUser(user).avatar : '',
+        photo: typeof user.avatar === 'string' ? user.avatar : '',
+        hasAvatar: Boolean(user.avatar),
+    };
 }
 
 async function getBorrowableAssets(
@@ -163,17 +204,20 @@ function readUpload(form: FormData, field: string) {
     return value instanceof File ? value : null;
 }
 
-function validateRequest(form: FormData): ValidatedRequest {
-    const borrower = readText(form, 'borrower');
-    const identity = readText(form, 'identity');
-    const borrowerType = readText(form, 'borrowerType');
-    const phone = readText(form, 'phone');
-    const email = readText(form, 'email');
+function validateRequest(
+    form: FormData,
+    profile: BorrowerAccountProfile,
+): ValidatedRequest {
+    const borrower = profile.name.trim();
+    const identity = profile.identity.trim();
+    const borrowerType = profile.borrowerType;
+    const phone = profile.phone.trim();
+    const email = profile.email.trim();
     const category = readText(form, 'borrowingCategory');
-    const organization = readText(form, 'organization');
-    const activityName = readText(form, 'activityName');
-    const responsiblePerson = readText(form, 'responsiblePerson');
-    const responsiblePhone = readText(form, 'responsiblePhone');
+    const organization = profile.organizationName.trim();
+    const activityName = readText(form, 'activityName') || null;
+    const responsiblePerson = profile.name.trim();
+    const responsiblePhone = profile.phone.trim();
     const purpose = readText(form, 'purpose');
     const borrowDate = readText(form, 'borrowDate');
     const startTime = readText(form, 'startTime');
@@ -181,8 +225,8 @@ function validateRequest(form: FormData): ValidatedRequest {
     const endTime = readText(form, 'endTime');
     const submittedReturnDate = readText(form, 'returnDate');
     const returnDate = submittedReturnDate || endDate;
-    const participantCount = readText(form, 'participantCount');
-    const usageLocation = readText(form, 'usageLocation');
+    const participantCount = readText(form, 'participantCount') || null;
+    const usageLocation = readText(form, 'usageLocation') || null;
     const assets = parseSelectedAssets(form);
 
     if (!borrower || borrower.length > 255) {
@@ -198,6 +242,24 @@ function validateRequest(form: FormData): ValidatedRequest {
     ) {
         return { ok: false, error: 'Tipe peminjam tidak valid.' };
     }
+    if (
+        ['Mahasiswa', 'Dosen'].includes(borrowerType) &&
+        (!profile.faculty.trim() || !profile.studyProgram.trim())
+    ) {
+        return {
+            ok: false,
+            error: 'Lengkapi fakultas dan program studi melalui menu Profil Saya.',
+        };
+    }
+    if (
+        ['Dosen', 'Staff', 'Pihak Eksternal'].includes(borrowerType) &&
+        !profile.position.trim()
+    ) {
+        return {
+            ok: false,
+            error: 'Lengkapi jabatan melalui menu Profil Saya.',
+        };
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255) {
         return { ok: false, error: 'Email peminjam tidak valid.' };
     }
@@ -210,8 +272,11 @@ function validateRequest(form: FormData): ValidatedRequest {
     if (category !== 'Individu' && !organization) {
         return { ok: false, error: 'Nama organisasi atau kepanitiaan wajib diisi.' };
     }
-    if (!activityName || !responsiblePerson || !responsiblePhone) {
-        return { ok: false, error: 'Lengkapi nama kegiatan dan data penanggung jawab.' };
+    if (activityName && activityName.length > 255) {
+        return { ok: false, error: 'Nama kegiatan maksimal 255 karakter.' };
+    }
+    if (!responsiblePerson || !responsiblePhone) {
+        return { ok: false, error: 'Lengkapi data penanggung jawab di profil akun.' };
     }
     if (!assets) {
         return { ok: false, error: 'Pilih minimal satu aset yang valid.' };
@@ -235,6 +300,7 @@ function validateRequest(form: FormData): ValidatedRequest {
     if (
         participantCount &&
         (!/^\d+$/.test(participantCount) ||
+            Number(participantCount) < 1 ||
             Number(participantCount) > 100000)
     ) {
         return { ok: false, error: 'Jumlah peserta tidak valid.' };
@@ -242,7 +308,7 @@ function validateRequest(form: FormData): ValidatedRequest {
     if (readText(form, 'agreement') !== 'true') {
         return { ok: false, error: 'Persetujuan peminjaman wajib diberikan.' };
     }
-    if (!readUpload(form, 'photo')) {
+    if (!profile.hasAvatar && !readUpload(form, 'photo')) {
         return { ok: false, error: 'Foto profil peminjam wajib diunggah.' };
     }
     if (!readUpload(form, 'identityDocument')) {
@@ -265,7 +331,6 @@ function validateRequest(form: FormData): ValidatedRequest {
         email,
         category,
         organization,
-        activityName,
         responsiblePerson,
         responsiblePhone,
         purpose,
@@ -276,6 +341,7 @@ function validateRequest(form: FormData): ValidatedRequest {
         returnDate,
         participantCount,
         usageLocation,
+        activityName,
     };
 }
 
@@ -320,6 +386,7 @@ async function GETHandler(request: Request) {
                             organization_name: 1,
                             borrowing_context: 1,
                             address: 1,
+                            avatar: 1,
                         },
                     },
                 ),
@@ -334,19 +401,21 @@ async function GETHandler(request: Request) {
             return errorResponse('Data akun tidak ditemukan.', 404);
         }
 
+        const account = borrowerAccountProfile(profile);
         return NextResponse.json({
             profile: {
-                name: profile.name,
-                email: profile.email,
-                phone: profile.phone ?? '',
-                borrowerType: formatBorrowerType(profile.borrower_type),
-                identity: profile.identity_number ?? '',
-                faculty: profile.faculty ?? '',
-                studyProgram: profile.study_program ?? '',
-                position: profile.position ?? '',
-                organizationName: profile.organization_name ?? '',
-                borrowingContext: profile.borrowing_context ?? '',
-                address: profile.address ?? '',
+                name: account.name,
+                email: account.email,
+                phone: account.phone,
+                borrowerType: account.borrowerType,
+                identity: account.identity,
+                faculty: account.faculty,
+                studyProgram: account.studyProgram,
+                position: account.position,
+                organizationName: account.organizationName,
+                borrowingContext: account.borrowingContext,
+                address: account.address,
+                avatar: account.avatar,
             },
             borrowings: borrowings.map((borrowing) => ({
                 ...displayBorrowing(borrowing),
@@ -371,12 +440,38 @@ async function POSTHandler(request: Request) {
         }
 
         const form = await request.formData();
-        const validated = validateRequest(form);
+        const db = await getDb();
+        const profile = await db
+            .collection<ManagedUserDocument>('users')
+            .findOne(
+                { _id: new ObjectId(user.id) },
+                {
+                    projection: {
+                        name: 1,
+                        email: 1,
+                        phone: 1,
+                        borrower_type: 1,
+                        identity_number: 1,
+                        faculty: 1,
+                        study_program: 1,
+                        position: 1,
+                        organization_name: 1,
+                        borrowing_context: 1,
+                        address: 1,
+                        avatar: 1,
+                    },
+                },
+            );
+        if (!profile) {
+            return errorResponse('Data akun tidak ditemukan.', 404);
+        }
+
+        const account = borrowerAccountProfile(profile);
+        const validated = validateRequest(form, account);
         if (!validated.ok) return errorResponse(validated.error);
 
         const rangeEnd =
             validated.endDate;
-        const db = await getDb();
         const availableAssets = await getBorrowableAssets(db, {
             start: validated.borrowDate,
             startTime: validated.startTime,
@@ -432,20 +527,17 @@ async function POSTHandler(request: Request) {
                 quantity: selection.quantity,
             });
         }
-        if (
-            selectedAssets.some((asset) => asset.type === 'Ruangan') &&
-            !validated.usageLocation
-        ) {
-            return errorResponse('Lokasi penggunaan ruangan wajib diisi.');
-        }
-
         const documents: Record<string, string> = {};
         for (const field of documentFields) {
+            if (field === 'photo' && account.hasAvatar) continue;
             const file = readUpload(form, field);
             if (!file) continue;
             const path = await storeBorrowingUpload(file, field === 'photo');
             documents[field] = path;
             storedUploads.push(path);
+        }
+        if (account.hasAvatar) {
+            documents.photo = account.photo;
         }
 
         const assetTypes = Array.from(
@@ -476,19 +568,19 @@ async function POSTHandler(request: Request) {
             borrower: validated.borrower,
             identity: validated.identity,
             borrowerType: validated.borrowerType,
-            faculty: readText(form, 'faculty'),
-            studyProgram: readText(form, 'studyProgram'),
-            position: readText(form, 'position'),
+            faculty: account.faculty,
+            studyProgram: account.studyProgram,
+            position: account.position,
             phone: validated.phone,
             email: validated.email,
-            address: readText(form, 'address'),
+            address: account.address,
             organization:
                 validated.category === 'Individu'
                     ? 'Individu'
                     : validated.organization,
             borrowingCategory: validated.category,
             activityName: validated.activityName,
-            activityPosition: readText(form, 'activityPosition'),
+            activityPosition: readText(form, 'activityPosition') || null,
             responsiblePerson: validated.responsiblePerson,
             responsiblePhone: validated.responsiblePhone,
             assets: selectedAssets,
@@ -512,7 +604,7 @@ async function POSTHandler(request: Request) {
             returnDate: validated.returnDate,
             approvalStatus: 'Menunggu Persetujuan',
             submittedAt: now.toISOString().slice(0, 10),
-            notes: readText(form, 'notes'),
+            notes: readText(form, 'notes') || null,
             documents,
             createdAt: now,
             updatedAt: now,

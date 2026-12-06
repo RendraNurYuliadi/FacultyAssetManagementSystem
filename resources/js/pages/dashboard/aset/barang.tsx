@@ -3,12 +3,13 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import type { ReactNode } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
-import AssetImagePlaceholder from '../../../components/AssetImagePlaceholder';
+import FallbackImage from '../../../components/FallbackImage';
 import Icon from '../../../components/Icon';
 import type { IconName } from '../../../components/Icon';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import ClearManagementDataButton from '../../../components/dashboard/ClearManagementDataButton';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
+import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
@@ -616,38 +617,40 @@ export default function DataBarang() {
                     ]}
                 />
 
-                <div className="flex justify-end">
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                        <ClearManagementDataButton
-                            endpoint="/api/admin/items/clear"
-                            dataLabel="barang"
-                            warning="Data barang yang masih dipakai oleh aset tidak dapat dihapus. Bersihkan aset terkait terlebih dahulu."
-                            onCleared={() => setItems([])}
-                        />
-                        <button
-                            type="button"
-                            onClick={openCreateModal}
-                            disabled={loading}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
-                        >
-                            <Icon name="plus" size={17} />
-                            Tambah Barang
-                        </button>
-                    </div>
-                </div>
-
                 {/* STATISTICS */}
-                <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                    {stats.map((stat, index) => (
-                        <DashboardMetricCard
-                            key={stat.label}
-                            label={stat.label}
-                            value={stat.value}
-                            icon={stat.icon}
-                            index={index}
-                        />
-                    ))}
-                </div>
+                <DashboardMetricVisibility
+                    actions={
+                        <>
+                            <ClearManagementDataButton
+                                endpoint="/api/admin/items/clear"
+                                dataLabel="barang"
+                                warning="Data barang yang masih dipakai oleh aset tidak dapat dihapus. Bersihkan aset terkait terlebih dahulu."
+                                onCleared={() => setItems([])}
+                            />
+                            <button
+                                type="button"
+                                onClick={openCreateModal}
+                                disabled={loading}
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                            >
+                                <Icon name="plus" size={17} />
+                                Tambah Barang
+                            </button>
+                        </>
+                    }
+                >
+                    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                        {stats.map((stat, index) => (
+                            <DashboardMetricCard
+                                key={stat.label}
+                                label={stat.label}
+                                value={stat.value}
+                                icon={stat.icon}
+                                index={index}
+                            />
+                        ))}
+                    </div>
+                </DashboardMetricVisibility>
 
                 {/* MAIN TABLE */}
                 <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
@@ -752,11 +755,7 @@ export default function DataBarang() {
                                     className={`group overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left transition duration-200 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${getAdaptiveAssetCardClass(paginatedItems.length)}`}
                                 >
                                     <div className="relative h-56 overflow-hidden bg-neutral-100">
-                                        {item.images[0] ? (
-                                            <img src={item.images[0]} alt={item.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-                                        ) : (
-                                            <AssetImagePlaceholder />
-                                        )}
+                                        <FallbackImage src={item.images[0]} fallback="asset" alt={item.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                                         <div className="absolute left-3 top-3">
                                             <span className="rounded-lg border border-white/60 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-neutral-800 backdrop-blur">
                                                 {item.category}
@@ -797,7 +796,7 @@ export default function DataBarang() {
                         </div>
                     ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[2600px] text-left text-sm">
+                        <table className="dashboard-table-sticky-actions w-full min-w-[2600px] text-left text-sm">
                             <thead className="bg-neutral-50 text-xs text-neutral-500">
                                 <tr>
                                     <th className="px-5 py-4 font-semibold">Foto / Barang</th>
@@ -814,7 +813,7 @@ export default function DataBarang() {
                                     <th className="px-5 py-4 font-semibold">Kode RFID</th>
                                     <th className="px-5 py-4 font-semibold">Dibuat</th>
                                     <th className="px-5 py-4 font-semibold">Diperbarui</th>
-                                    <th className="px-5 py-4 text-right font-semibold">Aksi</th>
+                                    <th className="dashboard-table-action-cell dashboard-table-action-header px-5 py-4 text-right font-semibold">Aksi</th>
                                 </tr>
                             </thead>
 
@@ -840,15 +839,12 @@ export default function DataBarang() {
                                                     className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100"
                                                     title="Lihat gambar barang"
                                                 >
-                                                    {item.images[0] ? (
-                                                        <img
-                                                            src={item.images[0]}
-                                                            alt={item.name}
-                                                            className="h-full w-full object-cover"
-                                                        />
-                                                    ) : (
-                                                        <AssetImagePlaceholder compact />
-                                                    )}
+                                                    <FallbackImage
+                                                        src={item.images[0]}
+                                                        fallback="asset"
+                                                        alt={item.name}
+                                                        className="h-full w-full object-cover"
+                                                    />
                                                 </button>
 
                                                 <div>
@@ -946,7 +942,7 @@ export default function DataBarang() {
                                             {formatDate(item.updatedAt)}
                                         </td>
 
-                                        <td className="px-5 py-4">
+                                        <td className="dashboard-table-action-cell px-5 py-4">
                                             <div className="flex flex-wrap justify-end gap-1.5">
                                                 <CrudActionButton
                                                     label="Duplikat"
@@ -1213,8 +1209,9 @@ export default function DataBarang() {
                                                         className="h-12 w-12 overflow-hidden rounded-lg border border-neutral-200 bg-white"
                                                         title={`Lihat foto lokasi ${index + 1}`}
                                                     >
-                                                        <img
+                                                        <FallbackImage
                                                             src={image}
+                                                            fallback="asset"
                                                             alt={`Foto lokasi ${index + 1} ${selectedLocation.name}`}
                                                             className="h-full w-full object-cover"
                                                         />
@@ -1339,8 +1336,9 @@ export default function DataBarang() {
                                                 }
                                                 className="h-full w-full"
                                             >
-                                                <img
+                                                <FallbackImage
                                                     src={form.images[0].src}
+                                                    fallback="asset"
                                                     alt="Preview barang"
                                                     className="h-full w-full object-cover"
                                                 />
@@ -1434,8 +1432,9 @@ export default function DataBarang() {
                                                     }
                                                     className="h-full w-full"
                                                 >
-                                                    <img
+                                                    <FallbackImage
                                                         src={image.src}
+                                                        fallback="asset"
                                                         alt={`Foto barang ${index + 1}`}
                                                         className="h-full w-full object-cover"
                                                     />

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from '../Icon';
 import ModalImageGallery from '../ModalImageGallery';
+import FallbackImage from '../FallbackImage';
 import StatusBadge from './StatusBadge';
 import BorrowingRoadmap from './BorrowingRoadmap';
 
@@ -263,13 +264,12 @@ export default function BookingDetailsModal({
 
                             <section className="rounded-xl border border-neutral-200 p-4">
                                 <div className="flex items-center gap-3">
-                                    {booking.borrowerImage ? (
-                                        <img src={booking.borrowerImage} alt={`Foto ${booking.borrower}`} className="size-12 rounded-full object-cover" />
-                                    ) : (
-                                        <span className="flex size-12 items-center justify-center rounded-full bg-orange-50 text-sm font-bold text-orange-800">
-                                            {booking.borrower.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}
-                                        </span>
-                                    )}
+                                    <FallbackImage
+                                        src={booking.borrowerImage}
+                                        fallback="profile"
+                                        alt={`Foto ${booking.borrower}`}
+                                        className="size-12 rounded-full object-cover"
+                                    />
                                     <div>
                                         <p className="text-[10px] text-neutral-400">Peminjam</p>
                                         <h3 className="text-sm font-bold text-neutral-900">{booking.borrower}</h3>

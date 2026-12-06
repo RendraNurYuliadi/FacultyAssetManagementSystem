@@ -1,5 +1,7 @@
 import DashboardMetricCard from './DashboardMetricCard';
+import DashboardMetricVisibility from './DashboardMetricVisibility';
 import type { IconName } from '../Icon';
+import type { ReactNode } from 'react';
 
 type Metric = {
     label: string;
@@ -11,8 +13,10 @@ type Metric = {
 
 export default function DashboardMetricGrid({
     metrics,
+    actions,
 }: {
     metrics: Metric[];
+    actions?: ReactNode;
 }) {
     if (!metrics.length) return null;
 
@@ -28,17 +32,19 @@ export default function DashboardMetricGrid({
               }`;
 
     return (
-        <section
-            aria-label="Statistik menu"
-            className={`grid grid-cols-1 gap-4 ${layoutClass}`}
-        >
-            {metrics.map((metric, index) => (
-                <DashboardMetricCard
-                    key={`${metric.label}-${index}`}
-                    {...metric}
-                    index={index}
-                />
-            ))}
-        </section>
+        <DashboardMetricVisibility actions={actions}>
+            <section
+                aria-label="Statistik menu"
+                className={`grid grid-cols-1 gap-4 ${layoutClass}`}
+            >
+                {metrics.map((metric, index) => (
+                    <DashboardMetricCard
+                        key={`${metric.label}-${index}`}
+                        {...metric}
+                        index={index}
+                    />
+                ))}
+            </section>
+        </DashboardMetricVisibility>
     );
 }

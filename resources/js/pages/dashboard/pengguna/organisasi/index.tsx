@@ -2,12 +2,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import DashboardLayout from '../../../../components/layouts/DashboardLayout';
+import FallbackImage from '../../../../components/FallbackImage';
 import Icon from '../../../../components/Icon';
 import type { IconName } from '../../../../components/Icon';
 import AssetManagementBanner from '../../../../components/dashboard/AssetManagementBanner';
 import ConfirmDeleteDialog from '../../../../components/dashboard/ConfirmDeleteDialog';
 import CrudActionButton from '../../../../components/dashboard/CrudActionButton';
 import DashboardMetricCard from '../../../../components/dashboard/DashboardMetricCard';
+import DashboardMetricVisibility from '../../../../components/dashboard/DashboardMetricVisibility';
 import StatusBadge from '../../../../components/dashboard/StatusBadge';
 import StatusFilterSelect from '../../../../components/dashboard/StatusFilterSelect';
 import StatusSelect from '../../../../components/dashboard/StatusSelect';
@@ -446,29 +448,31 @@ export default function DataOrganisasi() {
                     ]}
                 />
 
-                <div className="flex justify-end">
-                    <button
-                        type="button"
-                        onClick={openCreateModal}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
-                    >
-                        <Icon name="plus" size={17} />
-                        Tambah Organisasi
-                    </button>
-                </div>
-
                 {/* STATISTICS */}
-                <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                    {stats.map((stat, index) => (
-                        <DashboardMetricCard
-                            key={stat.label}
-                            label={stat.label}
-                            value={stat.value}
-                            icon={stat.icon}
-                            index={index}
-                        />
-                    ))}
-                </div>
+                <DashboardMetricVisibility
+                    actions={
+                        <button
+                            type="button"
+                            onClick={openCreateModal}
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                        >
+                            <Icon name="plus" size={17} />
+                            Tambah Organisasi
+                        </button>
+                    }
+                >
+                    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                        {stats.map((stat, index) => (
+                            <DashboardMetricCard
+                                key={stat.label}
+                                label={stat.label}
+                                value={stat.value}
+                                icon={stat.icon}
+                                index={index}
+                            />
+                        ))}
+                    </div>
+                </DashboardMetricVisibility>
 
                 {/* MAIN TABLE */}
                 <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
@@ -532,7 +536,7 @@ export default function DataOrganisasi() {
                     </div>
 
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[950px] text-left text-sm">
+                        <table className="dashboard-table-sticky-actions w-full min-w-[950px] text-left text-sm">
                             <thead className="bg-neutral-50 text-xs text-neutral-500">
                                 <tr>
                                     <th className="px-5 py-4 font-semibold">Organisasi</th>
@@ -542,7 +546,7 @@ export default function DataOrganisasi() {
                                     <th className="px-5 py-4 font-semibold">Ketua</th>
                                     <th className="px-5 py-4 font-semibold">Anggota</th>
                                     <th className="px-5 py-4 font-semibold">Status</th>
-                                    <th className="px-5 py-4 text-right font-semibold">Aksi</th>
+                                    <th className="dashboard-table-action-cell dashboard-table-action-header px-5 py-4 text-right font-semibold">Aksi</th>
                                 </tr>
                             </thead>
 
@@ -554,26 +558,25 @@ export default function DataOrganisasi() {
                                     >
                                         <td className="px-5 py-4">
                                             <div className="flex items-center gap-3">
-                                                {organization.photo && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            openPhotoPreview(
-                                                                organization.photo,
-                                                                organization.name,
-                                                            )
-                                                        }
-                                                        title="Lihat logo"
-                                                        aria-label={`Lihat logo ${organization.name}`}
-                                                        className="h-10 w-10 shrink-0 cursor-zoom-in overflow-hidden rounded-xl"
-                                                    >
-                                                        <img
-                                                            src={organization.photo}
-                                                            alt=""
-                                                            className="h-full w-full object-cover"
-                                                        />
-                                                    </button>
-                                                )}
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        openPhotoPreview(
+                                                            organization.photo,
+                                                            organization.name,
+                                                        )
+                                                    }
+                                                    title="Lihat logo"
+                                                    aria-label={`Lihat logo ${organization.name}`}
+                                                    className="h-10 w-10 shrink-0 cursor-zoom-in overflow-hidden rounded-xl"
+                                                >
+                                                    <FallbackImage
+                                                        src={organization.photo}
+                                                        fallback="content"
+                                                        alt=""
+                                                        className="h-full w-full object-cover"
+                                                    />
+                                                </button>
                                                 <div>
                                                     <p className="font-semibold text-neutral-900">
                                                         {organization.name}
@@ -611,7 +614,7 @@ export default function DataOrganisasi() {
                                             <StatusBadge status={organization.status} />
                                         </td>
 
-                                        <td className="px-5 py-4">
+                                        <td className="dashboard-table-action-cell px-5 py-4">
                                             <div className="flex flex-wrap justify-end gap-1.5">
                                                 <CrudActionButton
                                                     label="Duplikat"
@@ -821,7 +824,7 @@ export default function DataOrganisasi() {
 
                                 <Field label="Foto / Logo Organisasi">
                                     <div className="flex flex-wrap items-center gap-4">
-                                        {photoPreview && !removePhoto && (
+                                        {photoPreview && !removePhoto ? (
                                             <button
                                                 type="button"
                                                 onClick={() =>
@@ -836,12 +839,22 @@ export default function DataOrganisasi() {
                                                 aria-label="Lihat pratinjau logo organisasi"
                                                 className="h-16 w-16 shrink-0 cursor-zoom-in overflow-hidden rounded-xl"
                                             >
-                                                <img
+                                                <FallbackImage
                                                     src={photoPreview}
+                                                    fallback="content"
                                                     alt=""
                                                     className="h-full w-full object-cover"
                                                 />
                                             </button>
+                                        ) : (
+                                            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl">
+                                                <FallbackImage
+                                                    src={null}
+                                                    fallback="content"
+                                                    alt="Logo organisasi default FAMS"
+                                                    className="h-full w-full object-cover"
+                                                />
+                                            </div>
                                         )}
                                         <div className="min-w-0 flex-1 space-y-2">
                                             <input
@@ -1030,26 +1043,25 @@ export default function DataOrganisasi() {
                                 </div>
 
                                 <h3 className="mt-3 flex items-center gap-3 text-xl font-bold text-neutral-950">
-                                    {detailOrganization.photo && (
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                openPhotoPreview(
-                                                    detailOrganization.photo,
-                                                    detailOrganization.name,
-                                                )
-                                            }
-                                            title="Lihat logo"
-                                            aria-label={`Lihat logo ${detailOrganization.name}`}
-                                            className="h-16 w-16 shrink-0 cursor-zoom-in overflow-hidden rounded-xl"
-                                        >
-                                            <img
-                                                src={detailOrganization.photo}
-                                                alt=""
-                                                className="h-full w-full object-cover"
-                                            />
-                                        </button>
-                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            openPhotoPreview(
+                                                detailOrganization.photo,
+                                                detailOrganization.name,
+                                            )
+                                        }
+                                        title="Lihat logo"
+                                        aria-label={`Lihat logo ${detailOrganization.name}`}
+                                        className="h-16 w-16 shrink-0 cursor-zoom-in overflow-hidden rounded-xl"
+                                    >
+                                        <FallbackImage
+                                            src={detailOrganization.photo}
+                                            fallback="content"
+                                            alt=""
+                                            className="h-full w-full object-cover"
+                                        />
+                                    </button>
                                     <span>{detailOrganization.name}</span>
                                 </h3>
                                 <p className="mt-1 text-xs text-neutral-400">

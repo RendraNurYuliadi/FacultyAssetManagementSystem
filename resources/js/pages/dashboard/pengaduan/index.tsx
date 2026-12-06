@@ -6,7 +6,7 @@ import {
     type ReactNode,
 } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
-import AssetImagePlaceholder from '../../../components/AssetImagePlaceholder';
+import FallbackImage from '../../../components/FallbackImage';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
 import MaintenanceDetails from '../../../components/dashboard/MaintenanceDetails';
@@ -196,16 +196,13 @@ function CatalogStyleCard({
             className={`group flex h-full max-h-[36rem] w-full flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left shadow-sm transition hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${className ?? ''}`}
         >
             <div className="relative h-56 shrink-0 overflow-hidden bg-neutral-100">
-                {asset.images.length ? (
-                    <img
-                        src={asset.images[0]}
-                        alt={asset.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                    />
-                ) : (
-                    <AssetImagePlaceholder />
-                )}
+                <FallbackImage
+                    src={asset.images[0]}
+                    fallback="asset"
+                    alt={asset.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                />
                 <span className="absolute left-3 top-3 rounded-lg border border-white/60 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-neutral-800 backdrop-blur">
                     {asset.category}
                 </span>
@@ -1598,8 +1595,9 @@ function CatalogAssetDetailModal({
                                                         : ''
                                                 }`}
                                             >
-                                                <img
+                                                <FallbackImage
                                                     src={image}
+                                                    fallback="asset"
                                                     alt={`${asset.name} ${index + 1}`}
                                                     className={`w-full object-cover transition duration-300 group-hover:scale-105 ${
                                                         index === 0 &&
@@ -1785,8 +1783,9 @@ function CatalogAssetDetailModal({
                                                             aria-label={`Perbesar foto lokasi ${index + 1}`}
                                                             className="h-14 w-14 overflow-hidden rounded-lg border border-neutral-200"
                                                         >
-                                                            <img
+                                                            <FallbackImage
                                                                 src={image}
+                                                                fallback="asset"
                                                                 alt={`Lokasi ${asset.location?.name ?? ''} ${index + 1}`}
                                                                 className="h-full w-full object-cover"
                                                             />

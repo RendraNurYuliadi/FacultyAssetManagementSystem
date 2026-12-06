@@ -155,7 +155,7 @@ async function login(request: NextRequest, fields: FormFields) {
         });
     }
 
-    const response = redirectResponse('/dashboard');
+    const response = redirectResponse('/dashboard?welcome=1');
     const session = createSession(
         {
             id: user._id.toString(),

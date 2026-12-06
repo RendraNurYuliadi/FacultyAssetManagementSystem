@@ -424,13 +424,13 @@ export default function RfidManagementPage() {
                                 </p>
                             ) : manualAssets.length ? (
                                 <div className="overflow-x-auto">
-                                    <table className="w-full min-w-[700px] text-left">
+                                    <table className="dashboard-table-sticky-actions w-full min-w-[700px] text-left">
                                         <thead className="bg-neutral-50 text-xs font-semibold uppercase tracking-wide text-neutral-500">
                                             <tr>
                                                 <th className="px-4 py-3">Aset</th>
                                                 <th className="px-4 py-3">Lokasi</th>
                                                 <th className="px-4 py-3">Status</th>
-                                                <th className="px-4 py-3 text-right">Aksi</th>
+                                                <th className="dashboard-table-action-cell dashboard-table-action-header px-4 py-3 text-right">Aksi</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-neutral-100">
@@ -451,7 +451,7 @@ export default function RfidManagementPage() {
                                                     <td className="px-4 py-4">
                                                         <StatusBadge status={asset.status} />
                                                     </td>
-                                                    <td className="px-4 py-4 text-right">
+                                                    <td className="dashboard-table-action-cell px-4 py-4 text-right">
                                                         <button
                                                             type="button"
                                                             onClick={() =>
@@ -471,7 +471,15 @@ export default function RfidManagementPage() {
                                                                             .inspectionCondition !==
                                                                             'Baik'))
                                                             }
-                                                            className="rounded-lg border border-orange-200 bg-orange-50/50 px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:border-orange-300 hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                                            className={`rounded-lg border px-3 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                                                                asset.status ===
+                                                                'Diproses Peminjam'
+                                                                    ? 'border-green-200 bg-green-50 text-green-700 hover:border-green-300 hover:bg-green-100'
+                                                                    : asset.status ===
+                                                                        'Dipinjam'
+                                                                      ? 'border-red-200 bg-red-50 text-red-700 hover:border-red-300 hover:bg-red-100'
+                                                                      : 'border-orange-200 bg-orange-50/50 text-neutral-700 hover:border-orange-300 hover:bg-orange-50'
+                                                            }`}
                                                         >
                                                             {updatingAssetId ===
                                                             asset.id

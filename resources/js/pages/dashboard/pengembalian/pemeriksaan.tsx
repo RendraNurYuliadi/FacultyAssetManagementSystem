@@ -5,6 +5,7 @@ import Icon from '@/components/Icon';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
 import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
 import StatusBadge from '@/components/dashboard/StatusBadge';
+import FallbackImage from '@/components/FallbackImage';
 import {
     managementErrorMessage,
     managementRequest,
@@ -344,7 +345,7 @@ export default function PemeriksaanPengembalian() {
                     )}
 
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[900px] text-left">
+                        <table className="dashboard-table-sticky-actions w-full min-w-[900px] text-left">
                             <thead className="bg-neutral-50">
                                 <tr className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
                                     <th className="px-5 py-4">
@@ -356,7 +357,7 @@ export default function PemeriksaanPengembalian() {
                                     <th className="px-5 py-4">
                                         Progres Pemeriksaan
                                     </th>
-                                    <th className="px-5 py-4 text-right">
+                                    <th className="dashboard-table-action-cell dashboard-table-action-header px-5 py-4 text-right">
                                         Aksi
                                     </th>
                                 </tr>
@@ -417,7 +418,7 @@ export default function PemeriksaanPengembalian() {
                                                         : 'Menunggu Pemeriksaan'}
                                                 </StatusBadge>
                                             </td>
-                                            <td className="px-5 py-4 text-right">
+                                            <td className="dashboard-table-action-cell px-5 py-4 text-right">
                                                 <button
                                                     type="button"
                                                     onClick={() =>
@@ -611,8 +612,9 @@ export default function PemeriksaanPengembalian() {
                                                         rel="noreferrer"
                                                         className="overflow-hidden rounded-xl border border-neutral-200"
                                                     >
-                                                        <img
+                                                        <FallbackImage
                                                             src={photo}
+                                                            fallback="content"
                                                             alt={`Foto bukti ${index + 1}`}
                                                             className="h-28 w-full object-cover"
                                                         />

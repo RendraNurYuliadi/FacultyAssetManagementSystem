@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, usePage } from '@/lib/next-compat';
 import Icon from '../Icon';
+import FallbackImage from '../FallbackImage';
 import SidebarMenu from './SidebarMenu';
 import { dashboardMenu, settingsMenu } from '../config/dashboard-menu';
 import {
@@ -302,15 +303,12 @@ export default function Sidebar({
                     {!collapsed && account && (
                         <div className="mt-4 flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary-500 text-xs font-bold text-white">
-                                {account.avatar ? (
-                                    <img
-                                        src={account.avatar}
-                                        alt={account.name}
-                                        className="h-full w-full object-cover"
-                                    />
-                                ) : (
-                                    account.name.charAt(0).toUpperCase()
-                                )}
+                                <FallbackImage
+                                    src={account.avatar}
+                                    fallback="profile"
+                                    alt={account.name}
+                                    className="h-full w-full object-cover"
+                                />
                             </div>
 
                             <div className="min-w-0 flex-1">

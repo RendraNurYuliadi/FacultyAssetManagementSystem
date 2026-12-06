@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import SectionHeading from '../components/SectionHeading';
 import Icon, { type IconName } from '../components/Icon';
-import AssetImagePlaceholder from '../components/AssetImagePlaceholder';
+import FallbackImage from '../components/FallbackImage';
 import ModalImageGallery from '../components/ModalImageGallery';
 import { assets as demoAssets, type Asset } from '../data/landing';
 import {
@@ -111,16 +111,13 @@ function AssetCard({
         >
             {/* Image */}
             <div className="relative aspect-[16/10] overflow-hidden bg-[#F3F0EC]">
-                {assetImage ? (
-                    <img
-                        src={assetImage}
-                        alt={asset.name}
-                        loading="lazy"
-                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                ) : (
-                    <AssetImagePlaceholder />
-                )}
+                <FallbackImage
+                    src={assetImage}
+                    fallback="asset"
+                    alt={asset.name}
+                    loading="lazy"
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
 
                 {assetImage && (
                     <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
@@ -374,21 +371,12 @@ function AssetDetailModal({
                 <div className="border-b border-orange-100 bg-[#FFF7ED] px-6 py-7 sm:px-8">
                     <div className="grid gap-6 sm:grid-cols-[210px_1fr] sm:items-center">
                         <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-white sm:h-40">
-                            {assetImage ? (
-                                <img
-                                    src={assetImage}
-                                    alt={asset.name}
-                                    className="absolute inset-0 h-full w-full object-cover"
-                                />
-                            ) : (
-                                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-orange-50 to-gray-100">
-                                    <Icon
-                                        name="package"
-                                        size={38}
-                                        className="text-orange-600"
-                                    />
-                                </div>
-                            )}
+                            <FallbackImage
+                                src={assetImage}
+                                fallback="asset"
+                                alt={asset.name}
+                                className="absolute inset-0 h-full w-full object-cover"
+                            />
                         </div>
 
                         <div className="min-w-0">

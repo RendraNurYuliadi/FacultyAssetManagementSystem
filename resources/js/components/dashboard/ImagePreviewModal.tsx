@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import Icon from '../Icon';
+import FallbackImage from '../FallbackImage';
 
 export type ImagePreviewState = {
     images: string[];
@@ -104,8 +105,9 @@ export default function ImagePreviewModal({
                 </div>
 
                 <div className="relative flex max-h-[62vh] min-h-[200px] items-center justify-center overflow-hidden rounded-xl bg-neutral-100">
-                    <img
+                    <FallbackImage
                         src={activePreview.images[activePreview.index]}
+                        fallback="content"
                         alt={imageName}
                         className="max-h-[62vh] max-w-full object-contain"
                     />
@@ -146,8 +148,9 @@ export default function ImagePreviewModal({
                                         : 'border-transparent hover:border-orange-200'
                                 }`}
                             >
-                                <img
+                                <FallbackImage
                                     src={image}
+                                    fallback="content"
                                     alt=""
                                     className="h-full w-full object-cover"
                                 />

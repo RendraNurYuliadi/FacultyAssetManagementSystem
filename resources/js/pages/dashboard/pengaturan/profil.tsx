@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import FallbackImage from '../../../components/FallbackImage';
 import Icon from '../../../components/Icon';
 import { Head } from '../../../lib/next-compat';
 import {
@@ -382,15 +383,12 @@ export default function ProfilePage() {
                         <section className="grid gap-6 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-7 lg:grid-cols-[260px_minmax(0,1fr)]">
                             <div className="flex flex-col items-center rounded-xl bg-neutral-50 p-5 text-center">
                                 <div className="flex size-28 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-primary-500 text-3xl font-semibold text-white shadow-sm">
-                                    {photoPreview ? (
-                                        <img
-                                            src={photoPreview}
-                                            alt={`Foto profil ${form.name}`}
-                                            className="h-full w-full object-cover"
-                                        />
-                                    ) : (
-                                        form.name.charAt(0).toUpperCase() || '?'
-                                    )}
+                                    <FallbackImage
+                                        src={photoPreview}
+                                        fallback="profile"
+                                        alt={`Foto profil ${form.name}`}
+                                        className="h-full w-full object-cover"
+                                    />
                                 </div>
                                 <h2 className="mt-4 max-w-full truncate text-base font-semibold text-neutral-900">
                                     {form.name || 'Nama pengguna'}

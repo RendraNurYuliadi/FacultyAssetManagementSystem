@@ -85,8 +85,8 @@ export type BorrowingDocument = {
     address: string;
     organization: string;
     borrowingCategory: string;
-    activityName: string;
-    activityPosition: string;
+    activityName?: string | null;
+    activityPosition?: string | null;
     responsiblePerson: string;
     responsiblePhone: string;
     assets: BorrowingAssetSnapshot[];
@@ -94,8 +94,8 @@ export type BorrowingDocument = {
     assetType: BorrowingAssetType;
     quantity: number;
     purpose: string;
-    usageLocation: string;
-    participantCount: string;
+    usageLocation?: string | null;
+    participantCount?: string | null;
     borrowDate: string;
     startTime: string;
     endDate: string;
@@ -104,7 +104,7 @@ export type BorrowingDocument = {
     status?: string;
     approvalStatus?: BorrowingApprovalStatus;
     submittedAt: string;
-    notes: string;
+    notes?: string | null;
     documents: Record<string, string>;
     createdAt: Date;
     updatedAt?: Date;
@@ -294,8 +294,8 @@ export function displayBorrowing(borrowing: BorrowingDocument) {
         assetType: borrowing.assetType,
         quantity: borrowing.quantity,
         purpose: borrowing.purpose,
-        usageLocation: borrowing.usageLocation,
-        participantCount: borrowing.participantCount,
+        usageLocation: borrowing.usageLocation ?? '',
+        participantCount: borrowing.participantCount ?? '',
         borrowDate: borrowing.borrowDate,
         startTime: borrowing.startTime,
         endDate: borrowing.endDate,
@@ -303,8 +303,8 @@ export function displayBorrowing(borrowing: BorrowingDocument) {
         returnDate: borrowing.returnDate,
         approvalStatus,
         submittedAt: dateOnly(borrowing.submittedAt),
-        notes: borrowing.notes,
-        activityName: borrowing.activityName,
+        notes: borrowing.notes ?? '',
+        activityName: borrowing.activityName?.trim() || 'Peminjaman aset',
         activityPosition: borrowing.activityPosition ?? '',
         responsiblePerson: borrowing.responsiblePerson,
         responsiblePhone: borrowing.responsiblePhone,

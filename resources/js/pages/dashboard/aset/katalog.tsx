@@ -2,13 +2,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
-import AssetImagePlaceholder from '../../../components/AssetImagePlaceholder';
+import FallbackImage from '../../../components/FallbackImage';
 import Icon from '../../../components/Icon';
 import type { IconName } from '../../../components/Icon';
 import Pagination from '../../../components/Pagination';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import ClearManagementDataButton from '../../../components/dashboard/ClearManagementDataButton';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
+import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
 import MaintenanceDetails, {
     type MaintenanceComplaint,
 } from '../../../components/dashboard/MaintenanceDetails';
@@ -373,34 +374,36 @@ export default function KatalogAset() {
                     ]}
                 />
 
-                <div className="flex justify-end">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                        <ClearManagementDataButton
-                            endpoint="/api/admin/assets/clear"
-                            dataLabel="aset"
-                            warning="Data aset juga tampil di menu Data Aset. Pembersihan di sini akan mengosongkan keduanya."
-                            onCleared={() => setAssets([])}
-                        />
-                        <div className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm text-neutral-600">
-                            <span className="h-2 w-2 rounded-full bg-neutral-800" />
-                            <span>{assets.length} aset terdaftar</span>
-                        </div>
-                    </div>
-                </div>
-
                 {/* Statistics */}
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    {stats.map((stat, index) => (
-                        <DashboardMetricCard
-                            key={stat.label}
-                            label={stat.label}
-                            value={stat.value}
-                            icon={stat.icon}
-                            index={index}
-                            description={stat.description}
-                        />
-                    ))}
-                </div>
+                <DashboardMetricVisibility
+                    actions={
+                        <>
+                            <ClearManagementDataButton
+                                endpoint="/api/admin/assets/clear"
+                                dataLabel="aset"
+                                warning="Data aset juga tampil di menu Data Aset. Pembersihan di sini akan mengosongkan keduanya."
+                                onCleared={() => setAssets([])}
+                            />
+                            <div className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm text-neutral-600">
+                                <span className="h-2 w-2 rounded-full bg-neutral-800" />
+                                <span>{assets.length} aset terdaftar</span>
+                            </div>
+                        </>
+                    }
+                >
+                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        {stats.map((stat, index) => (
+                            <DashboardMetricCard
+                                key={stat.label}
+                                label={stat.label}
+                                value={stat.value}
+                                icon={stat.icon}
+                                index={index}
+                                description={stat.description}
+                            />
+                        ))}
+                    </div>
+                </DashboardMetricVisibility>
 
                 {/* Filter */}
                 <div className="rounded-2xl border border-neutral-200 bg-white p-4">
@@ -523,15 +526,12 @@ export default function KatalogAset() {
                                 className={`group overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left transition duration-200 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${getAdaptiveAssetCardClass(paginatedAssets.length)}`}
                             >
                                 <div className="relative h-56 overflow-hidden bg-neutral-100">
-                                    {asset.images.length > 0 ? (
-                                        <img
-                                            src={asset.images[0]}
-                                            alt={asset.name}
-                                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                                        />
-                                    ) : (
-                                        <AssetImagePlaceholder />
-                                    )}
+                                    <FallbackImage
+                                        src={asset.images[0]}
+                                        fallback="asset"
+                                        alt={asset.name}
+                                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                                    />
 
                                     <div className="absolute left-3 top-3">
                                         <span className="rounded-lg border border-white/60 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-neutral-800 backdrop-blur">

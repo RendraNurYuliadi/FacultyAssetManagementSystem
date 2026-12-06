@@ -5,6 +5,7 @@ import PasswordInput from '../../components/auth/PasswordInput';
 import Icon from '../../components/Icon';
 import type { IconName } from '../../components/Icon';
 import AuthVisualPanel from '../../components/auth/AuthVisualPanel';
+import FallbackImage from '../../components/FallbackImage';
 
 type BorrowerType = 'mahasiswa' | 'dosen' | 'staf' | 'eksternal';
 
@@ -314,8 +315,9 @@ export default function Register() {
                                                 className="group relative h-full w-full cursor-zoom-in"
                                                 title="Lihat foto profil"
                                             >
-                                                <img
+                                                <FallbackImage
                                                     src={photoPreview}
+                                                    fallback="profile"
                                                     alt="Preview foto profil"
                                                     className="h-full w-full object-cover"
                                                 />
@@ -328,10 +330,11 @@ export default function Register() {
                                                 </span>
                                             </button>
                                         ) : (
-                                            <Icon
-                                                name="users"
-                                                size={32}
-                                                className="text-orange-200"
+                                            <FallbackImage
+                                                src={null}
+                                                fallback="profile"
+                                                alt="Foto profil default FAMS"
+                                                className="h-full w-full object-cover"
                                             />
                                         )}
                                     </div>
@@ -1026,8 +1029,9 @@ export default function Register() {
 
                             {/* Image */}
                             <div className="flex max-h-[75vh] min-h-[200px] items-center justify-center overflow-hidden rounded-card bg-surface-warm">
-                                <img
+                                <FallbackImage
                                     src={photoPreview}
+                                    fallback="profile"
                                     alt="Foto profil ukuran besar"
                                     className="max-h-[75vh] max-w-full object-contain"
                                 />

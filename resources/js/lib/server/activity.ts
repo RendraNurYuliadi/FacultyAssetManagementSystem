@@ -262,36 +262,57 @@ function notificationDestination(path: string) {
     return '/dashboard';
 }
 
+export function publicMutationDescription(title: string, actorName: string) {
+    const match = /^Data (.+) (ditambahkan|dihapus|diperbarui)$/.exec(title);
+    if (!match) return `${actorName} melakukan perubahan data sistem.`;
+
+    const action =
+        match[2] === 'ditambahkan'
+            ? 'menambahkan'
+            : match[2] === 'dihapus'
+              ? 'menghapus'
+              : 'memperbarui';
+    return `${actorName} ${action} ${match[1]}.`;
+}
+
 function notificationContent(
     path: string,
     method: string,
     actor: SessionUser,
 ) {
     if (path === '/api/testimonials' && method === 'POST') {
+        const description = `${actor.name} mengirim testimoni untuk ditinjau.`;
         return {
             title: 'Testimoni baru',
-            description: `${actor.name} mengirim testimoni untuk ditinjau.`,
+            description,
+            publicDescription: description,
             severity: 'info' as const,
         };
     }
     if (path === '/api/borrowings' && method === 'POST') {
+        const description = `${actor.name} mengirim pengajuan peminjaman aset baru.`;
         return {
             title: 'Pengajuan peminjaman baru',
-            description: `${actor.name} mengirim pengajuan peminjaman aset baru.`,
+            description,
+            publicDescription: description,
             severity: 'warning' as const,
         };
     }
     if (path === '/api/returns' && method === 'POST') {
+        const description = `${actor.name} mengirim pengajuan pengembalian aset.`;
         return {
             title: 'Pengajuan pengembalian baru',
-            description: `${actor.name} mengirim pengajuan pengembalian aset.`,
+            description,
+            publicDescription: description,
             severity: 'info' as const,
         };
     }
     if (path === '/api/complaints' && method === 'POST') {
+        const description = `${actor.name} mengirim laporan kerusakan aset.`;
         return {
             title: 'Laporan kerusakan baru',
-            description: `${actor.name} mengirim laporan kerusakan aset.`,
+            description,
+            publicDescription: description,
             severity: 'warning' as const,
         };
     }
@@ -307,6 +328,10 @@ function notificationContent(
     return {
         title: `Data ${resource} ${titleAction}`,
         description: `${actor.name} ${action} ${resource} melalui ${method} ${path}.`,
+        publicDescription: publicMutationDescription(
+            `Data ${resource} ${titleAction}`,
+            actor.name,
+        ),
         severity: 'info' as const,
     };
 }
@@ -326,27 +351,34 @@ export async function createMutationNotifications(
         return;
     }
 
+    const content = notificationContent(path, method, actor);
+    const { publicDescription, ...notificationData } = content;
     const db = await getDb();
-    const recipientFilter = { role: { $in: ['admin', 'pengelola'] } };
     const users = await db
         .collection<UserForNotification>('users')
-        .find(recipientFilter, { projection: { _id: 1 } })
+        .find(
+            { role: { $in: ['admin', 'pengelola'] } },
+            { projection: { _id: 1, role: 1 } },
+        )
         .toArray();
 
-    const content = notificationContent(path, method, actor);
     const createdAt = new Date();
     const pathForNotification = notificationDestination(path);
-    const notifications: UserNotification[] = users.map((user) => ({
-        userId: user._id,
-        ...content,
-        href: pathForNotification,
-        actorName: actor.name,
-        method,
-        path,
-        status: 'unread' as const,
-        createdAt,
-        readAt: null,
-    }));
+    const notifications: UserNotification[] = users.map((user) => {
+        const isAdmin = user.role === 'admin';
+        return {
+            userId: user._id,
+            ...notificationData,
+            description: isAdmin ? content.description : publicDescription,
+            href: pathForNotification,
+            actorName: actor.name,
+            method: isAdmin ? method : '',
+            path: isAdmin ? path : '',
+            status: 'unread',
+            createdAt,
+            readAt: null,
+        };
+    });
 
     if (
         path === '/api/borrowings' &&

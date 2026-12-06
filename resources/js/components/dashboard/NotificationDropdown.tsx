@@ -318,10 +318,17 @@ export default function NotificationDropdown() {
                                         <dd className="text-neutral-700">
                                             {formatTime(selected.createdAt)}
                                         </dd>
-                                        <dt className="text-neutral-400">Aktivitas</dt>
-                                        <dd className="break-all text-neutral-700">
-                                            {selected.method} {selected.path}
-                                        </dd>
+                                        {selected.method && selected.path && (
+                                            <>
+                                                <dt className="text-neutral-400">
+                                                    Aktivitas
+                                                </dt>
+                                                <dd className="break-all text-neutral-700">
+                                                    {selected.method}{' '}
+                                                    {selected.path}
+                                                </dd>
+                                            </>
+                                        )}
                                         <dt className="text-neutral-400">Status</dt>
                                         <dd className="capitalize text-neutral-700">
                                             {selected.status === 'read'
