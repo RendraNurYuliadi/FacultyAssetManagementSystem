@@ -597,12 +597,6 @@ export default function KatalogAset() {
                                             </p>
                                         </div>
 
-                                        <span className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-neutral-800 transition group-hover:gap-2.5">
-                                            Detail
-                                            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
-                                                <path d="M5 12h14m-6-6 6 6-6 6" />
-                                            </svg>
-                                        </span>
                                     </div>
                                 </div>
                             </button>

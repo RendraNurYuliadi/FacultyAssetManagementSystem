@@ -794,10 +794,6 @@ export default function DataBarang() {
                                                 <p className="mt-1 text-sm font-semibold text-neutral-800">{item.unit}</p>
                                             </div>
                                         </div>
-                                        <span className="flex items-center justify-end gap-1.5 text-xs font-semibold text-neutral-800">
-                                            Detail
-                                            <Icon name="arrow-right" size={16} />
-                                        </span>
                                     </div>
                                 </button>
                             ))}

@@ -55,6 +55,11 @@ export const dashboardMenu: DashboardMenuItem[] = [
                 icon: 'clipboard-list',
             },
             {
+                title: 'Kalender Peminjaman',
+                href: '/dashboard/peminjaman/kalender',
+                icon: 'calendar-days',
+            },
+            {
                 title: 'Persetujuan Peminjaman',
                 href: '/dashboard/peminjaman/persetujuan',
                 icon: 'check-circle',

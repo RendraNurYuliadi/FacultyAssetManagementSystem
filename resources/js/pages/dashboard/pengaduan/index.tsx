@@ -180,7 +180,8 @@ function CatalogStyleCard({
     label,
     action,
     onAction,
-    onViewDetails,
+    onCardClick,
+    cardLabel,
     children,
     className,
 }: {
@@ -188,7 +189,8 @@ function CatalogStyleCard({
     label?: string;
     action?: string;
     onAction?: () => void;
-    onViewDetails?: () => void;
+    onCardClick: () => void;
+    cardLabel?: string;
     children?: ReactNode;
     className?: string;
 }) {
@@ -196,86 +198,84 @@ function CatalogStyleCard({
         <article
             className={`group flex h-full max-h-[36rem] w-full flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left shadow-sm transition hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${className ?? ''}`}
         >
-            <div className="relative h-56 shrink-0 overflow-hidden bg-neutral-100">
-                <FallbackImage
-                    src={asset.images[0]}
-                    fallback="asset"
-                    alt={asset.name}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                />
-                <span className="absolute left-3 top-3 rounded-lg border border-white/60 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-neutral-800 backdrop-blur">
-                    {asset.category}
-                </span>
-                <span className="absolute right-3 top-3">
-                    <StatusBadge status={asset.status} />
-                </span>
-                {label && (
-                    <span className="absolute bottom-3 left-3">
-                        <StatusBadge status={label} />
+            <button
+                type="button"
+                onClick={onCardClick}
+                aria-label={cardLabel ?? `Buka detail aset ${asset.name}`}
+                className="flex min-h-0 flex-1 flex-col text-left"
+            >
+                <div className="relative h-56 shrink-0 overflow-hidden bg-neutral-100">
+                    <FallbackImage
+                        src={asset.images[0]}
+                        fallback="asset"
+                        alt={asset.name}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    />
+                    <span className="absolute left-3 top-3 rounded-lg border border-white/60 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-neutral-800 backdrop-blur">
+                        {asset.category}
                     </span>
-                )}
-            </div>
-            <div className="space-y-4 p-5">
-                <div>
-                    <p className="text-[11px] font-medium tracking-wide text-neutral-400">
-                        {asset.code}
-                    </p>
-                    <h3 className="mt-1 line-clamp-1 text-base font-bold text-neutral-900">
-                        {asset.name}
-                    </h3>
-                    <p className="mt-1 line-clamp-1 text-xs text-neutral-500">
-                        {asset.source?.name || asset.source?.type || asset.category}
-                    </p>
+                    <span className="absolute right-3 top-3">
+                        <StatusBadge status={asset.status} />
+                    </span>
+                    {label && (
+                        <span className="absolute bottom-3 left-3">
+                            <StatusBadge status={label} />
+                        </span>
+                    )}
                 </div>
-                <div className="grid grid-cols-2 gap-3 border-y border-neutral-100 py-3">
+                <div className="space-y-4 p-5">
                     <div>
-                        <p className="text-[11px] text-neutral-400">
-                            {asset.category === 'Barang' ? 'Jumlah' : 'Kategori'}
+                        <p className="text-[11px] font-medium tracking-wide text-neutral-400">
+                            {asset.code}
                         </p>
-                        <p className="mt-1 text-sm font-semibold text-neutral-800">
-                            {asset.category === 'Barang'
-                                ? `${asset.quantity} unit`
-                                : 'Ruangan'}
-                        </p>
-                    </div>
-                    <div>
-                        <p className="text-[11px] text-neutral-400">Kondisi</p>
-                        <p className="mt-1 text-sm font-semibold text-neutral-800">
-                            {asset.condition}
+                        <h3 className="mt-1 line-clamp-1 text-base font-bold text-neutral-900">
+                            {asset.name}
+                        </h3>
+                        <p className="mt-1 line-clamp-1 text-xs text-neutral-500">
+                            {asset.source?.name || asset.source?.type || asset.category}
                         </p>
                     </div>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                        <p className="text-[11px] text-neutral-400">Lokasi</p>
-                        <p className="mt-1 truncate text-xs font-medium text-neutral-700">
-                            {asset.location?.name || 'Lokasi tidak tersedia'}
-                        </p>
+                    <div className="grid grid-cols-2 gap-3 border-y border-neutral-100 py-3">
+                        <div>
+                            <p className="text-[11px] text-neutral-400">
+                                {asset.category === 'Barang' ? 'Jumlah' : 'Kategori'}
+                            </p>
+                            <p className="mt-1 text-sm font-semibold text-neutral-800">
+                                {asset.category === 'Barang'
+                                    ? `${asset.quantity} unit`
+                                    : 'Ruangan'}
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-[11px] text-neutral-400">Kondisi</p>
+                            <p className="mt-1 text-sm font-semibold text-neutral-800">
+                                {asset.condition}
+                            </p>
+                        </div>
                     </div>
-                    <div className="flex shrink-0 gap-2">
-                        {onViewDetails && (
-                            <button
-                                type="button"
-                                onClick={onViewDetails}
-                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
-                            >
-                                Detail
-                            </button>
-                        )}
-                        {action && onAction && (
-                            <button
-                                type="button"
-                                onClick={onAction}
-                                className="rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-neutral-700"
-                            >
-                                {action}
-                            </button>
-                        )}
+                    <div className="flex items-center gap-3">
+                        <div className="min-w-0">
+                            <p className="text-[11px] text-neutral-400">Lokasi</p>
+                            <p className="mt-1 truncate text-xs font-medium text-neutral-700">
+                                {asset.location?.name || 'Lokasi tidak tersedia'}
+                            </p>
+                        </div>
                     </div>
                 </div>
-            </div>
-            {children}
+                {children}
+            </button>
+            {action && onAction && (
+                <div className="shrink-0 px-5 pb-5">
+                    <button
+                        type="button"
+                        onClick={onAction}
+                        className="w-full rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-neutral-700"
+                    >
+                        {action}
+                    </button>
+                </div>
+            )}
         </article>
     );
 }
@@ -777,7 +777,7 @@ export default function PengaduanIndex() {
                                             visibleReportable.length,
                                         )}
                                         onAction={() => openReportForm(asset)}
-                                        onViewDetails={() =>
+                                        onCardClick={() =>
                                             setSelectedAsset(asset)
                                         }
                                     />
@@ -805,16 +805,11 @@ export default function PengaduanIndex() {
                                             key={complaint.id}
                                             complaint={complaint}
                                             asset={asset}
-                                            canManage={canManage}
                                             className={getAdaptiveAssetCardClass(
                                                 visiblePending.length,
                                             )}
                                             onOpen={() =>
                                                 openComplaint(complaint)
-                                            }
-                                            onViewAsset={() =>
-                                                asset &&
-                                                setSelectedAsset(asset)
                                             }
                                         />
                                     );
@@ -842,16 +837,11 @@ export default function PengaduanIndex() {
                                             key={complaint.id}
                                             complaint={complaint}
                                             asset={asset}
-                                            canManage={canManage}
                                             className={getAdaptiveAssetCardClass(
                                                 visibleMaintenance.length,
                                             )}
                                             onOpen={() =>
                                                 openComplaint(complaint)
-                                            }
-                                            onViewAsset={() =>
-                                                asset &&
-                                                setSelectedAsset(asset)
                                             }
                                         />
                                     );
@@ -875,7 +865,7 @@ export default function PengaduanIndex() {
                                     className={getAdaptiveAssetCardClass(
                                         visibleCatalog.length,
                                     )}
-                                    onViewDetails={() =>
+                                    onCardClick={() =>
                                         setSelectedAsset(asset)
                                     }
                                 />
@@ -1439,44 +1429,30 @@ export default function PengaduanIndex() {
 function ComplaintCard({
     complaint,
     asset,
-    canManage,
     onOpen,
-    onViewAsset,
     className,
 }: {
     complaint: Complaint;
     asset?: CatalogAsset;
-    canManage: boolean;
     onOpen: () => void;
-    onViewAsset: () => void;
     className?: string;
 }) {
     if (!asset) {
         return (
-            <article
-                className={`h-full max-h-[36rem] w-full overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm ${className ?? ''}`}
+            <button
+                type="button"
+                onClick={onOpen}
+                aria-label={`Buka pengajuan ${complaint.code}`}
+                className={`h-full max-h-[36rem] w-full overflow-hidden rounded-2xl border border-neutral-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${className ?? ''}`}
             >
-                <div className="p-5">
-                    <StatusBadge status={complaint.status} />
-                    <p className="mt-3 font-semibold text-neutral-900">
-                        {complaint.assetName} · {complaint.assetCode}
-                    </p>
-                    <button
-                        type="button"
-                        onClick={onOpen}
-                        className="mt-4 rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white"
-                    >
-                        Lihat detail
-                    </button>
-                    <button
-                        type="button"
-                        onClick={onViewAsset}
-                        className="ml-2 mt-4 rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700"
-                    >
-                        Detail aset
-                    </button>
-                </div>
-            </article>
+                <StatusBadge status={complaint.status} />
+                <p className="mt-3 font-semibold text-neutral-900">
+                    {complaint.assetName} · {complaint.assetCode}
+                </p>
+                <p className="mt-2 line-clamp-2 text-sm text-neutral-600">
+                    {complaint.title}
+                </p>
+            </button>
         );
     }
 
@@ -1484,10 +1460,9 @@ function ComplaintCard({
         <CatalogStyleCard
             asset={asset}
             label={complaint.status}
-            action={canManage ? 'Tinjau detail' : 'Lihat detail'}
             className={className}
-            onAction={onOpen}
-            onViewDetails={onViewAsset}
+            onCardClick={onOpen}
+            cardLabel={`Buka pengajuan ${complaint.code}`}
         >
             <div className="max-h-28 overflow-hidden border-t border-neutral-100 px-5 py-3">
                 <p className="line-clamp-1 text-sm font-semibold text-neutral-800">

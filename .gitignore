@@ -37,5 +37,7 @@ yarn-error.log
 /opencode.json
 /opencode.jsonc
 
-# Internal progress report - do not publish or push
+# Internal progress reports - do not publish or push
 /README2.md
+/README3.md
+/README4.md

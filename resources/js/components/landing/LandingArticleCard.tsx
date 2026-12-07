@@ -1,5 +1,4 @@
 import FallbackImage from '../FallbackImage';
-import Icon from '../Icon';
 import type { LandingArticle } from '../../types/landing-content';
 
 type Props = {
@@ -67,16 +66,6 @@ export default function LandingArticleCard({
                         ))}
                     </div>
                 )}
-                <div className="mt-auto pt-7">
-                    <div className="flex items-center justify-between border-t border-orange-100 pt-5">
-                        <span className="text-xs font-semibold tracking-wide text-[#171717] transition-colors duration-300 group-hover:text-[#EA580C]">
-                            Jelajahi artikel
-                        </span>
-                        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF0E3] text-[#EA580C] transition-all duration-300 group-hover:rotate-[-45deg] group-hover:bg-[#F97316] group-hover:text-white">
-                            <Icon name="arrow-up-right" size={19} />
-                        </span>
-                    </div>
-                </div>
             </div>
             <div className="absolute bottom-0 left-0 h-1 w-0 bg-[#F97316] transition-all duration-500 group-hover:w-full" />
         </button>

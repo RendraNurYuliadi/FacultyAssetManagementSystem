@@ -160,17 +160,13 @@ export default function HowItWorksSection() {
                                 key={step.n}
                                 type="button"
                                 onClick={() => setSelectedStep(step)}
-                                aria-label={`Lihat detail ${step.title}`}
+                                aria-label={step.title}
                                 className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#202020] p-6 text-left transition-all duration-300 hover:-translate-y-2 hover:border-orange-500/50 hover:bg-[#292524] hover:shadow-[0_20px_50px_rgba(0,0,0,0.35)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-500"
                             >
                                 {/* Card Header */}
-                                <div className="flex w-full items-center justify-between">
+                                <div className="flex w-full items-center">
                                     <span className="text-[10px] font-bold tracking-[0.2em] text-orange-400">
                                         STEP {step.n}
-                                    </span>
-
-                                    <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-gray-400 transition-all duration-300 group-hover:border-orange-500 group-hover:bg-orange-500 group-hover:text-white">
-                                        <Icon name="arrow-up-right" size={17} />
                                     </span>
                                 </div>
 
@@ -197,19 +193,6 @@ export default function HowItWorksSection() {
                                     <p className="mt-3 text-sm leading-7 text-gray-400">
                                         {step.text}
                                     </p>
-                                </div>
-
-                                {/* View Detail */}
-                                <div className="mt-7 flex items-center justify-between border-t border-white/10 pt-5">
-                                    <span className="text-xs font-medium text-gray-400 transition-colors group-hover:text-orange-400">
-                                        Lihat detail proses
-                                    </span>
-
-                                    <Icon
-                                        name="arrow-right"
-                                        size={16}
-                                        className="text-orange-500 transition-all duration-300 group-hover:translate-x-1"
-                                    />
                                 </div>
 
                                 {/* Bottom Accent */}

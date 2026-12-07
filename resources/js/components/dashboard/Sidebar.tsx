@@ -115,7 +115,7 @@ export default function Sidebar({
             )}
 
             <aside
-                className={`fixed inset-y-3 left-3 z-50 flex h-[calc(100dvh-1.5rem)] w-[270px] flex-col rounded-card border border-charcoal-700 bg-charcoal-900 text-white shadow-[0_20px_60px_rgba(36,36,36,0.22)] transition-[width,transform] duration-300 ease-in-out lg:sticky lg:inset-y-auto lg:top-4 lg:left-auto lg:z-30 lg:my-4 lg:mr-0 lg:ml-4 lg:h-[calc(100dvh-2rem)] lg:translate-x-0 ${isCollapsed ? 'lg:w-[82px]' : 'lg:w-[270px]'} ${mobileOpen ? 'translate-x-0' : '-translate-x-[calc(100%_+_0.75rem)] lg:translate-x-0'} `}
+                className={`fixed inset-y-3 left-3 z-50 flex h-[calc(100dvh-1.5rem)] w-[270px] flex-col rounded-card border border-charcoal-700 bg-charcoal-900 text-white shadow-[0_20px_60px_rgba(36,36,36,0.22)] transition-[width,transform] duration-300 ease-in-out lg:sticky lg:inset-y-auto lg:top-4 lg:left-auto lg:z-50 lg:my-4 lg:mr-0 lg:ml-4 lg:h-[calc(100dvh-2rem)] lg:translate-x-0 ${isCollapsed ? 'lg:w-[82px]' : 'lg:w-[270px]'} ${mobileOpen ? 'translate-x-0' : '-translate-x-[calc(100%_+_0.75rem)] lg:translate-x-0'} `}
             >
                 {/* Logo: fixed at top */}
                 <div

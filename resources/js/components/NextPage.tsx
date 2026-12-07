@@ -23,6 +23,7 @@ import ReportDashboard, {
     type ReportTab,
 } from '../pages/dashboard/laporan';
 import Borrowing from '../pages/dashboard/peminjaman/index';
+import BorrowingCalendar from '../pages/dashboard/peminjaman/kalender';
 import BorrowingApproval from '../pages/dashboard/peminjaman/persetujuan';
 import Returns from '../pages/dashboard/pengembalian/index';
 import ReturnInspection from '../pages/dashboard/pengembalian/pemeriksaan';
@@ -85,6 +86,7 @@ const pages: Record<string, ComponentType<PageProps>> = {
     '/dashboard/aset/ruangan': AssetRooms,
     '/dashboard/aset/lokasi': AssetLocations,
     '/dashboard/peminjaman': () => <Borrowing />,
+    '/dashboard/peminjaman/kalender': BorrowingCalendar,
     '/dashboard/peminjaman/persetujuan': BorrowingApproval,
     '/dashboard/pengembalian': Returns,
     '/dashboard/pengembalian/pemeriksaan': ReturnInspection,

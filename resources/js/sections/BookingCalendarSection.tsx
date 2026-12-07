@@ -501,37 +501,6 @@ export default function BookingCalendarSection() {
                                 })}
                             </div>
 
-                            {/* ASSET LEGEND */}
-                            <div className="mt-5 border-t border-orange-100 pt-5">
-                                <div className="mb-3 flex items-center justify-between gap-3">
-                                    <p className="text-micro font-bold tracking-wider text-gray-800 uppercase">
-                                        Keterangan Aset
-                                    </p>
-                                    <span className="text-[10px] text-gray-400">
-                                        Warna sesuai aset
-                                    </span>
-                                </div>
-
-                                <div className="flex flex-wrap gap-x-5 gap-y-3">
-                                    {bookings.map((booking) => (
-                                        <div
-                                            key={booking.id}
-                                            className="flex items-center gap-2"
-                                        >
-                                            <span
-                                                className="size-2.5 rounded-sm"
-                                                style={{
-                                                    backgroundColor:
-                                                        booking.color,
-                                                }}
-                                            />
-                                            <span className="text-micro text-gray-600">
-                                                {booking.asset}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
                         </div>
                     </div>
 
@@ -631,7 +600,14 @@ export default function BookingCalendarSection() {
                                             className="overflow-hidden rounded-2xl border border-orange-100 bg-white transition duration-300 hover:border-orange-300 hover:shadow-[0_6px_20px_rgba(194,65,12,0.07)]"
                                         >
                                             {/* ASSET INFO */}
-                                            <div className="border-b border-orange-100 bg-[#FFFAF5] p-4">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setSelectedBooking(booking)
+                                                }
+                                                aria-label={`Buka peminjaman ${booking.asset}`}
+                                                className="block w-full border-b border-orange-100 bg-[#FFFAF5] p-4 text-left transition hover:bg-[#FFF6ED] focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
+                                            >
                                                 <div className="mb-3 flex items-center justify-between gap-2">
                                                     <span
                                                         className="rounded-full px-3 py-1 text-[10px] font-bold"
@@ -673,27 +649,11 @@ export default function BookingCalendarSection() {
                                                 <h4 className="text-body font-bold text-[#171717]">
                                                     {booking.asset}
                                                 </h4>
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setSelectedBooking(
-                                                            booking,
-                                                        )
-                                                    }
-                                                    className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold text-orange-700 hover:text-orange-900"
-                                                >
-                                                    Lihat detail peminjaman
-                                                    <Icon
-                                                        name="arrow-right"
-                                                        size={12}
-                                                    />
-                                                </button>
-
                                                 <p className="mt-1 text-micro text-gray-500">
                                                     {booking.assetCode} ·{' '}
                                                     {booking.category}
                                                 </p>
-                                            </div>
+                                            </button>
 
                                             <div className="space-y-4 p-4">
                                                 {booking.publicView ? (

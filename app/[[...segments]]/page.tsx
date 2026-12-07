@@ -16,6 +16,7 @@ const dashboardPaths = [
     '/dashboard/aset/ruangan',
     '/dashboard/aset/lokasi',
     '/dashboard/peminjaman',
+    '/dashboard/peminjaman/kalender',
     '/dashboard/peminjaman/persetujuan',
     '/dashboard/pengembalian',
     '/dashboard/pengembalian/pemeriksaan',

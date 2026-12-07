@@ -740,7 +740,6 @@ export default function DataRuangan() {
                                             <div><p className="text-[11px] text-neutral-400">Kapasitas</p><p className="mt-1 text-sm font-semibold text-neutral-800">{room.capacity} orang</p></div>
                                             <div><p className="text-[11px] text-neutral-400">Lantai</p><p className="mt-1 text-sm font-semibold text-neutral-800">{room.floor || '-'}</p></div>
                                         </div>
-                                        <span className="flex items-center justify-end gap-1.5 text-xs font-semibold text-neutral-800">Detail <Icon name="arrow-right" size={16} /></span>
                                     </div>
                                 </button>
                             ))}

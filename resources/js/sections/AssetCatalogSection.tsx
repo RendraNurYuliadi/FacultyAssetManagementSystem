@@ -163,9 +163,6 @@ function AssetCard({
                         <span className="truncate">{asset.location}</span>
                     </div>
 
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-charcoal-900 text-white transition-all duration-300 group-hover:translate-x-0.5 group-hover:bg-orange-600">
-                        <Icon name="arrow-up-right" size={15} />
-                    </span>
                 </div>
             </div>
         </article>
@@ -521,13 +518,22 @@ function AssetDetailModal({
                 </div>
 
                 {/* Footer */}
-                <div className="flex justify-end border-t border-gray-100 px-6 py-4 sm:px-8">
+                <div className="flex justify-end gap-2 border-t border-gray-100 px-6 py-4 sm:px-8">
+                    {asset.status === 'Tersedia' && (
+                        <a
+                            href="/dashboard/peminjaman"
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                        >
+                            <Icon name="clipboard-list" size={16} />
+                            Ajukan Peminjaman
+                        </a>
+                    )}
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-lg bg-charcoal-900 px-6 py-2.5 text-xs font-bold text-white transition hover:bg-orange-600"
+                        className="rounded-xl bg-neutral-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-neutral-700"
                     >
-                        Tutup
+                        Tutup Detail
                     </button>
                 </div>
             </div>

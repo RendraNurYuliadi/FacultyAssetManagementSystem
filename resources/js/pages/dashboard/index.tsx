@@ -22,7 +22,7 @@ type DashboardUser = {
     name: string;
     role: UserRole;
 };
-type Asset = {
+export type Asset = {
     id: string;
     code: string;
     name: string;
@@ -34,7 +34,7 @@ type Asset = {
     source?: BorrowedAsset['source'];
     location?: BorrowedAsset['locationDetails'] & { id?: string };
 };
-type BorrowedAsset = {
+export type BorrowedAsset = {
     id?: string;
     code?: string;
     name: string;
@@ -84,7 +84,7 @@ type BorrowedAsset = {
         updatedAt?: string;
     } | null;
 };
-type Borrowing = {
+export type Borrowing = {
     id: string;
     code: string;
     borrower: string;
@@ -105,6 +105,7 @@ type Borrowing = {
     participantCount?: string;
     approvalStatus: string;
     submittedAt: string;
+    calendarRedacted?: boolean;
     identity?: string;
     phone?: string;
     email?: string;
@@ -141,7 +142,7 @@ type DashboardData = {
     returns: ReturnRequest[];
     complaints: Complaint[];
 };
-type Booking = {
+export type Booking = {
     id: string;
     code: string;
     borrower: string;
@@ -202,6 +203,13 @@ const monthNames = [
 ];
 const weekdays = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const chartColors = ['#F97316', '#FB923C', '#EA580C', '#242424', '#FDBA74', '#C2410C'];
+const borrowingStatusOptions = [
+    { name: 'Menunggu Persetujuan', color: '#F59E0B' },
+    { name: 'Disetujui', color: '#EA580C' },
+    { name: 'Tidak Disetujui', color: '#404040' },
+    { name: 'Dibatalkan', color: '#9CA3AF' },
+    { name: 'Lainnya', color: '#D1D5DB' },
+];
 
 function localDateString(date: Date) {
     const year = date.getFullYear();
@@ -238,7 +246,7 @@ function displayStatus(status: string) {
     return status || 'Tidak diketahui';
 }
 
-function buildBookings(
+export function buildBookings(
     borrowings: Borrowing[],
     catalogAssets: Asset[],
 ): Booking[] {
@@ -266,9 +274,11 @@ function buildBookings(
                       },
                   ];
         const assets = selectedAssets.map((asset) => {
-            const currentAsset = catalogAssets.find(
-                (catalogAsset) => catalogAsset.id === asset.id,
-            );
+            const currentAsset = borrowing.calendarRedacted
+                ? undefined
+                : catalogAssets.find(
+                      (catalogAsset) => catalogAsset.id === asset.id,
+                  );
             return {
                 ...asset,
                 image:
@@ -407,7 +417,7 @@ function getBorrowingAssetDetails(asset: BorrowedAsset) {
     return details;
 }
 
-function BookingCalendar({ bookings }: { bookings: Booking[] }) {
+export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
     const [today] = useState(() => localDateString(new Date()));
     const [currentDate, setCurrentDate] = useState(() => new Date());
     const [selectedDate, setSelectedDate] = useState(today);
@@ -1299,6 +1309,109 @@ function BorrowingChart({ borrowings }: { borrowings: Borrowing[] }) {
     );
 }
 
+function BorrowingStatusChart({
+    borrowings,
+    scopeLabel,
+}: {
+    borrowings: Borrowing[];
+    scopeLabel: string;
+}) {
+    const distribution = useMemo(() => {
+        const counts = new Map<string, number>();
+        for (const borrowing of borrowings) {
+            const knownStatus = borrowingStatusOptions.some(
+                (status) => status.name === borrowing.approvalStatus,
+            );
+            const status = knownStatus
+                ? borrowing.approvalStatus
+                : 'Lainnya';
+            counts.set(status, (counts.get(status) ?? 0) + 1);
+        }
+        return borrowingStatusOptions.map((status) => ({
+            ...status,
+            total: counts.get(status.name) ?? 0,
+        }));
+    }, [borrowings]);
+    const total = distribution.reduce((sum, item) => sum + item.total, 0);
+    let start = 0;
+    const gradient = total
+        ? distribution
+              .filter((item) => item.total > 0)
+              .map((item) => {
+                  const end = start + (item.total / total) * 100;
+                  const section = `${item.color} ${start}% ${end}%`;
+                  start = end;
+                  return section;
+              })
+              .join(', ')
+        : '#E5E7EB 0% 100%';
+
+    return (
+        <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
+            <span className="text-[9px] font-semibold uppercase tracking-widest text-neutral-400">
+                Status Peminjaman
+            </span>
+            <h2 className="mt-2 text-sm font-semibold text-neutral-900">
+                Komposisi Status Pengajuan
+            </h2>
+            <p className="mt-1 text-[10px] text-neutral-400">
+                Distribusi status peminjaman {scopeLabel}.
+            </p>
+            <div className="mt-6 flex flex-col items-center gap-6 sm:flex-row">
+                <div
+                    className="relative flex size-40 shrink-0 items-center justify-center rounded-full"
+                    style={{ background: `conic-gradient(${gradient})` }}
+                    aria-label={`${total} pengajuan peminjaman`}
+                >
+                    <div className="flex size-28 flex-col items-center justify-center rounded-full bg-white">
+                        <span className="text-3xl font-bold text-neutral-950">
+                            {total}
+                        </span>
+                        <span className="text-[9px] text-neutral-400">
+                            Total pengajuan
+                        </span>
+                    </div>
+                </div>
+                <div className="w-full flex-1 space-y-3">
+                    {distribution.map((item) => {
+                        const percentage =
+                            total > 0
+                                ? Math.round((item.total / total) * 100)
+                                : 0;
+                        return (
+                            <div key={item.name}>
+                                <span className="mb-1.5 flex items-center justify-between gap-2">
+                                    <span className="flex items-center gap-2 text-[10px] font-medium text-neutral-600">
+                                        <span
+                                            className="size-2.5 rounded-full"
+                                            style={{
+                                                backgroundColor: item.color,
+                                            }}
+                                        />
+                                        {item.name}
+                                    </span>
+                                    <span className="text-[10px] font-semibold text-neutral-900">
+                                        {item.total} ({percentage}%)
+                                    </span>
+                                </span>
+                                <span className="block h-1.5 overflow-hidden rounded-full bg-neutral-100">
+                                    <span
+                                        className="block h-full rounded-full transition-all"
+                                        style={{
+                                            width: `${percentage}%`,
+                                            backgroundColor: item.color,
+                                        }}
+                                    />
+                                </span>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        </section>
+    );
+}
+
 function BorrowerDistribution({ borrowings }: { borrowings: Borrowing[] }) {
     const [selectedType, setSelectedType] = useState('Semua');
     const distribution = useMemo(() => {
@@ -1811,10 +1924,6 @@ export default function DashboardIndex() {
         void refresh();
     }, [refresh, refreshKey]);
 
-    const bookings = useMemo(
-        () => buildBookings(data.borrowings, data.assets),
-        [data.borrowings, data.assets],
-    );
     const activities = useMemo(() => buildActivities(data), [data]);
     const totalAssets = data.assets.length;
     const availableAssets = data.assets.filter(
@@ -2160,7 +2269,19 @@ export default function DashboardIndex() {
                     </DashboardMetricVisibility>
                 </section>
 
-                <BookingCalendar bookings={bookings} />
+                {role !== 'admin' && (
+                    <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                        <BorrowingChart borrowings={data.borrowings} />
+                        <BorrowingStatusChart
+                            borrowings={data.borrowings}
+                            scopeLabel={
+                                role === 'peminjam'
+                                    ? 'pada akun Anda'
+                                    : 'dari semua pengguna'
+                            }
+                        />
+                    </section>
+                )}
 
                 {role === 'admin' && (
                     <>

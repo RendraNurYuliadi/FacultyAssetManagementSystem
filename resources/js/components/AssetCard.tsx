@@ -16,7 +16,6 @@ const cardTones = [
         code: 'text-gray-500',
         name: 'text-gray-950',
         detail: 'text-gray-600',
-        footer: 'border-gray-200',
         badge: 'bg-gray-950 text-white',
         pattern: 'text-gray-950',
     },
@@ -27,7 +26,6 @@ const cardTones = [
         code: 'text-gray-500',
         name: 'text-gray-950',
         detail: 'text-gray-600',
-        footer: 'border-gray-300',
         badge: 'bg-gray-800 text-white',
         pattern: 'text-gray-950',
     },
@@ -38,7 +36,6 @@ const cardTones = [
         code: 'text-gray-700',
         name: 'text-gray-950',
         detail: 'text-gray-800',
-        footer: 'border-gray-400',
         badge: 'bg-gray-950 text-white',
         pattern: 'text-gray-950',
     },
@@ -49,7 +46,6 @@ const cardTones = [
         code: 'text-white/65',
         name: 'text-white',
         detail: 'text-white/80',
-        footer: 'border-white/30',
         badge: 'bg-white text-gray-950',
         pattern: 'text-white',
     },
@@ -88,9 +84,6 @@ export default function AssetCard({ asset, onSelect }: Props) {
                     <Icon name={getStatusIconName(asset.status)} size={12} />
                     {asset.status}
                 </span>
-                <span className="absolute right-4 bottom-4 flex h-9 w-9 items-center justify-center rounded-pill border border-white/60 bg-white/90 text-gray-950 shadow-sm backdrop-blur-md transition group-hover:scale-105 group-hover:bg-gray-950 group-hover:text-white">
-                    <Icon name="arrow-up-right" size={17} />
-                </span>
             </div>
 
             <div className="p-5">
@@ -118,18 +111,6 @@ export default function AssetCard({ asset, onSelect }: Props) {
                     {asset.location}
                 </p>
 
-                <div
-                    className={`mt-5 flex items-center justify-between border-t pt-space-lg ${tone.footer}`}
-                >
-                    <span className={`text-caption ${tone.detail}`}>
-                        Lihat detail
-                    </span>
-                    <Icon
-                        name="arrow-right"
-                        size={16}
-                        className={tone.detail}
-                    />
-                </div>
             </div>
         </button>
     );

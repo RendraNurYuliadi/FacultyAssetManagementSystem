@@ -611,7 +611,6 @@ export default function DataLokasi() {
                                             <div><p className="text-[11px] text-neutral-400">Area</p><p className="mt-1 text-sm font-semibold text-neutral-800">{location.area || '-'}</p></div>
                                             <div><p className="text-[11px] text-neutral-400">Penanggung Jawab</p><p className="mt-1 truncate text-sm font-semibold text-neutral-800">{location.responsible || '-'}</p></div>
                                         </div>
-                                        <span className="flex items-center justify-end gap-1.5 text-xs font-semibold text-neutral-800">Detail <Icon name="arrow-right" size={16} /></span>
                                     </div>
                                 </button>
                             ))}

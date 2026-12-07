@@ -801,10 +801,6 @@ export default function DataAset() {
                                                         )}
                                                 </p>
                                             </div>
-                                            <span className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-neutral-800">
-                                                Detail
-                                                <Icon name="arrow-right" size={16} />
-                                            </span>
                                         </div>
                                     </div>
                                 </button>
