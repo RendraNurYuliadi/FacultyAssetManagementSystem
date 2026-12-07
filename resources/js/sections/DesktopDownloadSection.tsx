@@ -31,43 +31,18 @@ export default function DesktopDownloadSection() {
             <div className="pointer-events-none absolute -top-32 -right-32 size-96 rounded-full bg-orange-200/50 blur-3xl" />
 
             <div className="relative mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
-                <div>
-                    <span className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white/80 px-4 py-2 text-micro font-semibold tracking-[0.18em] text-orange-700">
-                        <Icon name="hard-drive" size={15} />
-                        FAMS DESKTOP · WINDOWS
-                    </span>
-
-                    <h2 className="mt-6 max-w-2xl text-display-sm leading-tight font-semibold tracking-tight text-[#171717] sm:text-display-md lg:text-display-lg">
-                        Akses FAMS lebih praktis dari komputer Anda.
-                    </h2>
-
-                    <p className="mt-5 max-w-xl text-body leading-8 text-gray-600">
-                        Gunakan aplikasi desktop untuk membuka FAMS dalam
-                        jendela khusus. Aplikasi tetap terhubung ke website
-                        yang sama—tanpa server atau database tambahan di
-                        komputer Anda.
-                    </p>
-
-                    <div className="mt-8 grid gap-3 sm:grid-cols-2">
-                        <div className="flex items-center gap-3 rounded-xl border border-orange-100 bg-white/80 p-4">
-                            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
-                                <Icon name="shield-check" size={19} />
-                            </span>
-                            <span className="text-caption font-medium leading-5 text-gray-700">
-                                Sesi login tersimpan
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-3 rounded-xl border border-orange-100 bg-white/80 p-4">
-                            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
-                                <Icon name="arrow-up-right" size={19} />
-                            </span>
-                            <span className="text-caption font-medium leading-5 text-gray-700">
-                                Akses cepat dari desktop
-                            </span>
-                        </div>
+                <div className="relative mx-auto w-full max-w-2xl rounded-[2rem] border border-orange-100 bg-white p-3 shadow-[0_28px_70px_rgba(36,36,36,0.16)] sm:rounded-[2.5rem] sm:p-4">
+                    <div className="relative">
+                        <img
+                            src="/images/fams-desktop-preview.png"
+                            alt="Tampilan aplikasi FAMS Desktop pada Windows"
+                            width={1366}
+                            height={768}
+                            className="block h-auto w-full rounded-[1.4rem] border border-gray-100 shadow-[0_14px_36px_rgba(36,36,36,0.2)] sm:rounded-[1.9rem]"
+                        />
                     </div>
 
-                    <div className="mt-8 flex flex-wrap items-center gap-4">
+                    <div className="mt-6 flex flex-wrap items-center gap-4">
                         {url ? (
                             <a
                                 href={url}
@@ -107,88 +82,42 @@ export default function DesktopDownloadSection() {
                     )}
                 </div>
 
-                <div
-                    aria-hidden="true"
-                    className="relative mx-auto w-full max-w-xl rounded-2xl border border-charcoal-700 bg-charcoal-900 p-3 shadow-[0_28px_70px_rgba(36,36,36,0.2)] sm:rounded-3xl sm:p-4"
-                >
-                    <div className="flex h-9 items-center gap-2 border-b border-white/10 px-2">
-                        <span className="size-2.5 rounded-full bg-red-400/80" />
-                        <span className="size-2.5 rounded-full bg-amber-300/80" />
-                        <span className="size-2.5 rounded-full bg-emerald-400/80" />
-                        <span className="ml-3 text-micro text-white/55">
-                            FAMS · NOVENTRA
-                        </span>
-                    </div>
+                <div>
+                    <span className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white/80 px-4 py-2 text-micro font-semibold tracking-[0.18em] text-orange-700">
+                        <Icon name="hard-drive" size={15} />
+                        FAMS DESKTOP · WINDOWS
+                    </span>
 
-                    <div className="grid min-h-64 grid-cols-[64px_1fr] gap-3 p-3 sm:min-h-72 sm:grid-cols-[82px_1fr] sm:gap-4 sm:p-4">
-                        <div className="space-y-3 rounded-xl bg-white/[0.06] p-3">
-                            <span className="block size-7 rounded-lg bg-primary-500" />
-                            <span className="block h-2 rounded-full bg-white/20" />
-                            <span className="block h-2 rounded-full bg-white/10" />
-                            <span className="block h-2 rounded-full bg-white/10" />
-                            <span className="block h-2 rounded-full bg-white/10" />
+                    <h2 className="mt-6 max-w-2xl text-display-sm leading-tight font-semibold tracking-tight text-[#171717] sm:text-display-md lg:text-display-lg">
+                        Akses FAMS lebih praktis dari komputer Anda.
+                    </h2>
+
+                    <p className="mt-5 max-w-xl text-body leading-8 text-gray-600">
+                        Gunakan aplikasi desktop untuk membuka FAMS dalam
+                        jendela khusus. Aplikasi tetap terhubung ke website
+                        yang sama—tanpa server atau database tambahan di
+                        komputer Anda.
+                    </p>
+
+                    <div className="mt-8 grid gap-3 sm:grid-cols-2">
+                        <div className="flex items-center gap-3 rounded-xl border border-orange-100 bg-white/80 p-4">
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
+                                <Icon name="shield-check" size={19} />
+                            </span>
+                            <span className="text-caption font-medium leading-5 text-gray-700">
+                                Sesi login tersimpan
+                            </span>
                         </div>
-
-                        <div className="min-w-0">
-                            <div className="flex items-center justify-between gap-3">
-                                <div>
-                                    <span className="text-[9px] font-semibold tracking-[0.16em] text-orange-300">
-                                        FAMS WORKSPACE
-                                    </span>
-                                    <p className="mt-1 text-xs font-semibold text-white sm:text-sm">
-                                        Ringkasan Aset
-                                    </p>
-                                </div>
-                                <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-1 text-[8px] font-medium text-emerald-200 sm:text-[9px]">
-                                    DATA TERKINI
-                                </span>
-                            </div>
-
-                            <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3">
-                                <div className="rounded-xl bg-gradient-to-br from-orange-500 to-orange-700 p-3 sm:p-4">
-                                    <span className="text-[9px] text-white/75">
-                                        Total Aset
-                                    </span>
-                                    <p className="mt-2 text-xl font-semibold text-white sm:text-2xl">
-                                        120
-                                    </p>
-                                </div>
-                                <div className="rounded-xl bg-white/[0.08] p-3 sm:p-4">
-                                    <span className="text-[9px] text-white/55">
-                                        Dipinjam
-                                    </span>
-                                    <p className="mt-2 text-xl font-semibold text-white sm:text-2xl">
-                                        25
-                                    </p>
-                                </div>
-                                <div className="col-span-2 rounded-xl border border-white/10 bg-white/[0.04] p-3 sm:p-4">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-[9px] text-white/65">
-                                            Ringkasan aktivitas
-                                        </span>
-                                        <Icon
-                                            name="trending-up"
-                                            size={15}
-                                            className="text-orange-300"
-                                        />
-                                    </div>
-                                    <div className="mt-4 flex h-9 items-end gap-2">
-                                        {[35, 55, 42, 75, 58, 92, 68, 100].map(
-                                            (height, index) => (
-                                                <span
-                                                    key={index}
-                                                    className="flex-1 rounded-t-sm bg-orange-400/80"
-                                                    style={{
-                                                        height: `${height}%`,
-                                                    }}
-                                                />
-                                            ),
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
+                        <div className="flex items-center gap-3 rounded-xl border border-orange-100 bg-white/80 p-4">
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
+                                <Icon name="arrow-up-right" size={19} />
+                            </span>
+                            <span className="text-caption font-medium leading-5 text-gray-700">
+                                Akses cepat dari desktop
+                            </span>
                         </div>
                     </div>
+
                 </div>
             </div>
         </section>
