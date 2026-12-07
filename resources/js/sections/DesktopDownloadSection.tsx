@@ -1,9 +1,12 @@
 import Icon from '../components/Icon';
 
+const DEFAULT_DOWNLOAD_URL =
+    'https://raw.githubusercontent.com/RendraNurYuliadi/FacultyAssetManagementSystemDesktopInstaler/refs/heads/main/FAMS%20Setup%201.0.1.exe';
+
 function getDownloadUrl(): { url: string; invalid: boolean } {
     const configuredUrl =
-        process.env.NEXT_PUBLIC_FAMS_DESKTOP_DOWNLOAD_URL?.trim() ?? '';
-    if (!configuredUrl) return { url: '', invalid: false };
+        process.env.NEXT_PUBLIC_FAMS_DESKTOP_DOWNLOAD_URL?.trim() ||
+        DEFAULT_DOWNLOAD_URL;
 
     try {
         const url = new URL(configuredUrl);
