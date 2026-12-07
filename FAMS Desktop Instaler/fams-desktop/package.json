@@ -1,0 +1,46 @@
+{
+  "name": "fams-desktop",
+  "version": "1.0.1",
+  "description": "Windows desktop thin client for the FAMS web application",
+  "author": "FAMS",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^39.2.7",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "id.ac.fams.desktop",
+    "productName": "FAMS",
+    "directories": {
+      "output": ".."
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline.html",
+      "offline.js",
+      "package.json"
+    ],
+    "artifactName": "FAMS Setup ${version}.${ext}",
+    "win": {
+      "target": "nsis",
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "FAMS",
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

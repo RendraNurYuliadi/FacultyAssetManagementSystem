@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, usePage } from '@/lib/next-compat';
 import Icon from '../Icon';
-import FallbackImage from '../FallbackImage';
 import SidebarMenu from './SidebarMenu';
 import { dashboardMenu, settingsMenu } from '../config/dashboard-menu';
 import { filterDashboardMenu } from '../../lib/dashboard-access';
@@ -35,7 +34,6 @@ export default function Sidebar({
     const { auth } = page.props;
     const { url } = page;
     const role = auth.user?.role;
-    const account = auth.user;
     const isCollapsed = collapsed && !mobileOpen;
     const [badgeCounts, setBadgeCounts] = useState<Record<string, number>>({});
     const [badgeError, setBadgeError] = useState('');
@@ -243,36 +241,6 @@ export default function Sidebar({
                         </nav>
                     )}
 
-                    {!isCollapsed && account && (
-                        <div className="mt-4 flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary-500 text-xs font-bold text-white">
-                                <FallbackImage
-                                    src={account.avatar}
-                                    fallback="profile"
-                                    alt={account.name}
-                                    className="h-full w-full object-cover"
-                                />
-                            </div>
-
-                            <div className="min-w-0 flex-1">
-                                <p className="truncate text-xs font-semibold text-white">
-                                    {account.name}
-                                </p>
-                                <p className="mt-0.5 truncate text-[10px] text-neutral-400">
-                                    {account.role === 'admin'
-                                        ? 'Administrator'
-                                        : account.role === 'pengelola'
-                                          ? 'Pengelola'
-                                          : 'Peminjam'}
-                                </p>
-                            </div>
-
-                            <Icon
-                                name={account.role === 'peminjam' ? 'users' : 'shield'}
-                                className="h-4 w-4 shrink-0 text-primary-400"
-                            />
-                        </div>
-                    )}
                 </div>
             </aside>
         </>

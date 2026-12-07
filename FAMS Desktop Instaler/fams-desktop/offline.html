@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="UTF-8" />
+        <meta
+            http-equiv="Content-Security-Policy"
+            content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self';"
+        />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>FAMS - Tidak dapat terhubung</title>
+        <style>
+            :root {
+                color-scheme: light;
+                font-family: "Segoe UI", Arial, sans-serif;
+                color: #242424;
+                background: #f7f7f7;
+            }
+
+            body {
+                min-height: 100vh;
+                margin: 0;
+                display: grid;
+                place-items: center;
+            }
+
+            main {
+                max-width: 460px;
+                padding: 32px;
+                text-align: center;
+            }
+
+            h1 {
+                margin-bottom: 12px;
+                font-size: 26px;
+            }
+
+            p {
+                margin: 0 0 24px;
+                color: #595959;
+                line-height: 1.6;
+            }
+
+            #retry-status {
+                min-height: 1.25em;
+                margin: -12px 0 12px;
+                font-size: 13px;
+            }
+
+            button {
+                padding: 11px 22px;
+                border: 0;
+                border-radius: 6px;
+                color: white;
+                background: #ea580c;
+                font: inherit;
+                font-weight: 600;
+                cursor: pointer;
+            }
+
+            button:hover:not(:disabled) {
+                background: #c2410c;
+            }
+
+            button:disabled {
+                cursor: wait;
+                opacity: 0.75;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <h1>FAMS tidak dapat dihubungi</h1>
+            <p>
+                Periksa koneksi internet Anda atau coba lagi beberapa saat
+                kemudian.
+            </p>
+            <p id="retry-status" role="status" aria-live="polite"></p>
+            <button id="retry" type="button">Coba lagi</button>
+        </main>
+        <script src="offline.js"></script>
+    </body>
+</html>
