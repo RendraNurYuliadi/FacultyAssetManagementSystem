@@ -51,6 +51,7 @@ FAMS adalah aplikasi web pengelolaan aset dan alur peminjaman untuk lingkungan k
 | `MONGODB_DB` | Nama database, default `FAMS`. |
 | `SESSION_SECRET` | Rahasia acak minimal 32 karakter untuk menandatangani sesi. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Kredensial SMTP untuk pengiriman kode reset password. |
+| `NEXT_PUBLIC_FAMS_DESKTOP_DOWNLOAD_URL` | URL HTTPS langsung installer desktop Windows untuk tombol unduh di landing page. |
 
 Reset password membutuhkan SMTP yang valid. Jika SMTP belum diatur, halaman akan menampilkan pesan bahwa kode belum dapat dikirim.
 

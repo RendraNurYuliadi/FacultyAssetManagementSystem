@@ -6,6 +6,7 @@ import SplashScreen from '../components/SplashScreen';
 
 import HeroSection from '../sections/HeroSection';
 import OverviewSection from '../sections/OverviewSection';
+import DesktopDownloadSection from '../sections/DesktopDownloadSection';
 import AboutSection from '../sections/AboutSection';
 import FeaturesSection from '../sections/FeaturesSection';
 import HowItWorksSection from '../sections/HowItWorksSection';
@@ -225,6 +226,7 @@ export default function Welcome() {
                 isLive={Boolean(liveData)}
                 loadError={dataLoadError}
             />
+            <DesktopDownloadSection />
             <AssetFlowSection />
             <AboutSection />
             <FacultiesSection />
