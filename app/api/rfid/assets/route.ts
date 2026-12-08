@@ -145,20 +145,24 @@ async function POSTHandler(request: Request) {
         let nextStatus: 'Diproses Peminjam' | 'Dipinjam' | 'Tersedia';
         let returnRequest: ReturnDocument | null = null;
         if (asset.status === 'Diproses Peminjam') {
-            await ensureBorrowingApprovalStatuses(
-                db.collection<BorrowingDocument>('borrowings'),
-            );
-            const approvedBorrowing = await db
-                .collection<BorrowingDocument>('borrowings')
-                .findOne({
-                    approvalStatus: 'Disetujui',
-                    assets: { $elemMatch: { id: assetObjectId.toString() } },
-                });
-            if (!approvedBorrowing) {
-                return errorResponse(
-                    'Aset belum terhubung dengan peminjaman yang disetujui.',
-                    409,
+            if (method === 'manual') {
+                await ensureBorrowingApprovalStatuses(
+                    db.collection<BorrowingDocument>('borrowings'),
                 );
+                const approvedBorrowing = await db
+                    .collection<BorrowingDocument>('borrowings')
+                    .findOne({
+                        approvalStatus: 'Disetujui',
+                        assets: {
+                            $elemMatch: { id: assetObjectId.toString() },
+                        },
+                    });
+                if (!approvedBorrowing) {
+                    return errorResponse(
+                        'Aset belum terhubung dengan peminjaman yang disetujui.',
+                        409,
+                    );
+                }
             }
             nextStatus = 'Dipinjam';
         } else if (

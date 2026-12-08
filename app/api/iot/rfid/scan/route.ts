@@ -7,10 +7,6 @@ import {
     listAssetDisplays,
     type AssetDocument,
 } from '@/lib/server/assets';
-import {
-    ensureBorrowingApprovalStatuses,
-    type BorrowingDocument,
-} from '@/lib/server/borrowings';
 import { getDb } from '@/lib/server/db';
 import { reportManagementError } from '@/lib/server/management';
 import {
@@ -131,23 +127,6 @@ export async function POST(request: Request) {
         let nextStatus: 'Dipinjam' | 'Tersedia';
         let returnRequest: ReturnDocument | null = null;
         if (asset.status === 'Diproses Peminjam') {
-            await ensureBorrowingApprovalStatuses(
-                db.collection<BorrowingDocument>('borrowings'),
-            );
-            const approvedBorrowing = await db
-                .collection<BorrowingDocument>('borrowings')
-                .findOne({
-                    approvalStatus: 'Disetujui',
-                    assets: {
-                        $elemMatch: { id: selected.id },
-                    },
-                });
-            if (!approvedBorrowing) {
-                return errorResponse(
-                    'Aset belum terhubung dengan peminjaman yang disetujui.',
-                    409,
-                );
-            }
             nextStatus = 'Dipinjam';
         } else if (asset.status === 'Diproses Pengembalian') {
             if (asset.condition !== 'Baik') {
