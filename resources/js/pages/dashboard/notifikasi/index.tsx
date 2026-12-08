@@ -78,6 +78,7 @@ export default function Notifications() {
         try {
             const result = await managementRequest<NotificationResponse>(
                 `/api/notifications?page=${page}&limit=${pageSize}`,
+                { cacheDurationMs: 0 },
             );
             setNotifications(result.notifications);
             setUnreadCount(result.unreadCount);

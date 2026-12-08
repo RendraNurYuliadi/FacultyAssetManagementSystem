@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import { usePage } from '@/lib/next-compat';
 import Sidebar from '../dashboard/Sidebar';
@@ -10,7 +10,21 @@ type DashboardLayoutProps = {
     children: ReactNode;
 };
 
+const DashboardLayoutContext = createContext(false);
+
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
+    const isInsideDashboardLayout = useContext(DashboardLayoutContext);
+
+    if (isInsideDashboardLayout) return children;
+
+    return (
+        <DashboardLayoutContext.Provider value={true}>
+            <DashboardShell>{children}</DashboardShell>
+        </DashboardLayoutContext.Provider>
+    );
+}
+
+function DashboardShell({ children }: DashboardLayoutProps) {
     const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const { url } = usePage();

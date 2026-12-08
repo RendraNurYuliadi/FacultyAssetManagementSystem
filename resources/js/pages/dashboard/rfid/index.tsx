@@ -137,6 +137,7 @@ export default function RfidManagementPage() {
             try {
                 const status = await managementRequest<RfidDeviceStatus>(
                     '/api/rfid/device/status',
+                    { cacheDurationMs: 0 },
                 );
                 if (active) {
                     setDeviceStatus(status);

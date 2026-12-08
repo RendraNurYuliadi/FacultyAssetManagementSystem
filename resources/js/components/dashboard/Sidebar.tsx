@@ -32,7 +32,6 @@ export default function Sidebar({
         };
     }>();
     const { auth } = page.props;
-    const { url } = page;
     const role = auth.user?.role;
     const isCollapsed = collapsed && !mobileOpen;
     const [badgeCounts, setBadgeCounts] = useState<Record<string, number>>({});
@@ -94,7 +93,7 @@ export default function Sidebar({
                 onVisibilityChange,
             );
         };
-    }, [role, url]);
+    }, [role]);
     const visibleDashboardMenu = filterDashboardMenu(
         dashboardMenu,
         role ?? '',

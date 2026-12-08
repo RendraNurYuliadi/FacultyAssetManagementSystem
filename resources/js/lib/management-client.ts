@@ -4,7 +4,44 @@ type MutationFeedback = {
     message: string;
 };
 
+type ManagementRequestOptions = RequestInit & {
+    cacheDurationMs?: number;
+};
+
+type CachedResponse = {
+    expiresAt: number;
+    value: unknown;
+};
+
+type InFlightRequest = {
+    promise: Promise<unknown>;
+};
+
+const defaultCacheDurationMs = 30_000;
+const responseCache = new Map<string, CachedResponse>();
+const inFlightRequests = new Map<string, InFlightRequest>();
+let cacheChangeListenerAttached = false;
+let cacheGeneration = 0;
+
 const recentFeedback = new Map<string, number>();
+
+function invalidateManagementCache() {
+    cacheGeneration += 1;
+    responseCache.clear();
+    inFlightRequests.clear();
+}
+
+function attachCacheInvalidationListener() {
+    if (
+        typeof window === 'undefined' ||
+        cacheChangeListenerAttached
+    ) {
+        return;
+    }
+
+    window.addEventListener('fams:data-changed', invalidateManagementCache);
+    cacheChangeListenerAttached = true;
+}
 
 function getMutationMessage(method: string, url: string, succeeded: boolean) {
     const path = url.split('?')[0].replace(/\/+$/, '');
@@ -61,7 +98,7 @@ export function publishMutationFeedback(
     );
 }
 
-export async function managementRequest<T>(
+async function performManagementRequest<T>(
     url: string,
     init: RequestInit = {},
 ): Promise<T> {
@@ -112,6 +149,78 @@ export async function managementRequest<T>(
         }
         throw error;
     }
+}
+
+export function managementRequest<T>(
+    url: string,
+    init: ManagementRequestOptions = {},
+): Promise<T> {
+    attachCacheInvalidationListener();
+
+    const {
+        cacheDurationMs = defaultCacheDurationMs,
+        ...requestInit
+    } = init;
+    const method = (requestInit.method ?? 'GET').toUpperCase();
+    const canCache =
+        method === 'GET' &&
+        cacheDurationMs > 0 &&
+        !requestInit.signal &&
+        !requestInit.body;
+
+    if (!canCache) {
+        return performManagementRequest<T>(url, requestInit);
+    }
+
+    const headers = new Headers(requestInit.headers);
+    const headerKey = Array.from(headers.entries())
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([name, value]) => `${name}:${value}`)
+        .join('|');
+    const key = `${url}\n${requestInit.credentials ?? 'same-origin'}\n${headerKey}`;
+    const cached = responseCache.get(key);
+    const now = Date.now();
+
+    if (cached && cached.expiresAt > now) {
+        return Promise.resolve(cached.value as T);
+    }
+    if (cached) responseCache.delete(key);
+
+    const inFlight = inFlightRequests.get(key);
+    if (inFlight) return inFlight.promise as Promise<T>;
+
+    const requestGeneration = cacheGeneration;
+    const request = performManagementRequest<T>(url, requestInit).then(
+        (value) => {
+            if (cacheGeneration === requestGeneration) {
+                for (const [cachedKey, entry] of responseCache) {
+                    if (entry.expiresAt <= Date.now()) {
+                        responseCache.delete(cachedKey);
+                    }
+                }
+                if (responseCache.size >= 100 && !responseCache.has(key)) {
+                    const oldestKey = responseCache.keys().next().value;
+                    if (oldestKey) responseCache.delete(oldestKey);
+                }
+                responseCache.set(key, {
+                    value,
+                    expiresAt: Date.now() + cacheDurationMs,
+                });
+            }
+            return value;
+        },
+    );
+    const trackedRequest: InFlightRequest = { promise: request };
+    inFlightRequests.set(key, trackedRequest);
+
+    const clearInFlightRequest = () => {
+        if (inFlightRequests.get(key) === trackedRequest) {
+            inFlightRequests.delete(key);
+        }
+    };
+    void request.then(clearInFlightRequest, clearInFlightRequest);
+
+    return request;
 }
 
 export function managementErrorMessage(error: unknown) {

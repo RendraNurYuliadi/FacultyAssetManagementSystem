@@ -2,6 +2,7 @@
 
 import type { ComponentType } from 'react';
 import { LegacyPageContext } from '../lib/next-compat';
+import DashboardLayout from './layouts/DashboardLayout';
 import Welcome from '../pages/welcome';
 import InclusiveDesign from '../pages/inclusive-design';
 import ResponsiveDesign from '../pages/responsive-design';
@@ -179,11 +180,22 @@ export default function NextPage({
 
     return (
         <LegacyPageContext pathname={pathname} user={user}>
-            <PageComponent
-                email={email}
-                status={status || undefined}
-                title={placeholderTitles[pathname]}
-            />
+            {pathname === '/dashboard' ||
+            pathname.startsWith('/dashboard/') ? (
+                <DashboardLayout>
+                    <PageComponent
+                        email={email}
+                        status={status || undefined}
+                        title={placeholderTitles[pathname]}
+                    />
+                </DashboardLayout>
+            ) : (
+                <PageComponent
+                    email={email}
+                    status={status || undefined}
+                    title={placeholderTitles[pathname]}
+                />
+            )}
         </LegacyPageContext>
     );
 }

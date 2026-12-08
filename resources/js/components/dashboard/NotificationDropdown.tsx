@@ -57,6 +57,7 @@ export default function NotificationDropdown() {
         try {
             const result = await managementRequest<NotificationResponse>(
                 '/api/notifications?limit=5',
+                { cacheDurationMs: 0 },
             );
             setNotifications(result.notifications);
             setUnreadCount(result.unreadCount);

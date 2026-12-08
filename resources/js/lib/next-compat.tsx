@@ -9,6 +9,7 @@ import {
     type FormEvent,
     type ReactNode,
 } from 'react';
+import NextLink from 'next/link';
 import { usePathname } from 'next/navigation';
 
 type SessionUser = {
@@ -84,7 +85,7 @@ export function Link({
             </button>
         );
     }
-    return <a href={href} {...props} />;
+    return <NextLink href={href} {...props} />;
 }
 
 export function Head({ title }: { title?: string }) {
