@@ -7,8 +7,18 @@ import {
     listAssetDisplays,
     type AssetDocument,
 } from '@/lib/server/assets';
+import {
+    ensureBorrowingApprovalStatuses,
+    type BorrowingDocument,
+} from '@/lib/server/borrowings';
 import { getDb } from '@/lib/server/db';
 import { reportManagementError } from '@/lib/server/management';
+import {
+    findEligibleRfidReturn,
+    markRfidReturnAvailable,
+    rollbackRfidReturnAvailability,
+} from '@/lib/server/rfid-returns';
+import type { ReturnDocument } from '@/lib/server/returns';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -119,13 +129,47 @@ export async function POST(request: Request) {
         }
 
         let nextStatus: 'Dipinjam' | 'Tersedia';
-        if (asset.status === 'Tersedia') {
+        let returnRequest: ReturnDocument | null = null;
+        if (asset.status === 'Diproses Peminjam') {
+            await ensureBorrowingApprovalStatuses(
+                db.collection<BorrowingDocument>('borrowings'),
+            );
+            const approvedBorrowing = await db
+                .collection<BorrowingDocument>('borrowings')
+                .findOne({
+                    approvalStatus: 'Disetujui',
+                    assets: {
+                        $elemMatch: { id: selected.id },
+                    },
+                });
+            if (!approvedBorrowing) {
+                return errorResponse(
+                    'Aset belum terhubung dengan peminjaman yang disetujui.',
+                    409,
+                );
+            }
             nextStatus = 'Dipinjam';
-        } else if (asset.status === 'Dipinjam') {
+        } else if (asset.status === 'Diproses Pengembalian') {
+            if (asset.condition !== 'Baik') {
+                return errorResponse(
+                    'Aset yang kondisinya rusak belum dapat ditandai tersedia.',
+                    409,
+                );
+            }
+
+            const eligibleReturn = await findEligibleRfidReturn(
+                db,
+                selected.id,
+            );
+            if ('error' in eligibleReturn) {
+                return errorResponse(eligibleReturn.error, 409);
+            }
+
+            returnRequest = eligibleReturn.returnRequest;
             nextStatus = 'Tersedia';
         } else {
             return errorResponse(
-                `Status ${asset.status} tidak dapat di-toggle. Hanya aset Tersedia atau Dipinjam yang didukung.`,
+                `RFID hanya dapat mengubah Diproses Peminjam menjadi Dipinjam atau Diproses Pengembalian menjadi Tersedia. Status aset saat ini: ${asset.status}.`,
                 409,
             );
         }
@@ -179,17 +223,68 @@ export async function POST(request: Request) {
             actorType: 'device',
             scannedAt: now,
         };
-        const updateResult = await db
-            .collection<AssetDocument>('assets')
-            .updateOne(
-                { _id: asset._id, status: asset.status },
-                { $set: { status: nextStatus, updatedAt: now } },
-            );
+        const assetCollection = db.collection<AssetDocument>('assets');
+        const updateResult = await assetCollection.updateOne(
+            {
+                _id: asset._id,
+                status: asset.status,
+                ...(returnRequest ? { condition: 'Baik' } : {}),
+            },
+            { $set: { status: nextStatus, updatedAt: now } },
+        );
         if (updateResult.modifiedCount !== 1) {
             return errorResponse(
                 'Status aset berubah bersamaan. Pindai kembali setelah memeriksa status.',
                 409,
             );
+        }
+
+        const rollbackAssetStatus = async () => {
+            const rollback = await assetCollection.updateOne(
+                {
+                    _id: asset._id,
+                    status: nextStatus,
+                    updatedAt: now,
+                },
+                {
+                    $set: {
+                        status: asset.status,
+                        updatedAt: new Date(),
+                    },
+                },
+            );
+            if (rollback.modifiedCount !== 1) {
+                throw new Error(
+                    'Status aset tidak dapat dipulihkan setelah pembaruan RFID gagal.',
+                );
+            }
+        };
+        if (returnRequest) {
+            try {
+                const markedAvailable = await markRfidReturnAvailable(
+                    db,
+                    returnRequest._id,
+                    selected.id,
+                    now,
+                );
+                if (!markedAvailable) {
+                    await rollbackAssetStatus();
+                    return errorResponse(
+                        'Data pengembalian berubah. Muat ulang lalu pindai kembali.',
+                        409,
+                    );
+                }
+            } catch (error) {
+                try {
+                    await rollbackAssetStatus();
+                } catch (rollbackError) {
+                    throw new Error(
+                        'Pembaruan pengembalian gagal dan status aset tidak dapat dipulihkan.',
+                        { cause: new AggregateError([error, rollbackError]) },
+                    );
+                }
+                throw error;
+            }
         }
 
         const scanCollection = db.collection<RfidScanDocument>('rfid_scans');
@@ -221,30 +316,27 @@ export async function POST(request: Request) {
                 }
             }
 
-            const rollback = await db
-                .collection<AssetDocument>('assets')
-                .updateOne(
-                    {
-                        _id: asset._id,
-                        status: nextStatus,
-                        updatedAt: now,
-                    },
-                    {
-                        $set: {
-                            status: asset.status,
-                            updatedAt: new Date(),
-                        },
-                    },
-                );
-            if (rollback.modifiedCount !== 1) {
-                throw new Error(
-                    'Riwayat RFID gagal disimpan dan status aset tidak dapat dipulihkan.',
-                    { cause: error },
-                );
+            try {
+                if (returnRequest) {
+                    await rollbackRfidReturnAvailability(
+                        db,
+                        returnRequest._id,
+                        selected.id,
+                        now,
+                        true,
+                    );
+                }
+            } catch (rollbackError) {
+                cleanupErrors.push(rollbackError);
+            }
+            try {
+                await rollbackAssetStatus();
+            } catch (rollbackError) {
+                cleanupErrors.push(rollbackError);
             }
             if (cleanupErrors.length) {
                 throw new Error(
-                    'Notifikasi atau riwayat RFID gagal dibersihkan setelah pembatalan perubahan status.',
+                    'Riwayat RFID gagal disimpan dan perubahan status tidak dapat dipulihkan sepenuhnya.',
                     { cause: new AggregateError([error, ...cleanupErrors]) },
                 );
             }

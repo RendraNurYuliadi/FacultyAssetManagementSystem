@@ -169,33 +169,33 @@ export default function RfidManagementPage() {
             return;
         }
 
+        if (
+            asset.status !== 'Diproses Peminjam' &&
+            asset.status !== 'Diproses Pengembalian'
+        ) {
+            setError(
+                asset.status === 'Dipinjam'
+                    ? 'Ajukan pengembalian terlebih dahulu. Setelah aset berstatus Diproses Pengembalian dan pemeriksaannya selesai, pindai RFID untuk mengubahnya menjadi Tersedia.'
+                    : `RFID hanya dapat mengubah Diproses Peminjam menjadi Dipinjam atau Diproses Pengembalian menjadi Tersedia. Status aset saat ini: ${asset.status}.`,
+            );
+            return;
+        }
+
         setSubmitting(true);
         try {
-            if (asset.status === 'Diproses Peminjam') {
-                const result = await managementRequest<{
-                    asset: { status: string };
-                }>('/api/rfid/assets', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        method: 'rfid',
-                        rfidCode: scannedCode,
-                    }),
-                });
-                setNotice(
-                    `${asset.name}: status berubah dari Diproses Peminjam menjadi ${result.asset.status}.`,
-                );
-            } else if (asset.status === 'Diproses Pengembalian') {
-                throw new Error(
-                    'Untuk pengembalian, simpan pemeriksaan kondisi lalu ubah status menjadi Tersedia melalui tab Ubah manual.',
-                );
-            } else {
-                throw new Error(
-                    asset.status === 'Dipinjam'
-                        ? 'Ajukan pengembalian terlebih dahulu. Setelah aset berstatus Diproses Pengembalian, pindai RFID untuk mengubahnya menjadi Tersedia.'
-                        : `Aset berstatus ${asset.status}; tidak ada perubahan yang diperlukan.`,
-                );
-            }
+            const result = await managementRequest<{
+                asset: { status: string };
+            }>('/api/rfid/assets', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    method: 'rfid',
+                    rfidCode: scannedCode,
+                }),
+            });
+            setNotice(
+                `${asset.name}: status berubah dari ${asset.status} menjadi ${result.asset.status}.`,
+            );
 
             setRfidCode('');
             setReloadKey((value) => value + 1);
