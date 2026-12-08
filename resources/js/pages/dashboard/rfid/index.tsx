@@ -49,10 +49,11 @@ export default function RfidManagementPage() {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
-    const [mode, setMode] = useState<'rfid' | 'manual'>('rfid');
+    const [mode, setMode] = useState<'rfid' | 'manual' | 'device'>('rfid');
     const [rfidCode, setRfidCode] = useState('');
     const [search, setSearch] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [resettingDevice, setResettingDevice] = useState(false);
     const [updatingAssetId, setUpdatingAssetId] = useState('');
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
@@ -278,15 +279,40 @@ export default function RfidManagementPage() {
         }
     }
 
+    async function resetDevice() {
+        if (
+            !window.confirm(
+                'Kirim perintah restart ke ESP-12F RFID? Perangkat harus menyala dan tersambung ke Wi-Fi.',
+            )
+        ) {
+            return;
+        }
+
+        setError('');
+        setNotice('');
+        setResettingDevice(true);
+        try {
+            const result = await managementRequest<{ message: string }>(
+                '/api/rfid/device/reset',
+                { method: 'POST' },
+            );
+            setNotice(result.message);
+        } catch (cause) {
+            setError(managementErrorMessage(cause));
+        } finally {
+            setResettingDevice(false);
+        }
+    }
+
     return (
         <DashboardLayout>
             <div className="w-full min-w-0 space-y-6">
                 <AssetManagementBanner
                     title="RFID & IoT."
-                    description="Kelola perubahan status aset dengan kode RFID atau aksi manual. Pembaca RFID dapat digunakan sebagai input keyboard; integrasi ESP32 belum diaktifkan."
+                    description="Kelola perubahan status aset melalui RFID atau aksi manual, serta kirim perintah restart ke ESP-12F yang tersambung ke Wi-Fi."
                     contextLabel="Kontrol status aset"
                     icon="rfid"
-                    statusLabel="Mode simulasi RFID"
+                    statusLabel="Kontrol RFID & ESP-12F"
                     metrics={[]}
                 />
                 <DashboardMetricGrid metrics={metrics} />
@@ -349,6 +375,18 @@ export default function RfidManagementPage() {
                             <Icon name="mouse-pointer-click" size={16} />
                             Ubah manual
                         </button>
+                        <button
+                            type="button"
+                            onClick={() => setMode('device')}
+                            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                                mode === 'device'
+                                    ? 'bg-neutral-900 text-white'
+                                    : 'border border-neutral-200 text-neutral-700 hover:bg-neutral-50'
+                            }`}
+                        >
+                            <Icon name="refresh-cw" size={16} />
+                            Perangkat RFID
+                        </button>
                     </div>
 
                     {mode === 'rfid' ? (
@@ -396,6 +434,38 @@ export default function RfidManagementPage() {
                                 {submitting ? 'Memproses...' : 'Pindai RFID'}
                             </button>
                         </form>
+                    ) : mode === 'device' ? (
+                        <div className="space-y-5 p-5 sm:p-8">
+                            <div>
+                                <h2 className="text-base font-semibold text-neutral-900">
+                                    Perangkat RFID ESP-12F
+                                </h2>
+                                <p className="mt-1 max-w-2xl text-sm leading-6 text-neutral-500">
+                                    Restart jarak jauh hanya bekerja saat ESP
+                                    menyala dan tersambung ke internet. Perangkat
+                                    memeriksa perintah setiap 10 detik. Ini
+                                    melakukan restart perangkat lunak, bukan
+                                    memutus daya.
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => void resetDevice()}
+                                disabled={resettingDevice}
+                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 transition hover:border-red-300 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <Icon
+                                    name="refresh-cw"
+                                    size={16}
+                                    className={
+                                        resettingDevice ? 'animate-spin' : ''
+                                    }
+                                />
+                                {resettingDevice
+                                    ? 'Mengirim perintah...'
+                                    : 'Restart ESP-12F'}
+                            </button>
+                        </div>
                     ) : (
                         <div className="space-y-4 p-5">
                             <div>

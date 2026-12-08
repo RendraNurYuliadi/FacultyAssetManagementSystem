@@ -1,4 +1,3 @@
-import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import type { UserNotification } from '@/lib/server/activity';
@@ -15,6 +14,7 @@ import {
     rollbackRfidReturnAvailability,
 } from '@/lib/server/rfid-returns';
 import type { ReturnDocument } from '@/lib/server/returns';
+import { authorizeRfidDeviceRequest } from '@/lib/server/rfid-device-control';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -44,25 +44,9 @@ function normalizeRfid(value: string) {
     return value.trim().replace(/\s/g, '').toUpperCase();
 }
 
-function isAuthorized(request: Request) {
-    const expectedToken = process.env.RFID_DEVICE_TOKEN;
-    if (!expectedToken || expectedToken.length < 32) return null;
-
-    const authorization = request.headers.get('authorization') ?? '';
-    const match = /^Bearer ([\x21-\x7e]+)$/.exec(authorization);
-    if (!match) return false;
-
-    const supplied = Buffer.from(match[1], 'utf8');
-    const expected = Buffer.from(expectedToken, 'utf8');
-    return (
-        supplied.length === expected.length &&
-        timingSafeEqual(supplied, expected)
-    );
-}
-
 export async function POST(request: Request) {
     try {
-        const authorized = isAuthorized(request);
+        const authorized = authorizeRfidDeviceRequest(request);
         if (authorized === null) {
             return errorResponse(
                 'RFID_DEVICE_TOKEN belum dikonfigurasi dengan benar di server.',
