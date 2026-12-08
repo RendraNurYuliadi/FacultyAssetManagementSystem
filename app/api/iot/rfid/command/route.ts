@@ -5,7 +5,9 @@ import {
     authorizeRfidDeviceRequest,
     RFID_DEVICE_COMMANDS_COLLECTION,
     RFID_DEVICE_ID,
+    RFID_DEVICE_STATUS_COLLECTION,
     type RfidDeviceCommand,
+    type RfidDeviceStatusDocument,
 } from '@/lib/server/rfid-device-control';
 
 export const runtime = 'nodejs';
@@ -36,6 +38,23 @@ export async function GET(request: Request) {
         }
 
         const db = await getDb();
+        const statusCollection = db.collection<RfidDeviceStatusDocument>(
+            RFID_DEVICE_STATUS_COLLECTION,
+        );
+        await statusCollection.updateOne(
+            { _id: RFID_DEVICE_ID },
+            {
+                $set: { lastSeenAt: new Date() },
+                $setOnInsert: {
+                    state: 'ready',
+                    message: 'ESP online, menunggu kartu.',
+                    lastEventAt: new Date(),
+                    events: [],
+                },
+            },
+            { upsert: true },
+        );
+
         const commands = db.collection<RfidDeviceCommand>(
             RFID_DEVICE_COMMANDS_COLLECTION,
         );

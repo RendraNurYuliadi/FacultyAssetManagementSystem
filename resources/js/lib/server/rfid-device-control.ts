@@ -3,6 +3,9 @@ import { timingSafeEqual } from 'node:crypto';
 
 export const RFID_DEVICE_ID = 'fams-rfid-esp12f-01';
 export const RFID_DEVICE_COMMANDS_COLLECTION = 'rfid_device_commands';
+export const RFID_DEVICE_STATUS_COLLECTION = 'rfid_device_status';
+
+export type RfidDeviceState = 'ready' | 'processing' | 'success' | 'failed';
 
 export type RfidDeviceCommand = {
     _id: string;
@@ -11,6 +14,22 @@ export type RfidDeviceCommand = {
     requestedAt: Date;
     expiresAt: Date;
     requestedBy: string;
+};
+
+export type RfidDeviceEvent = {
+    id: string;
+    state: RfidDeviceState;
+    message: string;
+    occurredAt: Date;
+};
+
+export type RfidDeviceStatusDocument = {
+    _id: string;
+    state: RfidDeviceState;
+    message: string;
+    lastSeenAt: Date;
+    lastEventAt: Date;
+    events: RfidDeviceEvent[];
 };
 
 export function isRfidDeviceTokenConfigured() {

@@ -19,6 +19,28 @@ type RfidAsset = {
     status: string;
 };
 
+type RfidDeviceState =
+    | 'offline'
+    | 'ready'
+    | 'processing'
+    | 'success'
+    | 'failed';
+
+type RfidDeviceEvent = {
+    id: string;
+    state: Exclude<RfidDeviceState, 'offline'>;
+    message: string;
+    occurredAt: string;
+};
+
+type RfidDeviceStatus = {
+    online: boolean;
+    state: RfidDeviceState;
+    message: string;
+    lastSeenAt: string | null;
+    events: RfidDeviceEvent[];
+};
+
 type ReturnAsset = {
     id: string;
     inspectedAt?: string;
@@ -39,6 +61,22 @@ type ManualAsset = RfidAsset & {
 const inputClass =
     'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-500 focus:ring-2 focus:ring-neutral-100';
 
+const deviceStateLabels: Record<RfidDeviceState, string> = {
+    offline: 'Perangkat offline',
+    ready: 'Menunggu kartu',
+    processing: 'Sedang memproses scan',
+    success: 'Scan berhasil',
+    failed: 'Scan gagal',
+};
+
+const deviceStateStyles: Record<RfidDeviceState, string> = {
+    offline: 'border-neutral-200 bg-neutral-50 text-neutral-700',
+    ready: 'border-orange-200 bg-orange-50 text-orange-800',
+    processing: 'border-blue-200 bg-blue-50 text-blue-800',
+    success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    failed: 'border-red-200 bg-red-50 text-red-800',
+};
+
 function normalizeRfid(value: string) {
     return value.trim().replace(/\s/g, '').toUpperCase();
 }
@@ -54,6 +92,14 @@ export default function RfidManagementPage() {
     const [search, setSearch] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [resettingDevice, setResettingDevice] = useState(false);
+    const [deviceStatus, setDeviceStatus] = useState<RfidDeviceStatus>({
+        online: false,
+        state: 'offline',
+        message: 'Belum ada sinyal dari ESP.',
+        lastSeenAt: null,
+        events: [],
+    });
+    const [deviceStatusError, setDeviceStatusError] = useState('');
     const [updatingAssetId, setUpdatingAssetId] = useState('');
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
@@ -85,6 +131,42 @@ export default function RfidManagementPage() {
             active = false;
         };
     }, [reloadKey]);
+
+    useEffect(() => {
+        if (mode !== 'device') return;
+
+        let active = true;
+        let checking = false;
+        const checkStatus = async () => {
+            if (checking) return;
+            checking = true;
+            try {
+                const status = await managementRequest<RfidDeviceStatus>(
+                    '/api/rfid/device/status',
+                );
+                if (active) {
+                    setDeviceStatus(status);
+                    setDeviceStatusError('');
+                }
+            } catch (cause) {
+                if (active) {
+                    setDeviceStatusError(managementErrorMessage(cause));
+                }
+            } finally {
+                checking = false;
+            }
+        };
+
+        void checkStatus();
+        const interval = window.setInterval(() => {
+            void checkStatus();
+        }, 2000);
+
+        return () => {
+            active = false;
+            window.clearInterval(interval);
+        };
+    }, [mode]);
 
     const manualAssets = useMemo(() => {
         const query = search.trim().toLowerCase();
@@ -447,6 +529,109 @@ export default function RfidManagementPage() {
                                     melakukan restart perangkat lunak, bukan
                                     memutus daya.
                                 </p>
+                            </div>
+                            <div
+                                aria-live="polite"
+                                className={`rounded-2xl border p-4 ${deviceStateStyles[deviceStatus.state]}`}
+                            >
+                                <div className="flex items-start gap-3">
+                                    <span
+                                        className={`mt-1 inline-flex size-3 shrink-0 rounded-full ${
+                                            deviceStatus.state === 'processing'
+                                                ? 'animate-ping bg-blue-500'
+                                                : deviceStatus.state ===
+                                                    'success'
+                                                  ? 'animate-pulse bg-emerald-500'
+                                                  : deviceStatus.state ===
+                                                      'failed'
+                                                    ? 'animate-pulse bg-red-500'
+                                                    : deviceStatus.online
+                                                      ? 'bg-emerald-500'
+                                                      : 'bg-neutral-400'
+                                        }`}
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                        <p className="font-semibold">
+                                            {deviceStateLabels[
+                                                deviceStatus.state
+                                            ]}
+                                        </p>
+                                        <p className="mt-1 text-sm opacity-80">
+                                            {deviceStatusError ||
+                                                deviceStatus.message}
+                                        </p>
+                                        <p className="mt-2 text-xs opacity-70">
+                                            Sinyal terakhir:{' '}
+                                            {deviceStatus.lastSeenAt
+                                                ? new Date(
+                                                      deviceStatus.lastSeenAt,
+                                                  ).toLocaleTimeString(
+                                                      'id-ID',
+                                                  )
+                                                : 'belum diterima'}
+                                        </p>
+                                    </div>
+                                    {deviceStatus.state === 'processing' && (
+                                        <Icon
+                                            name="refresh-cw"
+                                            size={17}
+                                            className="shrink-0 animate-spin"
+                                        />
+                                    )}
+                                </div>
+                            </div>
+                            <div className="rounded-2xl border border-neutral-200 bg-white p-4">
+                                <h3 className="text-sm font-semibold text-neutral-900">
+                                    Aktivitas sensor terbaru
+                                </h3>
+                                {deviceStatus.events.length ? (
+                                    <ul className="mt-3 space-y-3">
+                                        {deviceStatus.events.map((event) => (
+                                            <li
+                                                key={event.id}
+                                                className="flex items-start gap-3 text-sm"
+                                            >
+                                                <span
+                                                    className={`mt-1.5 size-2 shrink-0 rounded-full ${
+                                                        event.state ===
+                                                        'success'
+                                                            ? 'bg-emerald-500'
+                                                            : event.state ===
+                                                                'failed'
+                                                              ? 'bg-red-500'
+                                                              : event.state ===
+                                                                  'processing'
+                                                                ? 'animate-pulse bg-blue-500'
+                                                                : 'bg-orange-500'
+                                                    }`}
+                                                />
+                                                <span className="min-w-0 flex-1 text-neutral-700">
+                                                    <span className="font-medium">
+                                                        {
+                                                            deviceStateLabels[
+                                                                event.state
+                                                            ]
+                                                        }
+                                                    </span>
+                                                    <span className="block text-xs text-neutral-500">
+                                                        {event.message}
+                                                    </span>
+                                                </span>
+                                                <time className="shrink-0 text-xs text-neutral-400">
+                                                    {new Date(
+                                                        event.occurredAt,
+                                                    ).toLocaleTimeString(
+                                                        'id-ID',
+                                                    )}
+                                                </time>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="mt-2 text-sm text-neutral-500">
+                                        Belum ada scan dari sensor.
+                                    </p>
+                                )}
                             </div>
                             <button
                                 type="button"
