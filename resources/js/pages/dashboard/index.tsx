@@ -468,6 +468,10 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
         setCurrentDate(new Date(year, month + amount, 1));
     }
 
+    function changeYear(amount: number) {
+        setCurrentDate(new Date(year + amount, month, 1));
+    }
+
     function selectDate(date: string) {
         setSelectedDate(date);
         const firstBooking = bookings.find(
@@ -527,64 +531,103 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                 </div>
             </div>
 
-            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_330px]">
-                <div className="min-w-0 overflow-hidden rounded-[1.5rem] border border-orange-200/80 bg-white shadow-[0_12px_45px_rgba(194,65,12,0.05)]">
-                    <div className="relative mb-0 flex items-center justify-between gap-3 overflow-hidden bg-charcoal-900 px-4 py-5 text-white sm:px-6">
-                        <div className="pointer-events-none absolute -top-24 -right-8 size-56 rounded-full bg-orange-500/20 blur-3xl" />
-                        <div>
-                            <p className="text-[9px] font-semibold uppercase tracking-widest text-orange-300">
-                                Kalender overview
-                            </p>
-                            <h3 className="mt-1 text-xl font-bold tracking-tight text-white sm:text-2xl">
-                                {monthNames[month]} <span className="text-orange-400">{year}</span>
-                            </h3>
-                            <p className="mt-1 text-[10px] text-gray-400">
-                                {monthlyBookings.length} jadwal pada bulan ini
-                            </p>
-                        </div>
-                        <div className="relative flex items-center gap-1">
-                            <button
-                                type="button"
-                                onClick={() => changeMonth(-1)}
-                                aria-label="Bulan sebelumnya"
-                                className="flex size-9 items-center justify-center rounded-lg border border-white/15 text-lg text-gray-300 transition hover:border-orange-400 hover:bg-orange-500 hover:text-white"
-                            >
-                                ‹
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => changeMonth(1)}
-                                aria-label="Bulan berikutnya"
-                                className="flex size-9 items-center justify-center rounded-lg border border-white/15 text-lg text-gray-300 transition hover:border-orange-400 hover:bg-orange-500 hover:text-white"
-                            >
-                                ›
-                            </button>
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_350px]">
+                <div className="min-w-0 overflow-hidden rounded-[1.75rem] border border-orange-200/80 bg-white shadow-[0_12px_45px_rgba(194,65,12,0.07)]">
+                    <div className="relative overflow-hidden bg-charcoal-900 px-5 py-6 text-white sm:px-7">
+                        <div className="pointer-events-none absolute -top-24 -right-10 size-64 rounded-full bg-orange-500/20 blur-3xl" />
+                        <div className="pointer-events-none absolute right-1/3 -bottom-20 size-40 rounded-full bg-orange-500/10 blur-2xl" />
+                        <div className="relative flex flex-wrap items-center justify-between gap-5">
+                            <div>
+                                <div className="flex items-center gap-2">
+                                    <span className="size-2 rounded-full bg-[#F97316]" />
+                                    <p className="text-[9px] font-semibold tracking-[0.2em] text-orange-300 uppercase">
+                                        Calendar Overview
+                                    </p>
+                                </div>
+                                <h3 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+                                    {monthNames[month]}{' '}
+                                    <span className="text-orange-400">
+                                        {year}
+                                    </span>
+                                </h3>
+                                <p className="mt-1.5 text-xs text-gray-400">
+                                    {monthlyBookings.length} jadwal tercatat
+                                    pada bulan ini
+                                </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => changeYear(-1)}
+                                    aria-label="Tahun sebelumnya"
+                                    className="flex size-9 items-center justify-center rounded-xl border border-white/15 text-gray-300 transition hover:border-orange-400 hover:bg-orange-500 hover:text-white"
+                                >
+                                    «
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => changeMonth(-1)}
+                                    aria-label="Bulan sebelumnya"
+                                    className="flex size-9 items-center justify-center rounded-xl border border-white/15 text-lg text-gray-300 transition hover:border-orange-400 hover:bg-orange-500 hover:text-white"
+                                >
+                                    ‹
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => changeMonth(1)}
+                                    aria-label="Bulan berikutnya"
+                                    className="flex size-9 items-center justify-center rounded-xl border border-white/15 text-lg text-gray-300 transition hover:border-orange-400 hover:bg-orange-500 hover:text-white"
+                                >
+                                    ›
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => changeYear(1)}
+                                    aria-label="Tahun berikutnya"
+                                    className="flex size-9 items-center justify-center rounded-xl border border-white/15 text-gray-300 transition hover:border-orange-400 hover:bg-orange-500 hover:text-white"
+                                >
+                                    »
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={goToToday}
+                                    className="ml-1 rounded-xl bg-[#F97316] px-4 py-2.5 text-[10px] font-bold text-white transition hover:bg-[#EA580C]"
+                                >
+                                    Hari ini
+                                </button>
+                            </div>
                         </div>
                     </div>
-                    <div className="p-3 sm:p-5">
-                    <div className="mb-4 flex flex-wrap gap-4 rounded-xl bg-[#FFF7ED] px-4 py-3">
-                        {[
-                            { label: 'Tanggal dipilih', color: '#F97316' },
-                            { label: 'Hari ini', color: '#EA580C' },
-                            { label: 'Peminjaman', color: '#C2410C' },
-                        ].map((item, index) => (
-                            <span
-                                key={item.label}
-                                className="inline-flex items-center gap-2 text-[10px] font-medium text-gray-700"
-                            >
-                                <span
-                                    className={`size-2.5 rounded-full ${index === 1 ? 'border-2 border-orange-600 bg-white' : ''}`}
-                                    style={index === 1 ? undefined : { backgroundColor: item.color }}
-                                />
-                                {item.label}
+                    <div className="p-3 sm:p-6">
+                    <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl bg-[#FFF7ED] px-4 py-3">
+                        <span className="inline-flex items-center gap-2">
+                            <span className="size-3 rounded-full bg-[#F97316]" />
+                            <span className="text-[10px] font-medium text-gray-700">
+                                Tanggal dipilih
                             </span>
-                        ))}
+                        </span>
+                        <span className="inline-flex items-center gap-2">
+                            <span className="size-3 rounded-full border-2 border-[#EA580C] bg-white" />
+                            <span className="text-[10px] font-medium text-gray-700">
+                                Hari ini
+                            </span>
+                        </span>
+                        <span className="inline-flex items-center gap-2">
+                            <span className="size-3 rounded-sm bg-[#C2410C]" />
+                            <span className="text-[10px] font-medium text-gray-700">
+                                Ada peminjaman
+                            </span>
+                        </span>
                     </div>
                     <div className="grid grid-cols-7 border-b border-orange-100 pb-3">
-                        {weekdays.map((day) => (
+                        {weekdays.map((day, index) => (
                             <div
                                 key={day}
-                                className="text-center text-[10px] font-bold text-neutral-400"
+                                className={`text-center text-[10px] font-bold sm:text-xs ${
+                                    index === 0 || index === 6
+                                        ? 'text-[#EA580C]'
+                                        : 'text-gray-500'
+                                }`}
                             >
                                 {day}
                             </div>
@@ -604,11 +647,11 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                             return (
                                 <div
                                     key={cell.date || `empty-${index}`}
-                                    className={`group relative min-h-[94px] border-b border-r border-orange-100/70 p-1.5 text-left transition sm:min-h-[126px] sm:p-2 ${
+                                    className={`group relative min-h-[88px] border-r border-b border-orange-100/70 p-1.5 text-left transition duration-200 sm:min-h-[118px] sm:p-2 ${
                                         cell.outside
-                                            ? 'cursor-default bg-gray-50/50'
+                                            ? 'cursor-default bg-gray-50/40'
                                             : 'cursor-pointer hover:bg-orange-50/60'
-                                    } ${isSelected ? 'z-10 bg-orange-50 ring-2 ring-inset ring-orange-500' : ''}`}
+                                    } ${isSelected ? 'z-10 bg-orange-50 ring-2 ring-inset ring-[#F97316]' : ''}`}
                                 >
                                     <button
                                         type="button"
@@ -623,17 +666,25 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                         className="absolute inset-0 z-0 h-full w-full rounded-none"
                                     >
                                         <span
-                                            className={`absolute left-1 top-1 flex size-7 items-center justify-center rounded-full text-[10px] font-semibold transition sm:left-2 sm:top-2 sm:size-8 sm:text-sm ${
+                                            className={`absolute left-1 top-1 flex size-7 items-center justify-center rounded-full text-[10px] font-bold transition sm:left-2 sm:top-2 sm:size-8 sm:text-sm ${
                                                 isSelected
-                                                    ? 'bg-orange-500 text-white shadow-sm'
+                                                    ? 'bg-[#F97316] text-white shadow-md shadow-orange-200'
                                                     : isToday
-                                                      ? 'border-2 border-orange-600 text-orange-800'
-                                                      : 'text-neutral-700 group-hover:bg-orange-100'
+                                                      ? 'border-2 border-[#EA580C] bg-white text-[#C2410C]'
+                                                      : index % 7 === 0 ||
+                                                          index % 7 === 6
+                                                        ? 'text-[#C2410C] group-hover:bg-orange-100'
+                                                        : 'text-gray-700 group-hover:bg-orange-100'
                                             }`}
                                         >
                                             {cell.day || ''}
                                         </span>
                                     </button>
+                                    {isToday && (
+                                        <span className="absolute top-2 right-1 z-10 hidden rounded-full bg-orange-100 px-1.5 py-0.5 text-[9px] font-bold text-[#C2410C] sm:inline">
+                                            TODAY
+                                        </span>
+                                    )}
                                     <div className="pointer-events-none relative z-10 mt-10 space-y-1.5 sm:mt-12">
                                         {dayBookings.slice(0, 1).map((booking) => (
                                             <button
@@ -676,14 +727,16 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                     ),
                                                 }}
                                             >
-                                                <FallbackImage
-                                                    src={booking.assets[0]?.image}
-                                                    fallback="asset"
-                                                    alt=""
-                                                    loading="lazy"
-                                                    className="size-5 shrink-0 rounded object-cover sm:size-6"
+                                                <span
+                                                    className="size-1.5 shrink-0 rounded-full"
+                                                    style={{
+                                                        backgroundColor:
+                                                            bookingColor(
+                                                                booking.status,
+                                                            ),
+                                                    }}
                                                 />
-                                                <span className="block truncate">
+                                                <span className="block truncate text-[9px] leading-tight font-bold sm:text-[10px]">
                                                     {booking.asset}
                                                 </span>
                                             </button>
@@ -715,7 +768,7 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                             </span>
                         ))}
                     </div>
-                </div>
+                    </div>
                 </div>
 
                 <aside className="flex min-w-0 flex-col rounded-[1.5rem] border border-orange-200/80 bg-white p-4 shadow-[0_12px_45px_rgba(194,65,12,0.05)] sm:p-5">
