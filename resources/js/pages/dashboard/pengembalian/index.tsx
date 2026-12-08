@@ -474,7 +474,7 @@ export default function PengembalianPage() {
 
                                         <label className="block space-y-2">
                                             <span className="text-sm font-medium text-neutral-700">
-                                                Foto bukti pengembalian
+                                                Foto bukti pengembalian (Opsional)
                                             </span>
                                             <input
                                                 type="file"
@@ -484,7 +484,7 @@ export default function PengembalianPage() {
                                                 className={`${inputClass} file:mr-3 file:rounded-lg file:border-0 file:bg-neutral-100 file:px-3 file:py-2 file:text-xs file:font-semibold`}
                                             />
                                             <span className="block text-xs text-neutral-500">
-                                                JPG, PNG, atau WEBP; maksimal 10
+                                                Boleh dikosongkan. JPG, PNG, atau WEBP; maksimal 10
                                                 foto, 5 MB per foto.
                                             </span>
                                         </label>

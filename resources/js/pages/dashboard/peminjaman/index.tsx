@@ -3062,11 +3062,12 @@ export default function PeminjamanIndex() {
                                 onSubmit={handleSubmit}
                                 className="flex min-h-0 flex-1 flex-col"
                             >
-                                <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-7">
-                                    {renderStepContent()}
-
-                                    {formError && (
-                                        <div className="mt-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                                {formError && (
+                                    <div className="shrink-0 px-5 pt-4 sm:px-7">
+                                        <div
+                                            role="alert"
+                                            className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+                                        >
                                             <Icon
                                                 name="alert-circle"
                                                 size={17}
@@ -3102,7 +3103,11 @@ export default function PeminjamanIndex() {
                                                 )}
                                             </div>
                                         </div>
-                                    )}
+                                    </div>
+                                )}
+
+                                <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-7">
+                                    {renderStepContent()}
                                 </div>
 
                                 {/* Footer Navigation */}
