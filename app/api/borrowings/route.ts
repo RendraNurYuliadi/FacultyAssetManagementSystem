@@ -311,16 +311,6 @@ function validateRequest(
     if (!profile.hasAvatar && !readUpload(form, 'photo')) {
         return { ok: false, error: 'Foto profil peminjam wajib diunggah.' };
     }
-    if (!readUpload(form, 'identityDocument')) {
-        return { ok: false, error: 'Kartu identitas wajib diunggah.' };
-    }
-    if (!readUpload(form, 'applicationLetter')) {
-        return { ok: false, error: 'Surat pengajuan peminjaman wajib diunggah.' };
-    }
-    if (category !== 'Individu' && !readUpload(form, 'organizationLetter')) {
-        return { ok: false, error: 'Surat pengantar organisasi wajib diunggah.' };
-    }
-
     return {
         ok: true,
         assets,

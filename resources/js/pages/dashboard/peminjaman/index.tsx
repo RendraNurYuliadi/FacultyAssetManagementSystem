@@ -230,7 +230,6 @@ const emptyForm = {
     endDate: '',
     endTime: '',
     returnDate: '',
-    notes: '',
 
     // Step 5: Dokumen
     identityDocument: null as File | null,
@@ -273,7 +272,7 @@ const steps = [
     {
         title: 'Dokumen Pendukung',
         description:
-            'Unggah surat pengajuan, kartu identitas, dan dokumen pendukung yang diminta.',
+            'Unggah dokumen pendukung jika tersedia. Semua dokumen bersifat opsional.',
         icon: 'file-text' as IconName,
     },
     {
@@ -1001,23 +1000,6 @@ export default function PeminjamanIndex() {
         }
 
         if (step === 4) {
-            const missingDocuments: string[] = [];
-            if (!form.applicationLetter) {
-                missingDocuments.push('Surat Pengajuan Peminjaman');
-            }
-            if (!form.identityDocument) {
-                missingDocuments.push('Kartu Identitas');
-            }
-            if (
-                form.borrowingCategory !== 'Individu' &&
-                !form.organizationLetter
-            ) {
-                missingDocuments.push('Surat Pengantar Organisasi');
-            }
-            if (missingDocuments.length) {
-                message = `Sebelum melanjutkan, unggah dokumen wajib: ${missingDocuments.join(', ')}.`;
-            }
-
             const files = [
                 form.photo,
                 form.identityDocument,
@@ -1106,7 +1088,6 @@ export default function PeminjamanIndex() {
             'endDate',
             'endTime',
             'returnDate',
-            'notes',
         ];
         for (const field of textFields) {
             requestData.append(field, String(form[field]));
@@ -1507,6 +1488,8 @@ export default function PeminjamanIndex() {
                             description="Pilih barang dan ruangan sekaligus. Atur jumlah setiap aset secara terpisah."
                         />
 
+                        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.9fr)]">
+                            <div className="min-w-0">
                         <div className="mb-5 grid grid-cols-2 gap-3">
                             {(['Barang', 'Ruangan'] as AssetType[]).map(
                                 (type) => (
@@ -1816,12 +1799,16 @@ export default function PeminjamanIndex() {
                                 </div>
                             </div>
                         </div>
+                            </div>
 
-                        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                            <div className="sm:col-span-2">
+                            <aside className="min-w-0 rounded-xl border border-gray-200 bg-white p-4">
+                                <h4 className="mb-4 text-sm font-semibold text-gray-800">
+                                    Informasi Penggunaan
+                                </h4>
+                                <div className="space-y-4">
                                 <Field label="Tujuan Penggunaan" required>
                                     <textarea
-                                        rows={3}
+                                        rows={5}
                                         value={form.purpose}
                                         onChange={(e) =>
                                             updateForm(
@@ -1833,41 +1820,40 @@ export default function PeminjamanIndex() {
                                         className={inputClass}
                                     />
                                 </Field>
-                            </div>
 
-                            <Field
-                                label="Lokasi Penggunaan (Opsional)"
-                            >
-                                <input
-                                    value={form.usageLocation}
-                                    onChange={(e) =>
-                                        updateForm(
-                                            'usageLocation',
-                                            e.target.value,
-                                        )
-                                    }
-                                    placeholder="Contoh: Gedung FTI Lantai 2"
-                                    className={inputClass}
-                                />
-                            </Field>
+                                    <Field label="Lokasi Penggunaan (Opsional)">
+                                        <input
+                                            value={form.usageLocation}
+                                            onChange={(e) =>
+                                                updateForm(
+                                                    'usageLocation',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder="Contoh: Gedung FTI Lantai 2"
+                                            className={inputClass}
+                                        />
+                                    </Field>
 
-                            {hasSelectedRooms && (
-                                <Field label="Perkiraan Jumlah Peserta (Opsional)">
-                                    <input
-                                        type="number"
-                                        min={1}
-                                        value={form.participantCount}
-                                        onChange={(e) =>
-                                            updateForm(
-                                                'participantCount',
-                                                e.target.value,
-                                            )
-                                        }
-                                        placeholder="Contoh: 30"
-                                        className={inputClass}
-                                    />
-                                </Field>
-                            )}
+                                    {hasSelectedRooms && (
+                                        <Field label="Perkiraan Jumlah Peserta (Opsional)">
+                                            <input
+                                                type="number"
+                                                min={1}
+                                                value={form.participantCount}
+                                                onChange={(e) =>
+                                                    updateForm(
+                                                        'participantCount',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="Contoh: 30"
+                                                className={inputClass}
+                                            />
+                                        </Field>
+                                    )}
+                                </div>
+                            </aside>
                         </div>
                     </div>
                 );
@@ -1885,6 +1871,14 @@ export default function PeminjamanIndex() {
                                 <input
                                     type="date"
                                     value={form.borrowDate}
+                                    onClick={(event) => {
+                                        if (
+                                            typeof event.currentTarget
+                                                .showPicker === 'function'
+                                        ) {
+                                            event.currentTarget.showPicker();
+                                        }
+                                    }}
                                     onChange={(e) =>
                                         updateForm(
                                             'borrowDate',
@@ -1899,6 +1893,14 @@ export default function PeminjamanIndex() {
                                 <input
                                     type="time"
                                     value={form.startTime}
+                                    onClick={(event) => {
+                                        if (
+                                            typeof event.currentTarget
+                                                .showPicker === 'function'
+                                        ) {
+                                            event.currentTarget.showPicker();
+                                        }
+                                    }}
                                     onChange={(e) =>
                                         updateForm(
                                             'startTime',
@@ -1914,6 +1916,14 @@ export default function PeminjamanIndex() {
                                     type="date"
                                     min={form.borrowDate || undefined}
                                     value={form.endDate}
+                                    onClick={(event) => {
+                                        if (
+                                            typeof event.currentTarget
+                                                .showPicker === 'function'
+                                        ) {
+                                            event.currentTarget.showPicker();
+                                        }
+                                    }}
                                     onChange={(e) =>
                                         updateForm(
                                             'endDate',
@@ -1928,26 +1938,20 @@ export default function PeminjamanIndex() {
                                 <input
                                     type="time"
                                     value={form.endTime}
+                                    onClick={(event) => {
+                                        if (
+                                            typeof event.currentTarget
+                                                .showPicker === 'function'
+                                        ) {
+                                            event.currentTarget.showPicker();
+                                        }
+                                    }}
                                     onChange={(e) =>
                                         updateForm('endTime', e.target.value)
                                     }
                                     className={inputClass}
                                 />
                             </Field>
-
-                            <div className="sm:col-span-2">
-                                <Field label="Catatan Tambahan (Opsional)">
-                                    <textarea
-                                        rows={3}
-                                        value={form.notes}
-                                        onChange={(e) =>
-                                            updateForm('notes', e.target.value)
-                                        }
-                                        placeholder="Informasi tambahan terkait jadwal atau penggunaan aset..."
-                                        className={inputClass}
-                                    />
-                                </Field>
-                            </div>
                         </div>
                     </div>
                 );
@@ -1957,26 +1961,24 @@ export default function PeminjamanIndex() {
                     <div>
                         <SectionHeading
                             title="Dokumen Pendukung"
-                            description="Unggah dokumen untuk membantu proses verifikasi pengajuan."
+                            description="Unggah dokumen jika tersedia. Semua dokumen bersifat opsional."
                         />
 
                         <div className="grid gap-4 md:grid-cols-2">
                             <FileUpload
-                                label="Surat Pengajuan Peminjaman"
+                                label="Surat Pengajuan Peminjaman (Opsional)"
                                 file={form.applicationLetter}
                                 onChange={(file) =>
                                     updateForm('applicationLetter', file)
                                 }
-                                required
                             />
 
                             <FileUpload
-                                label="Kartu Identitas (KTM / KTP / Kartu Pegawai)"
+                                label="Kartu Identitas (KTM / KTP / Kartu Pegawai) (Opsional)"
                                 file={form.identityDocument}
                                 onChange={(file) =>
                                     updateForm('identityDocument', file)
                                 }
-                                required
                             />
 
                             <FileUpload
@@ -1989,7 +1991,7 @@ export default function PeminjamanIndex() {
 
                             {form.borrowingCategory !== 'Individu' && (
                                 <FileUpload
-                                    label="Surat Pengantar Organisasi"
+                                    label="Surat Pengantar Organisasi (Opsional)"
                                     file={form.organizationLetter}
                                     onChange={(file) =>
                                         updateForm(
@@ -1997,7 +1999,6 @@ export default function PeminjamanIndex() {
                                             file,
                                         )
                                     }
-                                    required
                                 />
                             )}
 
@@ -2247,12 +2248,6 @@ export default function PeminjamanIndex() {
                                         label="Lokasi Penggunaan"
                                         value={form.usageLocation}
                                     />
-                                    <div className="sm:col-span-2">
-                                        <DetailItem
-                                            label="Catatan Tambahan"
-                                            value={form.notes}
-                                        />
-                                    </div>
                                 </div>
 
                                 <div
