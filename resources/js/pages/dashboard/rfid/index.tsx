@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '@/components/layouts/DashboardLayout';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
 import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
@@ -77,20 +77,14 @@ const deviceStateStyles: Record<RfidDeviceState, string> = {
     failed: 'border-red-200 bg-red-50 text-red-800',
 };
 
-function normalizeRfid(value: string) {
-    return value.trim().replace(/\s/g, '').toUpperCase();
-}
-
 export default function RfidManagementPage() {
     const [assets, setAssets] = useState<RfidAsset[]>([]);
     const [returns, setReturns] = useState<ReturnRequest[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
-    const [mode, setMode] = useState<'rfid' | 'manual' | 'device'>('rfid');
-    const [rfidCode, setRfidCode] = useState('');
+    const [mode, setMode] = useState<'manual' | 'device'>('device');
     const [search, setSearch] = useState('');
-    const [submitting, setSubmitting] = useState(false);
     const [resettingDevice, setResettingDevice] = useState(false);
     const [deviceStatus, setDeviceStatus] = useState<RfidDeviceStatus>({
         online: false,
@@ -233,61 +227,6 @@ export default function RfidManagementPage() {
             description: 'Aset dengan kode terdaftar',
         },
     ];
-
-    async function scanRfid(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        setError('');
-        setNotice('');
-        const scannedCode = rfidCode.trim();
-        if (!scannedCode) {
-            setError('Pindai atau masukkan kode RFID terlebih dahulu.');
-            return;
-        }
-
-        const asset = assets.find(
-            (item) => normalizeRfid(item.rfidCode) === normalizeRfid(scannedCode),
-        );
-        if (!asset) {
-            setError('Kode RFID tidak cocok dengan aset mana pun.');
-            return;
-        }
-
-        if (
-            asset.status !== 'Diproses Peminjam' &&
-            asset.status !== 'Diproses Pengembalian'
-        ) {
-            setError(
-                asset.status === 'Dipinjam'
-                    ? 'Ajukan pengembalian terlebih dahulu. Setelah aset berstatus Diproses Pengembalian dan pemeriksaannya selesai, pindai RFID untuk mengubahnya menjadi Tersedia.'
-                    : `RFID hanya dapat mengubah Diproses Peminjam menjadi Dipinjam atau Diproses Pengembalian menjadi Tersedia. Status aset saat ini: ${asset.status}.`,
-            );
-            return;
-        }
-
-        setSubmitting(true);
-        try {
-            const result = await managementRequest<{
-                asset: { status: string };
-            }>('/api/rfid/assets', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    method: 'rfid',
-                    rfidCode: scannedCode,
-                }),
-            });
-            setNotice(
-                `${asset.name}: status berubah dari ${asset.status} menjadi ${result.asset.status}.`,
-            );
-
-            setRfidCode('');
-            setReloadKey((value) => value + 1);
-        } catch (cause) {
-            setError(managementErrorMessage(cause));
-        } finally {
-            setSubmitting(false);
-        }
-    }
 
     async function updateManually(asset: ManualAsset) {
         let returnRequestId: string | undefined;
@@ -435,15 +374,15 @@ export default function RfidManagementPage() {
                     <div className="flex flex-wrap gap-2 border-b border-neutral-100 p-5">
                         <button
                             type="button"
-                            onClick={() => setMode('rfid')}
+                            onClick={() => setMode('device')}
                             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-                                mode === 'rfid'
+                                mode === 'device'
                                     ? 'bg-neutral-900 text-white'
                                     : 'border border-neutral-200 text-neutral-700 hover:bg-neutral-50'
                             }`}
                         >
-                            <Icon name="rfid" size={16} />
-                            Pindai RFID
+                            <Icon name="refresh-cw" size={16} />
+                            Perangkat RFID
                         </button>
                         <button
                             type="button"
@@ -457,66 +396,9 @@ export default function RfidManagementPage() {
                             <Icon name="mouse-pointer-click" size={16} />
                             Ubah manual
                         </button>
-                        <button
-                            type="button"
-                            onClick={() => setMode('device')}
-                            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-                                mode === 'device'
-                                    ? 'bg-neutral-900 text-white'
-                                    : 'border border-neutral-200 text-neutral-700 hover:bg-neutral-50'
-                            }`}
-                        >
-                            <Icon name="refresh-cw" size={16} />
-                            Perangkat RFID
-                        </button>
                     </div>
 
-                    {mode === 'rfid' ? (
-                        <form
-                            onSubmit={scanRfid}
-                            className="w-full space-y-5 p-5 sm:p-8"
-                        >
-                            <div className="text-center">
-                                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-800">
-                                    <Icon name="rfid" size={28} />
-                                </span>
-                                <h2 className="mt-4 text-lg font-semibold text-neutral-900">
-                                    Pindai kode RFID aset
-                                </h2>
-                                <p className="mt-2 text-sm leading-6 text-neutral-500">
-                                    Hubungkan RFID reader yang berfungsi sebagai
-                                    keyboard, lalu pindai kode. Untuk pengambilan
-                                    yang disetujui status berubah menjadi
-                                    Dipinjam. Untuk pengembalian, simpan
-                                    pemeriksaan kondisi lalu ubah status menjadi
-                                    Tersedia melalui tab Ubah manual.
-                                </p>
-                            </div>
-                            <label className="block space-y-2">
-                                <span className="text-sm font-medium text-neutral-700">
-                                    Kode RFID
-                                </span>
-                                <input
-                                    autoFocus
-                                    value={rfidCode}
-                                    onChange={(event) =>
-                                        setRfidCode(event.target.value)
-                                    }
-                                    maxLength={200}
-                                    placeholder="Pindai atau ketik kode RFID"
-                                    className={inputClass}
-                                />
-                            </label>
-                            <button
-                                type="submit"
-                                disabled={submitting || loading}
-                                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                <Icon name="search" size={16} />
-                                {submitting ? 'Memproses...' : 'Pindai RFID'}
-                            </button>
-                        </form>
-                    ) : mode === 'device' ? (
+                    {mode === 'device' ? (
                         <div className="space-y-5 p-5 sm:p-8">
                             <div>
                                 <h2 className="text-base font-semibold text-neutral-900">
