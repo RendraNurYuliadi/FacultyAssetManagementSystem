@@ -7,15 +7,20 @@ import {
     ensureBorrowingApprovalStatuses,
     type BorrowingDocument,
 } from '@/lib/server/borrowings';
+import { getBorrowingCalendarEnds } from '@/lib/server/borrowing-calendar';
 import { reportManagementError } from '@/lib/server/management';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-function publicCalendarBorrowing(borrowing: BorrowingDocument) {
+function publicCalendarBorrowing(
+    borrowing: BorrowingDocument,
+    calendarEnd: string,
+) {
     const data = displayBorrowing(borrowing);
     return {
         ...data,
+        calendarEnd,
         calendarRedacted: true,
         borrower: 'Peminjam lain',
         identity: '',
@@ -82,17 +87,21 @@ export async function GET() {
             })
             .sort({ createdAt: -1 })
             .toArray();
+        const calendarEnds = await getBorrowingCalendarEnds(db, borrowings);
 
         return NextResponse.json({
-            borrowings: borrowings.map((borrowing) =>
-                user.role === 'peminjam' &&
-                !borrowing.userId.equals(userId)
-                    ? publicCalendarBorrowing(borrowing)
+            borrowings: borrowings.map((borrowing) => {
+                const calendarEnd =
+                    calendarEnds.get(borrowing._id.toString()) ?? '';
+                return user.role === 'peminjam' &&
+                    !borrowing.userId.equals(userId)
+                    ? publicCalendarBorrowing(borrowing, calendarEnd)
                     : {
                           ...displayBorrowing(borrowing),
+                          calendarEnd,
                           isCurrentUser: borrowing.userId.equals(userId),
-                      },
-            ),
+                      };
+            }),
         });
     } catch (error) {
         return reportManagementError('borrowing calendar listing', error);

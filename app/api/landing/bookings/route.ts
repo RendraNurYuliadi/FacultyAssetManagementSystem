@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/server/db';
 import { getBorrowingAssetAvailability } from '@/lib/server/borrowing-availability';
+import { getBorrowingCalendarEnds } from '@/lib/server/borrowing-calendar';
 import {
     displayBorrowing,
     ensureBorrowingApprovalStatuses,
@@ -56,6 +57,7 @@ export async function GET() {
             })
             .sort({ createdAt: -1 })
             .toArray();
+        const calendarEnds = await getBorrowingCalendarEnds(db, borrowings);
         const assetIds = Array.from(
             new Set(
                 borrowings
@@ -82,10 +84,12 @@ export async function GET() {
         const bookings = borrowings.flatMap((borrowing, index) => {
             const data = displayBorrowing(borrowing);
             const start = dateOnly(data.borrowDate);
-            const end =
+            const scheduledEnd =
                 dateOnly(data.returnDate) ||
                 dateOnly(data.endDate) ||
                 start;
+            const end =
+                calendarEnds.get(borrowing._id.toString()) || scheduledEnd;
             if (!start || !end) return [];
 
             const sourceAssets: BorrowingAssetSnapshot[] =

@@ -105,6 +105,7 @@ export type Borrowing = {
     participantCount?: string;
     approvalStatus: string;
     submittedAt: string;
+    calendarEnd?: string;
     calendarRedacted?: boolean;
     identity?: string;
     phone?: string;
@@ -260,6 +261,7 @@ export function buildBookings(
         }
         const start = dateOnly(borrowing.borrowDate);
         const end =
+            dateOnly(borrowing.calendarEnd) ||
             dateOnly(borrowing.returnDate) ||
             dateOnly(borrowing.endDate) ||
             start;
