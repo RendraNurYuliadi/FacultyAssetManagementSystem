@@ -504,7 +504,7 @@ async function requestPasswordReset(
             { upsert: true },
         );
         try {
-            await transporter.sendMail({
+            const result = await transporter.sendMail({
                 from: process.env.SMTP_FROM,
                 to: email,
                 subject: 'Kode reset password FAMS',
@@ -551,10 +551,17 @@ async function requestPasswordReset(
                     </html>
                 `,
             });
+            console.info('FAMS password reset email accepted by SMTP.', {
+                messageId: result.messageId,
+            });
         } catch (error) {
             await db.collection('password_reset_codes').deleteOne({ email });
             throw error;
         }
+    } else {
+        console.info(
+            'FAMS password reset email skipped: no matching user account.',
+        );
     }
     return redirectResponse(
         `/forgot-password/verify?email=${encodeURIComponent(email)}`,
