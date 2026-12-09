@@ -4,6 +4,7 @@ import {
     getLocationDisplays,
     type LocationDisplay,
 } from '@/lib/server/locations';
+import { isManagementImageUrl } from '@/lib/server/management';
 
 export type AssetCategory = 'Barang' | 'Ruangan';
 export type AssetCondition = 'Baik' | 'Rusak Ringan' | 'Rusak Berat';
@@ -231,13 +232,8 @@ export async function findAssetSource(
 function safeImages(images: unknown, category: AssetCategory) {
     const sourceFolder = category === 'Barang' ? 'items' : 'rooms';
     return Array.isArray(images)
-        ? images.filter(
-              (image): image is string =>
-                  typeof image === 'string' &&
-                  new RegExp(
-                      `^/assets/uploads/management/${sourceFolder}/[0-9a-f-]{36}\\.(jpg|png|webp)$`,
-                      'i',
-                  ).test(image),
+        ? images.filter((image): image is string =>
+              isManagementImageUrl(image, sourceFolder),
           )
         : [];
 }

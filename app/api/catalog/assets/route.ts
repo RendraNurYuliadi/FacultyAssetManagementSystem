@@ -7,7 +7,10 @@ import {
     displayAsset,
     type AssetDocument,
 } from '@/lib/server/assets';
-import { reportManagementError } from '@/lib/server/management';
+import {
+    isManagementImageUrl,
+    reportManagementError,
+} from '@/lib/server/management';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -66,14 +69,10 @@ type CatalogLocationDocument = {
 };
 
 function safeImages(value: unknown, collection: 'items' | 'rooms' | 'locations') {
-    const pattern = new RegExp(
-        `^/assets/uploads/management/${collection}/[0-9a-f-]{36}\\.(jpg|png|webp)$`,
-        'i',
-    );
     return Array.isArray(value)
         ? value.filter(
               (image): image is string =>
-                  typeof image === 'string' && pattern.test(image),
+                  isManagementImageUrl(image, collection),
           )
         : [];
 }

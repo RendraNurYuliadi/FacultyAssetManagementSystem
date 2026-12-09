@@ -3,6 +3,12 @@ import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { Collection, ObjectId } from 'mongodb';
+import {
+    InvalidManagementImageError,
+    isManagementImageUrl,
+    removeManagementImage,
+    storeCloudinaryManagementImageBuffer,
+} from './management';
 
 export type BorrowingAssetType = 'Barang' | 'Ruangan' | 'Campuran';
 export type BorrowingApprovalStatus =
@@ -229,6 +235,22 @@ export async function storeBorrowingUpload(file: File, isPhoto = false) {
         );
     }
 
+    if (extension !== '.pdf') {
+        try {
+            return await storeCloudinaryManagementImageBuffer(
+                contents,
+                expectedMime,
+                'borrowings',
+                maxUploadSize,
+            );
+        } catch (error) {
+            if (error instanceof InvalidManagementImageError) {
+                throw new InvalidBorrowingUploadError(error.message);
+            }
+            throw error;
+        }
+    }
+
     const filename = `${randomUUID()}${extension}`;
     await mkdir(uploadRoot, { recursive: true });
     await writeFile(path.join(uploadRoot, filename), contents, {
@@ -240,6 +262,11 @@ export async function storeBorrowingUpload(file: File, isPhoto = false) {
 }
 
 export async function removeBorrowingUpload(value: string) {
+    if (isManagementImageUrl(value, 'borrowings')) {
+        await removeManagementImage(value);
+        return;
+    }
+
     const filename = value.replace('/assets/uploads/borrowings/', '');
     if (!/^[0-9a-f-]{36}\.(pdf|jpg|jpeg|png)$/i.test(filename)) return;
 

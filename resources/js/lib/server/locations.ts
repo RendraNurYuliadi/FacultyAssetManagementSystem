@@ -1,5 +1,6 @@
 import 'server-only';
 import { ObjectId, type Db } from 'mongodb';
+import { isManagementImageUrl } from './image-url';
 
 export type LocationDocument = {
     _id: ObjectId;
@@ -49,12 +50,8 @@ export function displayLocation(location: LocationDocument): LocationDisplay {
         phone: location.phone ?? '',
         description: location.description ?? '',
         images: Array.isArray(location.images)
-            ? location.images.filter(
-                  (image) =>
-                      typeof image === 'string' &&
-                      /^\/assets\/uploads\/management\/locations\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(
-                          image,
-                      ),
+            ? location.images.filter((image) =>
+                  isManagementImageUrl(image, 'locations'),
               )
             : [],
         createdAt: dateOnly(location.createdAt),

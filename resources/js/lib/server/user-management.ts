@@ -5,6 +5,7 @@ import {
     storedBorrowerType,
     type UserProfileInput,
 } from './user-profile';
+import { isManagementImageUrl } from './image-url';
 
 export type ManagedUserDocument = {
     _id: ObjectId;
@@ -118,11 +119,11 @@ export function displayManagedUser(user: ManagedUserDocument) {
         address: user.address ?? '',
         avatar:
             typeof user.avatar === 'string' &&
-            user.avatar.startsWith('/assets/uploads/management/users/')
-                ? user.avatar
-                : user.avatar || user.hasAvatar
-                  ? '/api/profile/avatar'
-                  : '',
+            isManagementImageUrl(user.avatar, 'users')
+            ? user.avatar
+            : user.avatar || user.hasAvatar
+              ? '/api/profile/avatar'
+              : '',
         createdAt: displayDate(user.createdAt),
     };
 }

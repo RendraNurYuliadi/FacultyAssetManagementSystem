@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import {
     handleManagementImageError,
+    isManagementImageUrl,
     removeOldManagementImage,
     reportManagementError,
     requireAdmin,
@@ -67,11 +68,12 @@ function displayOrganization(organization: OrganizationDocument) {
         memberCount: organization.memberCount ?? 0,
         description: organization.description ?? '',
         status: organization.status,
-        photo:
-            typeof organization.photo === 'string' &&
-            organization.photo.startsWith('/assets/uploads/management/organizations/')
-                ? organization.photo
-                : '',
+        photo: isManagementImageUrl(
+            organization.photo,
+            'organizations',
+        )
+            ? organization.photo
+            : '',
         createdAt:
             organization.createdAt instanceof Date
                 ? organization.createdAt.toISOString().slice(0, 10)

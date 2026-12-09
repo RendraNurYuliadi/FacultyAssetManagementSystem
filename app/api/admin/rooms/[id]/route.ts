@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import {
     handleManagementImageError,
+    isManagementImageUrl,
     removeOldManagementImage,
     reportManagementError,
     requireBorrowingManager,
@@ -190,12 +191,8 @@ function displayRoom(
         facilities: Array.isArray(room.facilities) ? room.facilities : [],
         description: room.description,
         images: Array.isArray(room.images)
-            ? room.images.filter(
-                  (image) =>
-                      typeof image === 'string' &&
-                      /^\/assets\/uploads\/management\/rooms\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(
-                          image,
-                      ),
+            ? room.images.filter((image) =>
+                  isManagementImageUrl(image, 'rooms'),
               )
             : [],
         createdAt: dateOnly(room.createdAt),
@@ -277,7 +274,9 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         }
 
         for (const file of files) {
-            storedImages.push(await storeManagementImage(file, 'rooms'));
+            storedImages.push(
+                await storeManagementImage(file, 'rooms'),
+            );
         }
 
         const images = [...retainedImages, ...storedImages];

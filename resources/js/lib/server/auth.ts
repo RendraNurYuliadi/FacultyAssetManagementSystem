@@ -11,6 +11,7 @@ import { cookies } from 'next/headers';
 import { ObjectId } from 'mongodb';
 import { getDb } from './db';
 import { getRequestActivityContext } from './request-activity-context';
+import { isManagementImageUrl } from './image-url';
 
 const scryptAsync = promisify(scrypt);
 const SESSION_COOKIE = 'fams_session';
@@ -199,13 +200,11 @@ export async function getSessionUser(): Promise<SessionUser | null> {
         name: user.name,
         email: user.email,
         role: user.role,
-        avatar:
-            user.avatar?.startsWith('/assets/uploads/management/users/') ||
-            user.hasAvatar
-                ? user.avatar?.startsWith('/assets/uploads/management/users/')
-                    ? user.avatar
-                    : '/api/profile/avatar'
-                : undefined,
+        avatar: isManagementImageUrl(user.avatar, 'users')
+            ? user.avatar
+            : user.avatar || user.hasAvatar
+              ? '/api/profile/avatar'
+              : undefined,
     });
 }
 

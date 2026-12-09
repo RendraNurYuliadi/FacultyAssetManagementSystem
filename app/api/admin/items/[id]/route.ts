@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import {
     handleManagementImageError,
+    isManagementImageUrl,
     removeOldManagementImage,
     reportManagementError,
     requireBorrowingManager,
@@ -190,12 +191,8 @@ function displayItem(
         status: item.status,
         rfidCode: item.rfidCode,
         images: Array.isArray(item.images)
-            ? item.images.filter(
-                  (image) =>
-                      typeof image === 'string' &&
-                      /^\/assets\/uploads\/management\/items\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(
-                          image,
-                      ),
+            ? item.images.filter((image) =>
+                  isManagementImageUrl(image, 'items'),
               )
             : [],
         createdAt: dateOnly(item.createdAt),
@@ -271,7 +268,9 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         }
 
         for (const file of files) {
-            storedImages.push(await storeManagementImage(file, 'items'));
+            storedImages.push(
+                await storeManagementImage(file, 'items'),
+            );
         }
 
         const images = [...retainedImages, ...storedImages];

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { getSessionUser } from '@/lib/server/auth';
 import { getDb } from '@/lib/server/db';
+import { isManagementImageUrl } from '@/lib/server/image-url';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,10 +19,11 @@ async function GETHandler(request: NextRequest) {
             { _id: new ObjectId(user.id) },
             { projection: { avatar: 1 } },
         );
-    if (record?.avatar?.startsWith('/assets/uploads/management/users/')) {
-        return NextResponse.redirect(new URL(record.avatar, request.url));
+    const avatar = record?.avatar;
+    if (avatar && isManagementImageUrl(avatar, 'users')) {
+        return NextResponse.redirect(new URL(avatar, request.url));
     }
-    const match = record?.avatar?.match(
+    const match = avatar?.match(
         /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/,
     );
     if (!match) return new NextResponse(null, { status: 404 });

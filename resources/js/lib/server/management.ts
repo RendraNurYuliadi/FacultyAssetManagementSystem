@@ -1,9 +1,14 @@
 import 'server-only';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import { unlink } from 'node:fs/promises';
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getSessionUser, type SessionUser } from './auth';
+import {
+    getCloudinaryManagementImagePublicId,
+    isManagementImageUrl,
+    type ManagementImageCategory,
+} from './image-url';
 
 const imageTypes = {
     'image/jpeg': { extension: 'jpg', signature: (data: Buffer) => data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff },
@@ -12,6 +17,9 @@ const imageTypes = {
 } as const;
 
 const maxImageSize = 5 * 1024 * 1024;
+export class InvalidManagementImageError extends Error {}
+
+const cloudinaryAssetFolder = 'fams/assets';
 const imageRoot = path.join(
     process.cwd(),
     'public',
@@ -20,6 +28,77 @@ const imageRoot = path.join(
     'management',
 );
 const publicImageRoot = '/assets/uploads/management/';
+
+function validateManagementImageBuffer(
+    contents: Buffer,
+    mime: string,
+    maxBytes = maxImageSize,
+) {
+    const type = imageTypes[mime as keyof typeof imageTypes];
+    if (!type || contents.length < 1 || contents.length > maxBytes) {
+        throw new InvalidManagementImageError(
+            `Foto harus JPG, PNG, atau WEBP dan maksimal ${Math.floor(maxBytes / (1024 * 1024))} MB.`,
+        );
+    }
+    if (!type.signature(contents)) {
+        throw new InvalidManagementImageError(
+            'Isi file tidak sesuai dengan format gambar.',
+        );
+    }
+    return type;
+}
+
+function cloudinaryCredentials() {
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+    const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+    const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+    if (!cloudName || !apiKey || !apiSecret) {
+        throw new Error('Konfigurasi Cloudinary belum lengkap.');
+    }
+    return { cloudName, apiKey, apiSecret };
+}
+
+function signCloudinaryParameters(
+    parameters: Record<string, string>,
+    apiSecret: string,
+) {
+    const serialized = Object.entries(parameters)
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([key, value]) => `${key}=${value}`)
+        .join('&');
+    return createHash('sha1')
+        .update(`${serialized}${apiSecret}`)
+        .digest('hex');
+}
+
+async function destroyCloudinaryImage(publicId: string) {
+    const { cloudName, apiKey, apiSecret } = cloudinaryCredentials();
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const parameters = { public_id: publicId, timestamp };
+    const form = new FormData();
+    form.set('public_id', publicId);
+    form.set('timestamp', timestamp);
+    form.set('api_key', apiKey);
+    form.set(
+        'signature',
+        signCloudinaryParameters(parameters, apiSecret),
+    );
+
+    const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/destroy`,
+        { method: 'POST', body: form },
+    );
+    const payload: unknown = await response.json().catch(() => null);
+    if (
+        !response.ok ||
+        typeof payload !== 'object' ||
+        payload === null ||
+        !('result' in payload) ||
+        (payload.result !== 'ok' && payload.result !== 'not found')
+    ) {
+        throw new Error('Cloudinary gagal menghapus foto.');
+    }
+}
 
 export async function requireAdmin(): Promise<
     | { user: SessionUser; response?: never }
@@ -97,18 +176,9 @@ export async function requireClearConfirmation(request: Request) {
     return null;
 }
 
-export class InvalidManagementImageError extends Error {}
-
 export async function storeManagementImage(
     file: File,
-    category:
-        | 'users'
-        | 'organizations'
-        | 'locations'
-        | 'rooms'
-        | 'items'
-        | 'returns'
-        | 'articles',
+    category: ManagementImageCategory,
 ) {
     if (file.size < 1 || file.size > maxImageSize) {
         throw new InvalidManagementImageError(
@@ -117,51 +187,78 @@ export async function storeManagementImage(
     }
 
     const contents = Buffer.from(await file.arrayBuffer());
-    return storeManagementImageBuffer(contents, file.type, category);
+    return storeCloudinaryManagementImageBuffer(
+        contents,
+        file.type,
+        category,
+    );
 }
 
 export async function storeManagementImageBuffer(
     contents: Buffer,
     mime: string,
-    category:
-        | 'users'
-        | 'organizations'
-        | 'locations'
-        | 'rooms'
-        | 'items'
-        | 'returns'
-        | 'articles',
+    category: ManagementImageCategory,
 ) {
-    const type = imageTypes[mime as keyof typeof imageTypes];
-    if (!type || contents.length < 1 || contents.length > maxImageSize) {
-        throw new InvalidManagementImageError(
-            'Foto harus JPG, PNG, atau WEBP dan maksimal 5 MB.',
-        );
-    }
-    if (!type.signature(contents)) {
-        throw new InvalidManagementImageError(
-            'Isi file tidak sesuai dengan format gambar.',
-        );
-    }
-
-    const filename = `${randomUUID()}.${type.extension}`;
-    const directory = path.join(imageRoot, category);
-    await mkdir(directory, { recursive: true });
-    await writeFile(path.join(directory, filename), contents, {
-        flag: 'wx',
-        mode: 0o644,
-    });
-
-    return `${publicImageRoot}${category}/${filename}`;
+    return storeCloudinaryManagementImageBuffer(contents, mime, category);
 }
 
+export async function storeCloudinaryManagementImageBuffer(
+    contents: Buffer,
+    mime: string,
+    category: ManagementImageCategory,
+    maxBytes = maxImageSize,
+) {
+    const type = validateManagementImageBuffer(contents, mime, maxBytes);
+    const { cloudName, apiKey, apiSecret } = cloudinaryCredentials();
+    const publicId = `${cloudinaryAssetFolder}/${category}/${randomUUID()}`;
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const parameters = { public_id: publicId, timestamp };
+    const form = new FormData();
+    form.set(
+        'file',
+        new Blob([new Uint8Array(contents)], { type: mime }),
+        `${randomUUID()}.${type.extension}`,
+    );
+    form.set('public_id', publicId);
+    form.set('timestamp', timestamp);
+    form.set('api_key', apiKey);
+    form.set(
+        'signature',
+        signCloudinaryParameters(parameters, apiSecret),
+    );
+
+    const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
+        { method: 'POST', body: form },
+    );
+    const payload: unknown = await response.json().catch(() => null);
+    if (
+        !response.ok ||
+        typeof payload !== 'object' ||
+        payload === null ||
+        !('secure_url' in payload) ||
+        typeof payload.secure_url !== 'string' ||
+        !isManagementImageUrl(payload.secure_url, category)
+    ) {
+        throw new Error('Cloudinary gagal menyimpan foto.');
+    }
+
+    return payload.secure_url;
+}
+
+export { isManagementImageUrl };
+
 export async function removeManagementImage(value: unknown) {
-    if (typeof value !== 'string' || !value.startsWith(publicImageRoot)) {
+    if (typeof value !== 'string') return;
+    if (!value.startsWith(publicImageRoot)) {
+        const publicId =
+            getCloudinaryManagementImagePublicId(value);
+        if (publicId) await destroyCloudinaryImage(publicId);
         return;
     }
 
     const relativePath = value.slice(publicImageRoot.length);
-    if (!/^(users|organizations|locations|rooms|items|returns|articles)\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(relativePath)) {
+    if (!/^(users|organizations|locations|rooms|items|returns|articles|borrowings)\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(relativePath)) {
         return;
     }
 
