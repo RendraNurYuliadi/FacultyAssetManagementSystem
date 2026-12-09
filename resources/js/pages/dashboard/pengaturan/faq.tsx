@@ -21,7 +21,6 @@ import { nextNumberedUniqueValue } from '../../../lib/duplicate';
 import {
     CARD_GRID_PAGE_SIZE,
     getAdaptiveAssetCardClass,
-    getAdaptiveAssetGridClass,
 } from '../../../lib/asset-grid';
 
 type FAQInput = Pick<
@@ -197,6 +196,11 @@ export default function LandingFAQs() {
                     sortOrder: item.sortOrder,
                 }),
             });
+            setDetailTarget((current) =>
+                current?.id === item.id
+                    ? { ...current, showOnLanding: !item.showOnLanding }
+                    : current,
+            );
             await loadFAQs();
         } catch (requestError: unknown) {
             setError(managementErrorMessage(requestError));
@@ -354,73 +358,42 @@ export default function LandingFAQs() {
                             </div>
                             {viewMode === 'card' ? (
                                 <div
-                                    className={`grid gap-4 p-5 ${getAdaptiveAssetGridClass(paginatedFAQs.length)}`}
+                                    className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
                                 >
                                     {paginatedFAQs.map((item) => (
-                                <article
-                                    key={item.id}
-                                    className={`flex flex-col gap-4 rounded-xl border border-neutral-200 p-5 sm:flex-row sm:items-start ${getAdaptiveAssetCardClass(paginatedFAQs.length)}`}
-                                >
-                                    <div className="flex min-w-0 flex-1 gap-4">
-                                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-sm font-bold text-orange-700">
-                                            {item.sortOrder}
-                                        </span>
-                                        <div className="min-w-0">
-                                            <h3 className="font-semibold text-neutral-900">
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            aria-label={`Buka detail FAQ: ${item.question}`}
+                                            onClick={() => setDetailTarget(item)}
+                                            className={`flex min-h-48 flex-col rounded-xl border border-neutral-200 bg-white p-5 text-left transition hover:border-neutral-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 ${getAdaptiveAssetCardClass(paginatedFAQs.length)}`}
+                                        >
+                                            <span className="flex w-full items-center justify-between gap-3">
+                                                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-sm font-bold text-orange-700">
+                                                    {item.sortOrder}
+                                                </span>
+                                                <span
+                                                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                                                        item.showOnLanding
+                                                            ? 'bg-emerald-50 text-emerald-700'
+                                                            : 'bg-neutral-100 text-neutral-600'
+                                                    }`}
+                                                >
+                                                    {item.showOnLanding
+                                                        ? 'Tampil'
+                                                        : 'Disembunyikan'}
+                                                </span>
+                                            </span>
+                                            <span className="mt-4 line-clamp-3 font-semibold leading-5 text-neutral-900">
                                                 {item.question}
-                                            </h3>
-                                            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-neutral-600">
+                                            </span>
+                                            <span className="mt-2 line-clamp-4 whitespace-pre-wrap text-sm leading-5 text-neutral-600">
                                                 {item.answer}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 sm:justify-end">
-                                        <label className="flex items-center gap-2 text-xs font-medium text-neutral-600">
-                                            <input
-                                                type="checkbox"
-                                                checked={item.showOnLanding}
-                                                disabled={saving}
-                                                onChange={() =>
-                                                    void toggleLanding(item)
-                                                }
-                                                className="size-4 accent-orange-600"
-                                            />
-                                            Tampilkan
-                                        </label>
-                                        <div className="flex flex-wrap gap-1.5">
-                                            <CrudActionButton
-                                                label="Duplikat"
-                                                icon="copy"
-                                                tone="duplicate"
-                                                onClick={() =>
-                                                    startDuplicate(item)
-                                                }
-                                            />
-                                            <CrudActionButton
-                                                label="Detail"
-                                                icon="eye"
-                                                tone="info"
-                                                onClick={() =>
-                                                    setDetailTarget(item)
-                                                }
-                                            />
-                                            <CrudActionButton
-                                                label="Edit"
-                                                icon="pencil"
-                                                tone="warning"
-                                                onClick={() => startEdit(item)}
-                                            />
-                                            <CrudActionButton
-                                                label="Hapus"
-                                                icon="trash-2"
-                                                tone="danger"
-                                                onClick={() =>
-                                                    setDeleteTarget(item)
-                                                }
-                                            />
-                                        </div>
-                                    </div>
-                                </article>
+                                            </span>
+                                            <span className="mt-auto block pt-4 text-xs font-semibold text-primary-700">
+                                                Klik untuk detail
+                                            </span>
+                                        </button>
                                     ))}
                                 </div>
                             ) : (
@@ -734,7 +707,53 @@ export default function LandingFAQs() {
                           ]
                         : []
                 }
-            />
+            >
+                {detailTarget && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-5">
+                        <label className="flex items-center gap-2 text-xs font-semibold text-neutral-600">
+                            <input
+                                type="checkbox"
+                                checked={detailTarget.showOnLanding}
+                                disabled={saving}
+                                onChange={() => void toggleLanding(detailTarget)}
+                                className="size-4 accent-orange-600"
+                            />
+                            Tampilkan di landing page
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                            <CrudActionButton
+                                label="Duplikat"
+                                icon="copy"
+                                tone="duplicate"
+                                onClick={() => {
+                                    const item = detailTarget;
+                                    setDetailTarget(null);
+                                    startDuplicate(item);
+                                }}
+                            />
+                            <CrudActionButton
+                                label="Edit"
+                                icon="pencil"
+                                tone="warning"
+                                onClick={() => {
+                                    const item = detailTarget;
+                                    setDetailTarget(null);
+                                    startEdit(item);
+                                }}
+                            />
+                            <CrudActionButton
+                                label="Hapus"
+                                icon="trash-2"
+                                tone="danger"
+                                onClick={() => {
+                                    setDeleteTarget(detailTarget);
+                                    setDetailTarget(null);
+                                }}
+                            />
+                        </div>
+                    </div>
+                )}
+            </CrudDetailDialog>
             <ConfirmDeleteDialog
                 open={deleteTarget !== null}
                 title="Hapus FAQ?"

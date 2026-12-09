@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import Icon from '../Icon';
 import MarkdownContent from '../MarkdownContent';
 import ModalImageGallery from '../ModalImageGallery';
@@ -7,6 +7,8 @@ import type { LandingArticle } from '../../types/landing-content';
 type Props = {
     article: LandingArticle;
     onClose: () => void;
+    actions?: ReactNode;
+    adminDetails?: { label: string; value: string }[];
 };
 
 function formatArticleDate(value: string) {
@@ -15,7 +17,12 @@ function formatArticleDate(value: string) {
     return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(date);
 }
 
-export default function LandingArticleModal({ article, onClose }: Props) {
+export default function LandingArticleModal({
+    article,
+    onClose,
+    actions,
+    adminDetails = [],
+}: Props) {
     useEffect(() => {
         const previousOverflow = document.body.style.overflow;
 
@@ -119,6 +126,20 @@ export default function LandingArticleModal({ article, onClose }: Props) {
                                 ))}
                             </div>
                         )}
+                        {adminDetails.length > 0 && (
+                            <dl className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-orange-100 bg-[#FFFCF8] p-4">
+                                {adminDetails.map(({ label, value }) => (
+                                    <div key={label}>
+                                        <dt className="text-[10px] font-medium text-gray-400">
+                                            {label}
+                                        </dt>
+                                        <dd className="mt-1 text-xs font-semibold text-neutral-700">
+                                            {value}
+                                        </dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        )}
 
                         <div className="mt-7 flex items-center gap-2">
                             <span className="h-1 w-12 rounded-full bg-[#F97316]" />
@@ -158,9 +179,13 @@ export default function LandingArticleModal({ article, onClose }: Props) {
                     </div>
 
                     <div className="flex flex-col gap-4 border-t border-orange-100 bg-[#FFFCF8] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-9 lg:px-11">
-                        <p className="text-[10px] font-medium tracking-wide text-gray-400">
-                            FACULTY ASSET MANAGEMENT SYSTEM
-                        </p>
+                        {actions ? (
+                            <div className="flex flex-wrap gap-2">{actions}</div>
+                        ) : (
+                            <p className="text-[10px] font-medium tracking-wide text-gray-400">
+                                FACULTY ASSET MANAGEMENT SYSTEM
+                            </p>
+                        )}
                         <button
                             type="button"
                             onClick={onClose}

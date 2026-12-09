@@ -5,6 +5,7 @@ import {
     handleManagementImageError,
     isManagementImageUrl,
     removeOldManagementImage,
+    removeReplacedManagementImage,
     reportManagementError,
     requireAdmin,
     storeManagementImage,
@@ -179,7 +180,7 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         await organizations.updateOne({ _id: organizationId }, updateDocument);
         imagePersisted = true;
         if (storedImage || removePhoto) {
-            await removeOldManagementImage(existing.photo, storedImage);
+            await removeReplacedManagementImage(existing.photo, storedImage);
         }
 
         const saved = await organizations.findOne({ _id: organizationId });

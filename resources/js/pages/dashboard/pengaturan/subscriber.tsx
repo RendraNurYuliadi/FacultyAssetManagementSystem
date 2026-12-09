@@ -4,6 +4,7 @@ import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import DashboardPageBanner from '../../../components/dashboard/DashboardPageBanner';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
+import CrudDetailDialog from '../../../components/dashboard/CrudDetailDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import Icon from '../../../components/Icon';
 import {
@@ -15,7 +16,6 @@ import type { EmailSubscription } from '../../../types/landing-content';
 import {
     CARD_GRID_PAGE_SIZE,
     getAdaptiveAssetCardClass,
-    getAdaptiveAssetGridClass,
 } from '../../../lib/asset-grid';
 
 type SubscriberResponse = {
@@ -42,6 +42,8 @@ export default function EmailSubscribers() {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [deleteTarget, setDeleteTarget] =
+        useState<EmailSubscription | null>(null);
+    const [detailTarget, setDetailTarget] =
         useState<EmailSubscription | null>(null);
     const [page, setPage] = useState(1);
     const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
@@ -207,38 +209,23 @@ export default function EmailSubscribers() {
                             </div>
                             {viewMode === 'card' ? (
                                 <div
-                                    className={`grid gap-4 p-5 ${getAdaptiveAssetGridClass(paginatedSubscribers.length)}`}
+                                    className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
                                 >
                                     {paginatedSubscribers.map((subscriber) => (
-                                <article
-                                    key={subscriber.id}
-                                    className={`flex flex-col gap-3 rounded-xl border border-neutral-200 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${getAdaptiveAssetCardClass(paginatedSubscribers.length)}`}
-                                >
-                                    <div className="flex min-w-0 items-center gap-3">
-                                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-700">
-                                            <Icon name="mail" size={18} />
-                                        </span>
-                                        <div className="min-w-0">
-                                            <p className="break-all font-semibold text-neutral-900">
+                                        <button
+                                            key={subscriber.id}
+                                            type="button"
+                                            aria-label={`Buka detail subscriber: ${subscriber.email}`}
+                                            onClick={() => setDetailTarget(subscriber)}
+                                            className={`flex min-h-20 min-w-0 items-center gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-left transition hover:border-neutral-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 ${getAdaptiveAssetCardClass(paginatedSubscribers.length)}`}
+                                        >
+                                            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-700">
+                                                <Icon name="mail" size={18} />
+                                            </span>
+                                            <span className="min-w-0 break-all font-semibold text-neutral-900">
                                                 {subscriber.email}
-                                            </p>
-                                            <p className="mt-1 text-xs text-neutral-500">
-                                                Terdaftar{' '}
-                                                {formatDate(
-                                                    subscriber.subscribedAt,
-                                                )}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <CrudActionButton
-                                        label="Hapus"
-                                        icon="trash-2"
-                                        tone="danger"
-                                        onClick={() =>
-                                            setDeleteTarget(subscriber)
-                                        }
-                                    />
-                                </article>
+                                            </span>
+                                        </button>
                                     ))}
                                 </div>
                             ) : (
@@ -299,6 +286,40 @@ export default function EmailSubscribers() {
                 </section>
             </div>
 
+            <CrudDetailDialog
+                open={detailTarget !== null}
+                title="Detail Subscriber"
+                subtitle={detailTarget?.email}
+                onClose={() => setDetailTarget(null)}
+                fields={
+                    detailTarget
+                        ? [
+                              {
+                                  label: 'Alamat email',
+                                  value: detailTarget.email,
+                              },
+                              {
+                                  label: 'Terdaftar',
+                                  value: formatDate(detailTarget.subscribedAt),
+                              },
+                          ]
+                        : []
+                }
+            >
+                {detailTarget && (
+                    <div className="border-t border-neutral-100 pt-5">
+                        <CrudActionButton
+                            label="Hapus"
+                            icon="trash-2"
+                            tone="danger"
+                            onClick={() => {
+                                setDeleteTarget(detailTarget);
+                                setDetailTarget(null);
+                            }}
+                        />
+                    </div>
+                )}
+            </CrudDetailDialog>
             <ConfirmDeleteDialog
                 open={deleteTarget !== null}
                 title="Hapus alamat email?"

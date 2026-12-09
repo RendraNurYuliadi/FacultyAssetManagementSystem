@@ -5,6 +5,7 @@ import { hashSecret } from '@/lib/server/auth';
 import {
     handleManagementImageError,
     removeOldManagementImage,
+    removeReplacedManagementImage,
     reportManagementError,
     requireAdmin,
     storeManagementImage,
@@ -176,7 +177,7 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         await users.updateOne({ _id: userId }, updateDocument);
         imagePersisted = true;
         if (storedImage || removePhoto) {
-            await removeOldManagementImage(existing.avatar, storedImage);
+            await removeReplacedManagementImage(existing.avatar, storedImage);
         }
         const saved = await users.findOne({ _id: userId });
         return NextResponse.json({

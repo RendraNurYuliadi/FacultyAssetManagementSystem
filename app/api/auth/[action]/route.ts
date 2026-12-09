@@ -509,6 +509,47 @@ async function requestPasswordReset(
                 to: email,
                 subject: 'Kode reset password FAMS',
                 text: `Kode verifikasi reset password Anda adalah ${code}. Kode berlaku selama 10 menit.`,
+                html: `
+                    <!doctype html>
+                    <html lang="id">
+                        <head>
+                            <meta charset="utf-8">
+                            <meta name="viewport" content="width=device-width, initial-scale=1">
+                            <title>Kode reset password FAMS</title>
+                        </head>
+                        <body style="margin:0;padding:0;background-color:#fff7ed;font-family:Arial,Helvetica,sans-serif;color:#292524;">
+                            <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color:#fff7ed;padding:32px 16px;">
+                                <tr>
+                                    <td align="center">
+                                        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:560px;background-color:#ffffff;border:1px solid #fed7aa;border-radius:16px;overflow:hidden;">
+                                            <tr>
+                                                <td style="background-color:#242424;padding:24px 32px;">
+                                                    <p style="margin:0;color:#fdba74;font-size:12px;font-weight:bold;letter-spacing:2px;">FAMS</p>
+                                                    <h1 style="margin:8px 0 0;color:#ffffff;font-size:22px;line-height:1.3;">Reset password</h1>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding:32px;">
+                                                    <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Kami menerima permintaan untuk mengatur ulang password akun Anda. Masukkan kode verifikasi berikut:</p>
+                                                    <div style="margin:24px 0;padding:18px 12px;border:1px solid #fed7aa;border-radius:12px;background-color:#fffaf5;text-align:center;">
+                                                        <span style="color:#c2410c;font-size:32px;font-weight:bold;letter-spacing:10px;">${code}</span>
+                                                    </div>
+                                                    <p style="margin:0 0 12px;color:#57534e;font-size:14px;line-height:1.6;">Kode ini hanya berlaku selama <strong>10 menit</strong>. Jangan bagikan kode ini kepada siapa pun.</p>
+                                                    <p style="margin:0;color:#78716c;font-size:13px;line-height:1.6;">Jika Anda tidak meminta reset password, abaikan email ini. Password Anda tidak akan berubah.</p>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="border-top:1px solid #f5f5f4;padding:18px 32px;">
+                                                    <p style="margin:0;color:#a8a29e;font-size:11px;line-height:1.5;">Email otomatis dari FAMS (Faculty Asset Management System). Mohon tidak membalas email ini.</p>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </body>
+                    </html>
+                `,
             });
         } catch (error) {
             await db.collection('password_reset_codes').deleteOne({ email });

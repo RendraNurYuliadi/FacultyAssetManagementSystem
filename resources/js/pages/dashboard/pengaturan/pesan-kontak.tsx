@@ -17,7 +17,6 @@ import type {
 import {
     CARD_GRID_PAGE_SIZE,
     getAdaptiveAssetCardClass,
-    getAdaptiveAssetGridClass,
 } from '../../../lib/asset-grid';
 
 type SubmissionsResponse = {
@@ -315,52 +314,42 @@ export default function ContactSubmissions() {
                     ) : filteredSubmissions.length ? (
                         viewMode === 'card' ? (
                             <div
-                                className={`grid gap-4 p-5 ${getAdaptiveAssetGridClass(filteredSubmissions.length)}`}
+                                className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 2xl:grid-cols-3"
                             >
                                 {filteredSubmissions.map((submission) => (
-                                <article
-                                    key={submission.id}
-                                    className={`flex flex-col gap-4 rounded-xl border border-neutral-200 p-5 transition hover:bg-neutral-50/70 sm:flex-row sm:items-center sm:justify-between ${getAdaptiveAssetCardClass(filteredSubmissions.length)}`}
-                                >
                                     <button
+                                        key={submission.id}
                                         type="button"
                                         onClick={() => setSelected(submission)}
-                                        className="min-w-0 flex-1 text-left"
+                                        aria-label={`Buka pesan dari ${submission.name}: ${submission.subject}`}
+                                        className={`flex min-h-44 min-w-0 flex-col rounded-xl border border-neutral-200 bg-white p-5 text-left transition hover:border-neutral-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 ${getAdaptiveAssetCardClass(filteredSubmissions.length)}`}
                                     >
-                                        <span className="flex flex-wrap items-center gap-2">
+                                        <span className="flex w-full items-center justify-between gap-3">
                                             <span
                                                 className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusStyle(submission.status)}`}
                                             >
                                                 {submission.status}
                                             </span>
-                                            <span className="text-xs text-neutral-500">
-                                                {submission.category}
-                                            </span>
+                                            <time className="shrink-0 text-xs text-neutral-500">
+                                                {formatDate(submission.createdAt)}
+                                            </time>
                                         </span>
-                                        <h3 className="mt-2 truncate font-semibold text-neutral-900">
+                                        <span className="mt-3 text-xs font-medium text-neutral-500">
+                                            {submission.category}
+                                        </span>
+                                        <span className="mt-1 line-clamp-2 font-semibold leading-5 text-neutral-900">
                                             {submission.subject}
-                                        </h3>
-                                        <p className="mt-1 truncate text-sm text-neutral-600">
+                                        </span>
+                                        <span className="mt-1 truncate text-sm text-neutral-600">
                                             {submission.name} · {submission.email}
-                                        </p>
-                                        <p className="mt-1 line-clamp-2 text-sm leading-5 text-neutral-500">
+                                        </span>
+                                        <span className="mt-2 line-clamp-2 text-sm leading-5 text-neutral-500">
                                             {submission.message}
-                                        </p>
+                                        </span>
+                                        <span className="mt-auto block pt-3 text-xs font-semibold text-primary-700">
+                                            Buka detail pesan
+                                        </span>
                                     </button>
-                                    <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end">
-                                        <time className="text-xs text-neutral-500">
-                                            {formatDate(submission.createdAt)}
-                                        </time>
-                                        <CrudActionButton
-                                            label="Hapus"
-                                            icon="trash-2"
-                                            tone="danger"
-                                            onClick={() =>
-                                                setDeleteTarget(submission)
-                                            }
-                                        />
-                                    </div>
-                                </article>
                                 ))}
                             </div>
                         ) : (

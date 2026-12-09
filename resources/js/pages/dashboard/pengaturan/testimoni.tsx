@@ -22,7 +22,6 @@ import { nextNumberedUniqueValue } from '../../../lib/duplicate';
 import {
     CARD_GRID_PAGE_SIZE,
     getAdaptiveAssetCardClass,
-    getAdaptiveAssetGridClass,
 } from '../../../lib/asset-grid';
 
 type TestimonialInput = Pick<
@@ -243,6 +242,11 @@ export default function LandingTestimonials() {
                     }),
                 },
             );
+            setDetailTarget((current) =>
+                current?.id === item.id
+                    ? { ...current, showOnLanding }
+                    : current,
+            );
             showMutationFeedback(
                 'success',
                 showOnLanding
@@ -415,21 +419,22 @@ export default function LandingTestimonials() {
                             </div>
                             {viewMode === 'card' ? (
                                 <div
-                                    className={`grid gap-4 p-5 ${getAdaptiveAssetGridClass(paginatedTestimonials.length)}`}
+                                    className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
                                 >
                                     {paginatedTestimonials.map((item) => (
-                                <article
-                                    key={item.id}
-                                    className={`flex flex-col gap-4 rounded-xl border border-neutral-200 p-5 ${getAdaptiveAssetCardClass(paginatedTestimonials.length)}`}
-                                >
-                                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <h3 className="font-semibold text-neutral-900">
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            aria-label={`Buka detail testimoni: ${item.name}`}
+                                            onClick={() => setDetailTarget(item)}
+                                            className={`flex min-h-36 flex-col items-start rounded-xl border border-neutral-200 bg-white p-5 text-left transition hover:border-neutral-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 ${getAdaptiveAssetCardClass(paginatedTestimonials.length)}`}
+                                        >
+                                            <span className="flex w-full items-center justify-between gap-3">
+                                                <span className="line-clamp-1 font-semibold text-neutral-900">
                                                     {item.name}
-                                                </h3>
+                                                </span>
                                                 <span
-                                                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                                                    className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
                                                         item.showOnLanding
                                                             ? 'bg-emerald-100 text-emerald-800'
                                                             : 'bg-neutral-100 text-neutral-600'
@@ -439,93 +444,20 @@ export default function LandingTestimonials() {
                                                         ? 'Dipilih'
                                                         : 'Belum dipilih'}
                                                 </span>
-                                            </div>
-                                            <p className="mt-1 text-xs text-neutral-500">
+                                            </span>
+                                            <span className="mt-1 line-clamp-1 text-xs text-neutral-500">
                                                 {[item.position, item.institution]
                                                     .filter(Boolean)
                                                     .join(' · ') ||
                                                     'Peran / instansi tidak dicantumkan'}
-                                            </p>
-                                            <blockquote className="mt-3 whitespace-pre-wrap text-sm leading-6 text-neutral-700">
+                                            </span>
+                                            <span className="mt-3 line-clamp-3 text-sm leading-5 text-neutral-600">
                                                 “{item.quote}”
-                                            </blockquote>
-                                            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-500">
-                                                <span>
-                                                    Urutan {item.sortOrder}
-                                                </span>
-                                                <span>
-                                                    Dikirim{' '}
-                                                    {formatDate(item.createdAt)}
-                                                </span>
-                                                {item.submitterEmail && (
-                                                    <span>
-                                                        Akun: {item.submittedByName}{' '}
-                                                        ({item.submitterEmail})
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-                                        <div className="flex shrink-0 flex-wrap items-center gap-2">
-                                            <label className="sr-only">
-                                                Status tampil untuk {item.name}
-                                            </label>
-                                            <select
-                                                aria-label={`Status tampil ${item.name}`}
-                                                value={
-                                                    item.showOnLanding
-                                                        ? 'show'
-                                                        : 'hide'
-                                                }
-                                                disabled={saving}
-                                                onChange={(event) =>
-                                                    void updateVisibility(
-                                                        item,
-                                                        event.target.value ===
-                                                            'show',
-                                                    )
-                                                }
-                                                className="min-h-10 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-700"
-                                            >
-                                                <option value="hide">
-                                                    Arsipkan
-                                                </option>
-                                                <option value="show">
-                                                    Tampilkan
-                                                </option>
-                                            </select>
-                                            <CrudActionButton
-                                                label="Duplikat"
-                                                icon="copy"
-                                                tone="duplicate"
-                                                onClick={() =>
-                                                    startDuplicate(item)
-                                                }
-                                            />
-                                            <CrudActionButton
-                                                label="Detail"
-                                                icon="eye"
-                                                tone="info"
-                                                onClick={() =>
-                                                    setDetailTarget(item)
-                                                }
-                                            />
-                                            <CrudActionButton
-                                                label="Edit"
-                                                icon="pencil"
-                                                tone="warning"
-                                                onClick={() => startEdit(item)}
-                                            />
-                                            <CrudActionButton
-                                                label="Hapus"
-                                                icon="trash-2"
-                                                tone="danger"
-                                                onClick={() =>
-                                                    setDeleteTarget(item)
-                                                }
-                                            />
-                                        </div>
-                                    </div>
-                                </article>
+                                            </span>
+                                            <span className="mt-auto block pt-4 text-xs font-semibold text-primary-700">
+                                                Lihat detail
+                                            </span>
+                                        </button>
                                     ))}
                                 </div>
                             ) : (
@@ -917,7 +849,61 @@ export default function LandingTestimonials() {
                           ]
                         : []
                 }
-            />
+            >
+                {detailTarget && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-5">
+                        <label className="flex items-center gap-2 text-xs font-semibold text-neutral-600">
+                            Status landing page
+                            <select
+                                aria-label={`Status tampil ${detailTarget.name}`}
+                                value={detailTarget.showOnLanding ? 'show' : 'hide'}
+                                disabled={saving}
+                                onChange={(event) =>
+                                    void updateVisibility(
+                                        detailTarget,
+                                        event.target.value === 'show',
+                                    )
+                                }
+                                className="min-h-10 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-700"
+                            >
+                                <option value="hide">Arsipkan</option>
+                                <option value="show">Tampilkan</option>
+                            </select>
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                            <CrudActionButton
+                                label="Duplikat"
+                                icon="copy"
+                                tone="duplicate"
+                                onClick={() => {
+                                    const item = detailTarget;
+                                    setDetailTarget(null);
+                                    startDuplicate(item);
+                                }}
+                            />
+                            <CrudActionButton
+                                label="Edit"
+                                icon="pencil"
+                                tone="warning"
+                                onClick={() => {
+                                    const item = detailTarget;
+                                    setDetailTarget(null);
+                                    startEdit(item);
+                                }}
+                            />
+                            <CrudActionButton
+                                label="Hapus"
+                                icon="trash-2"
+                                tone="danger"
+                                onClick={() => {
+                                    setDeleteTarget(detailTarget);
+                                    setDetailTarget(null);
+                                }}
+                            />
+                        </div>
+                    </div>
+                )}
+            </CrudDetailDialog>
             <ConfirmDeleteDialog
                 open={deleteTarget !== null}
                 title="Hapus testimoni?"

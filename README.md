@@ -53,9 +53,9 @@ FAMS adalah aplikasi web pengelolaan aset dan alur peminjaman untuk lingkungan k
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Kredensial SMTP untuk pengiriman kode reset password. |
 | `NEXT_PUBLIC_FAMS_DESKTOP_DOWNLOAD_URL` | Override URL HTTPS installer Windows di landing page. Default mengunduh FAMS Setup 1.0.1 dari repo GitHub FAMS Desktop Instaler. |
 
-Reset password membutuhkan SMTP yang valid. Jika SMTP belum diatur, halaman akan menampilkan pesan bahwa kode belum dapat dikirim.
+Reset password membutuhkan SMTP yang valid. Untuk mengirim kode langsung dari Gmail tanpa domain khusus, aktifkan Verifikasi 2 Langkah pada akun Google pengirim, lalu buat App Password di https://myaccount.google.com/apppasswords. Isi `SMTP_USER` dengan alamat Gmail dan `SMTP_PASSWORD` dengan App Password (bukan password login Gmail). Gunakan `smtp.gmail.com`, port `465`, `SMTP_SECURE=true`, dan `SMTP_FROM="FAMS <alamat-gmail-pengirim>"`. Jangan commit App Password atau memasukkannya ke chat.
 
-Untuk deploy ke Vercel, tambahkan variabel lingkungan di pengaturan proyek Vercel. Gunakan URI MongoDB yang dapat diakses dari Vercel (misalnya MongoDB Atlas), bukan `mongodb://localhost:27017`, karena `localhost` di Vercel bukan komputer lokal pengembang. Jangan commit file `.env.local` atau rahasia.
+Untuk pengembangan lokal, simpan nilai tersebut di `.env.local` (file ini diabaikan Git). Untuk deploy ke Vercel, tambahkan keenam variabel `SMTP_*` di **Project → Settings → Environment Variables** untuk environment yang digunakan, lalu redeploy. Gmail dapat menerapkan batas pengiriman atau keamanan akun; gunakan App Password, bukan password login. Gunakan URI MongoDB yang dapat diakses dari Vercel (misalnya MongoDB Atlas), bukan `mongodb://localhost:27017`, karena `localhost` di Vercel bukan komputer lokal pengembang. Jangan commit file `.env.local` atau rahasia.
 
 ## Autentikasi dan data
 

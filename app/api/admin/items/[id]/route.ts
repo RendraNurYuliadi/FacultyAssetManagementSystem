@@ -5,6 +5,7 @@ import {
     handleManagementImageError,
     isManagementImageUrl,
     removeOldManagementImage,
+    removeReplacedManagementImage,
     reportManagementError,
     requireBorrowingManager,
     storeManagementImage,
@@ -306,7 +307,7 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         await Promise.all(
             existingImages
                 .filter((image) => !retained.has(image))
-                .map((image) => removeOldManagementImage(image)),
+                .map((image) => removeReplacedManagementImage(image)),
         );
 
         const saved = await items.findOne({ _id: itemId });

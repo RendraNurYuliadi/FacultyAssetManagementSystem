@@ -296,6 +296,7 @@ export default function ProfileImageCropDialog({
                             style={{
                                 width: imageWidth,
                                 height: imageHeight,
+                                maxWidth: 'none',
                                 transform: `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px))`,
                             }}
                         />

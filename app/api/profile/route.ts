@@ -5,6 +5,7 @@ import { getSessionUser } from '@/lib/server/auth';
 import {
     handleManagementImageError,
     removeOldManagementImage,
+    removeReplacedManagementImage,
     reportManagementError,
     storeManagementImage,
 } from '@/lib/server/management';
@@ -170,7 +171,7 @@ async function PATCHHandler(request: Request) {
         profilePersisted = true;
 
         if (storedImage || removePhoto) {
-            await removeOldManagementImage(existing.avatar, storedImage);
+            await removeReplacedManagementImage(existing.avatar, storedImage);
         }
 
         const saved = await users.findOne({ _id: userId });

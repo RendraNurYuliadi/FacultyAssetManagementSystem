@@ -11,10 +11,9 @@ import DashboardPageBanner from '../../../components/dashboard/DashboardPageBann
 import FallbackImage from '../../../components/FallbackImage';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
-import CrudDetailDialog from '../../../components/dashboard/CrudDetailDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import Icon from '../../../components/Icon';
-import ModalImageGallery from '../../../components/ModalImageGallery';
+import LandingArticleModal from '../../../components/landing/LandingArticleModal';
 import ImageUrlInputList from '../../../components/dashboard/ImageUrlInputList';
 import MarkdownContent from '../../../components/MarkdownContent';
 import {
@@ -27,7 +26,6 @@ import { copyStoredImage } from '../../../lib/image-file';
 import {
     CARD_GRID_PAGE_SIZE,
     getAdaptiveAssetCardClass,
-    getAdaptiveAssetGridClass,
 } from '../../../lib/asset-grid';
 
 type ArticleInput = Omit<
@@ -463,95 +461,51 @@ export default function LandingArticles() {
                             </div>
                             {viewMode === 'card' ? (
                                 <div
-                                    className={`grid gap-4 p-5 ${getAdaptiveAssetGridClass(paginatedArticles.length)}`}
+                                    className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
                                 >
                                     {paginatedArticles.map((item) => (
-                                <article
-                                    key={item.id}
-                                    className={`overflow-hidden rounded-xl border border-neutral-200 ${getAdaptiveAssetCardClass(paginatedArticles.length)}`}
-                                >
-                                    <FallbackImage
-                                        src={item.images[item.coverImageIndex]}
-                                        fallback="content"
-                                        alt={item.title}
-                                        className="h-44 w-full bg-neutral-100 object-cover"
-                                    />
-                                    <div className="p-4">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <span
-                                                className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${item.isPublished ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-neutral-200 bg-neutral-50 text-neutral-600'}`}
-                                            >
-                                                {item.isPublished
-                                                    ? 'Dipublikasikan'
-                                                    : 'Draf'}
-                                            </span>
-                                            <span className="text-xs text-neutral-500">
-                                                Urutan {item.sortOrder}
-                                            </span>
-                                        </div>
-                                        <h3 className="mt-3 line-clamp-2 font-bold text-neutral-900">
-                                            {item.title}
-                                        </h3>
-                                        <p className="mt-1 text-xs text-neutral-500">
-                                            {item.category} · {formatDate(item.updatedAt)}
-                                        </p>
-                                        {(item.tags ?? []).length > 0 && (
-                                            <div className="mt-2 flex flex-wrap gap-1.5">
-                                                {item.tags.map((tag) => (
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            aria-label={`Buka detail artikel: ${item.title}`}
+                                            onClick={() => setDetailTarget(item)}
+                                            className={`overflow-hidden rounded-xl border border-neutral-200 bg-white text-left transition hover:border-neutral-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 ${getAdaptiveAssetCardClass(paginatedArticles.length)}`}
+                                        >
+                                            <FallbackImage
+                                                src={item.images[item.coverImageIndex]}
+                                                fallback="content"
+                                                alt=""
+                                                className="h-44 w-full bg-neutral-100 object-cover"
+                                            />
+                                            <span className="block p-4">
+                                                <span className="flex flex-wrap items-center gap-2">
                                                     <span
-                                                        key={tag}
-                                                        className="rounded-full bg-orange-50 px-2 py-1 text-[10px] font-medium text-orange-800"
+                                                        className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${item.isPublished ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-neutral-200 bg-neutral-50 text-neutral-600'}`}
                                                     >
-                                                        {tag}
+                                                        {item.isPublished
+                                                            ? 'Dipublikasikan'
+                                                            : 'Draf'}
                                                     </span>
-                                                ))}
-                                            </div>
-                                        )}
-                                        <p className="mt-3 line-clamp-3 text-sm leading-5 text-neutral-600">
-                                            {item.excerpt}
-                                        </p>
-                                        <div className="mt-4 flex items-center justify-between border-t border-neutral-100 pt-3">
-                                            <span className="text-xs text-neutral-500">
-                                                {item.images.length} gambar
+                                                    <span className="text-xs text-neutral-500">
+                                                        {item.category}
+                                                    </span>
+                                                </span>
+                                                <span className="mt-3 block line-clamp-2 font-bold text-neutral-900">
+                                                    {item.title}
+                                                </span>
+                                                <span className="mt-2 block line-clamp-2 text-sm leading-5 text-neutral-600">
+                                                    {item.excerpt}
+                                                </span>
+                                                <span className="mt-4 flex items-center justify-between border-t border-neutral-100 pt-3 text-xs text-neutral-500">
+                                                    <span>
+                                                        Diperbarui {formatDate(item.updatedAt)}
+                                                    </span>
+                                                    <span className="font-semibold text-primary-700">
+                                                        Lihat detail
+                                                    </span>
+                                                </span>
                                             </span>
-                                            <div className="flex flex-wrap gap-1.5">
-                                                <CrudActionButton
-                                                    label="Duplikat"
-                                                    icon="copy"
-                                                    tone="duplicate"
-                                                    disabled={saving}
-                                                    onClick={() =>
-                                                        void duplicateArticle(item)
-                                                    }
-                                                />
-                                                <CrudActionButton
-                                                    label="Detail"
-                                                    icon="eye"
-                                                    tone="info"
-                                                    onClick={() =>
-                                                        setDetailTarget(item)
-                                                    }
-                                                />
-                                                <CrudActionButton
-                                                    label="Edit"
-                                                    icon="pencil"
-                                                    tone="warning"
-                                                    onClick={() =>
-                                                        startEdit(item)
-                                                    }
-                                                />
-                                                <CrudActionButton
-                                                    label="Hapus"
-                                                    icon="trash-2"
-                                                    tone="danger"
-                                                    onClick={() =>
-                                                        setDeleteTarget(item)
-                                                    }
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </article>
+                                        </button>
                                     ))}
                                 </div>
                             ) : (
@@ -1063,66 +1017,62 @@ export default function LandingArticles() {
                 </div>
             )}
 
-            <CrudDetailDialog
-                open={detailTarget !== null}
-                title={detailTarget?.title ?? 'Detail Artikel'}
-                subtitle={detailTarget?.category}
-                onClose={() => setDetailTarget(null)}
-                fields={
-                    detailTarget
-                        ? [
-                              {
-                                  label: 'Tag',
-                                  value: detailTarget.tags.join(', '),
-                              },
-                              {
-                                  label: 'Ringkasan',
-                                  value: detailTarget.excerpt,
-                              },
-                              {
-                                  label: 'Urutan',
-                                  value: String(detailTarget.sortOrder),
-                              },
-                              {
-                                  label: 'Status',
-                                  value: detailTarget.isPublished
-                                      ? 'Dipublikasikan'
-                                      : 'Draf',
-                              },
-                              {
-                                  label: 'Dibuat',
-                                  value: formatDate(detailTarget.createdAt),
-                              },
-                              {
-                                  label: 'Diperbarui',
-                                  value: formatDate(detailTarget.updatedAt),
-                              },
-                          ]
-                        : []
-                }
-            >
-                {detailTarget && (
-                    <>
-                        {detailTarget.images.length > 0 && (
-                            <ModalImageGallery
-                                images={detailTarget.images}
-                                label="Gambar artikel"
-                                altText={detailTarget.title}
-                                fallback="content"
+            {detailTarget && (
+                <LandingArticleModal
+                    article={detailTarget}
+                    onClose={() => setDetailTarget(null)}
+                    adminDetails={[
+                        {
+                            label: 'Status',
+                            value: detailTarget.isPublished
+                                ? 'Dipublikasikan'
+                                : 'Draf',
+                        },
+                        {
+                            label: 'Urutan',
+                            value: String(detailTarget.sortOrder),
+                        },
+                        {
+                            label: 'Dibuat',
+                            value: formatDate(detailTarget.createdAt),
+                        },
+                    ]}
+                    actions={
+                        <>
+                            <CrudActionButton
+                                label="Duplikat"
+                                icon="copy"
+                                tone="duplicate"
+                                disabled={saving}
+                                onClick={() => {
+                                    const item = detailTarget;
+                                    setDetailTarget(null);
+                                    void duplicateArticle(item);
+                                }}
                             />
-                        )}
-                        <section>
-                            <h3 className="mb-3 text-sm font-bold text-neutral-900">
-                                Isi artikel
-                            </h3>
-                            <MarkdownContent
-                                content={detailTarget.content}
-                                className="text-sm leading-6 text-neutral-700"
+                            <CrudActionButton
+                                label="Edit"
+                                icon="pencil"
+                                tone="warning"
+                                onClick={() => {
+                                    const item = detailTarget;
+                                    setDetailTarget(null);
+                                    startEdit(item);
+                                }}
                             />
-                        </section>
-                    </>
-                )}
-            </CrudDetailDialog>
+                            <CrudActionButton
+                                label="Hapus"
+                                icon="trash-2"
+                                tone="danger"
+                                onClick={() => {
+                                    setDeleteTarget(detailTarget);
+                                    setDetailTarget(null);
+                                }}
+                            />
+                        </>
+                    }
+                />
+            )}
             <ConfirmDeleteDialog
                 open={deleteTarget !== null}
                 title="Hapus artikel?"

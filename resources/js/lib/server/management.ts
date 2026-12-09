@@ -29,6 +29,18 @@ const imageRoot = path.join(
 );
 const publicImageRoot = '/assets/uploads/management/';
 
+export class ManagementImageCleanupError extends Error {
+    readonly originalError: unknown;
+
+    constructor(originalError: unknown) {
+        super(
+            'Data berhasil diperbarui, tetapi foto lama gagal dihapus dari penyimpanan.',
+        );
+        this.name = 'ManagementImageCleanupError';
+        this.originalError = originalError;
+    }
+}
+
 function validateManagementImageBuffer(
     contents: Buffer,
     mime: string,
@@ -283,6 +295,16 @@ export async function removeManagementImage(value: unknown) {
 
 export function reportManagementError(scope: string, error: unknown) {
     console.error(`FAMS ${scope} request failed:`, error);
+    if (error instanceof ManagementImageCleanupError) {
+        console.error(
+            'FAMS image cleanup failed after the record update:',
+            error.originalError,
+        );
+        return NextResponse.json(
+            { message: error.message },
+            { status: 503 },
+        );
+    }
     return NextResponse.json(
         { message: 'Terjadi kesalahan saat memproses data. Silakan coba lagi.' },
         { status: 500 },
@@ -305,5 +327,17 @@ export async function removeOldManagementImage(
         await removeManagementImage(value);
     } catch (error) {
         console.error('FAMS could not remove an old management image:', error);
+    }
+}
+
+export async function removeReplacedManagementImage(
+    value: unknown,
+    replacement?: string,
+) {
+    if (typeof value !== 'string' || value === replacement) return;
+    try {
+        await removeManagementImage(value);
+    } catch (error) {
+        throw new ManagementImageCleanupError(error);
     }
 }

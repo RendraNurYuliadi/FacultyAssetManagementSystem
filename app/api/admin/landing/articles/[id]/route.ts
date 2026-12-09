@@ -6,6 +6,7 @@ import { readImageUrls } from '@/lib/server/image-url';
 import {
     handleManagementImageError,
     removeOldManagementImage,
+    removeReplacedManagementImage,
     reportManagementError,
     requireAdmin,
     storeManagementImage,
@@ -147,7 +148,7 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         await Promise.all(
             currentImages
                 .filter((image) => !images.includes(image))
-                .map((image) => removeOldManagementImage(image)),
+                .map((image) => removeReplacedManagementImage(image)),
         );
         return NextResponse.json({ article: displayLandingArticle(updated) });
     } catch (error) {
