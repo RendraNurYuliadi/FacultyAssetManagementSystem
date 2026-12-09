@@ -11,7 +11,10 @@ import { cookies } from 'next/headers';
 import { ObjectId } from 'mongodb';
 import { getDb } from './db';
 import { getRequestActivityContext } from './request-activity-context';
-import { isManagementImageUrl } from './image-url';
+import {
+    isManagementImageUrl,
+    safeExternalImageUrls,
+} from './image-url';
 
 const scryptAsync = promisify(scrypt);
 const SESSION_COOKIE = 'fams_session';
@@ -179,6 +182,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
             role: SessionUser['role'];
             hasAvatar?: boolean;
             avatar?: string;
+            imageUrls?: string[];
         }>('users')
         .findOne(
             { _id: new ObjectId(payload.id) },
@@ -189,22 +193,24 @@ export async function getSessionUser(): Promise<SessionUser | null> {
                     role: 1,
                     hasAvatar: 1,
                     avatar: 1,
+                    imageUrls: 1,
                 },
             },
         );
     if (!user || !['admin', 'pengelola', 'peminjam'].includes(user.role)) {
         return resolveForRequest(null);
     }
+    const avatar = isManagementImageUrl(user.avatar, 'users')
+        ? user.avatar
+        : user.avatar || user.hasAvatar
+          ? '/api/profile/avatar'
+          : safeExternalImageUrls(user.imageUrls, 1)[0];
     return resolveForRequest({
         id: user._id.toString(),
         name: user.name,
         email: user.email,
         role: user.role,
-        avatar: isManagementImageUrl(user.avatar, 'users')
-            ? user.avatar
-            : user.avatar || user.hasAvatar
-              ? '/api/profile/avatar'
-              : undefined,
+        avatar,
     });
 }
 

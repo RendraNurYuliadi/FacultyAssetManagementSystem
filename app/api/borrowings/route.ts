@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { getSessionUser } from '@/lib/server/auth';
 import { getDb } from '@/lib/server/db';
+import { readImageUrls } from '@/lib/server/image-url';
 import {
     displayBorrowing,
     ensureBorrowingApprovalStatuses,
@@ -117,6 +118,7 @@ function formatBorrowerType(value: string | null | undefined) {
 function borrowerAccountProfile(
     user: ManagedUserDocument,
 ): BorrowerAccountProfile {
+    const displayedUser = displayManagedUser(user);
     return {
         name: user.name,
         identity: user.identity_number ?? '',
@@ -129,9 +131,9 @@ function borrowerAccountProfile(
         organizationName: user.organization_name ?? '',
         borrowingContext: user.borrowing_context ?? '',
         address: user.address ?? '',
-        avatar: user.avatar ? displayManagedUser(user).avatar : '',
-        photo: typeof user.avatar === 'string' ? user.avatar : '',
-        hasAvatar: Boolean(user.avatar),
+        avatar: displayedUser.avatar,
+        photo: displayedUser.avatar,
+        hasAvatar: Boolean(displayedUser.avatar),
     };
 }
 
@@ -207,6 +209,7 @@ function readUpload(form: FormData, field: string) {
 function validateRequest(
     form: FormData,
     profile: BorrowerAccountProfile,
+    imageUrls: Record<string, string[]>,
 ): ValidatedRequest {
     const borrower = profile.name.trim();
     const identity = profile.identity.trim();
@@ -308,7 +311,11 @@ function validateRequest(
     if (readText(form, 'agreement') !== 'true') {
         return { ok: false, error: 'Persetujuan peminjaman wajib diberikan.' };
     }
-    if (!profile.hasAvatar && !readUpload(form, 'photo')) {
+    if (
+        !profile.hasAvatar &&
+        !readUpload(form, 'photo') &&
+        !imageUrls.photo?.length
+    ) {
         return { ok: false, error: 'Foto profil peminjam wajib diunggah.' };
     }
     return {
@@ -384,6 +391,7 @@ async function GETHandler(request: Request) {
                             borrowing_context: 1,
                             address: 1,
                             avatar: 1,
+                            imageUrls: 1,
                         },
                     },
                 ),
@@ -437,6 +445,12 @@ async function POSTHandler(request: Request) {
         }
 
         const form = await request.formData();
+        const imageUrls: Record<string, string[]> = {};
+        for (const field of documentFields) {
+            const result = readImageUrls(form, 1, `${field}Url`);
+            if (result.error) return errorResponse(result.error);
+            if (result.urls.length) imageUrls[field] = result.urls;
+        }
         const db = await getDb();
         const profile = await db
             .collection<ManagedUserDocument>('users')
@@ -456,6 +470,7 @@ async function POSTHandler(request: Request) {
                         borrowing_context: 1,
                         address: 1,
                         avatar: 1,
+                        imageUrls: 1,
                     },
                 },
             );
@@ -464,7 +479,7 @@ async function POSTHandler(request: Request) {
         }
 
         const account = borrowerAccountProfile(profile);
-        const validated = validateRequest(form, account);
+        const validated = validateRequest(form, account, imageUrls);
         if (!validated.ok) return errorResponse(validated.error);
 
         const rangeEnd =
@@ -603,6 +618,7 @@ async function POSTHandler(request: Request) {
             submittedAt: now.toISOString().slice(0, 10),
             notes: readText(form, 'notes') || null,
             documents,
+            imageUrls,
             createdAt: now,
             updatedAt: now,
         };

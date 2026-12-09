@@ -15,6 +15,7 @@ import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
 import ModalImageGallery from '../../../components/ModalImageGallery';
+import ImageUrlInputList from '../../../components/dashboard/ImageUrlInputList';
 import {
     managementErrorMessage,
     managementRequest,
@@ -46,6 +47,8 @@ type LocationSnapshot = {
     phone: string;
     description: string;
     images: string[];
+    uploadedImages: string[];
+    imageUrls: string[];
     createdAt: string;
     updatedAt: string;
 };
@@ -66,6 +69,8 @@ type Room = {
     facilities: string[];
     description: string;
     images: string[];
+    uploadedImages: string[];
+    imageUrls: string[];
     createdAt: string;
     updatedAt: string;
 };
@@ -92,6 +97,7 @@ type RoomForm = {
     facilities: string;
     description: string;
     images: RoomFormImage[];
+    imageUrls: string[];
 };
 
 const MAX_IMAGES = 10;
@@ -120,6 +126,7 @@ const emptyForm: RoomForm = {
     facilities: '',
     description: '',
     images: [],
+    imageUrls: [],
 };
 
 const roomTypes: RoomType[] = [
@@ -300,7 +307,7 @@ export default function DataRuangan() {
         let images: RoomFormImage[];
         try {
             images = await Promise.all(
-                room.images.map(async (src, index) => {
+                room.uploadedImages.map(async (src, index) => {
                     const file = await copyStoredImage(
                         src,
                         `${room.code}-copy-${index + 1}`,
@@ -345,6 +352,7 @@ export default function DataRuangan() {
             facilities: room.facilities.join(', '),
             description: room.description,
             images,
+            imageUrls: room.imageUrls,
         });
         setModalOpen(true);
     }
@@ -365,10 +373,11 @@ export default function DataRuangan() {
             responsiblePerson: room.responsiblePerson,
             facilities: room.facilities.join(', '),
             description: room.description,
-            images: room.images.map((src, index) => ({
+            images: room.uploadedImages.map((src, index) => ({
                 src,
                 name: `Foto ${index + 1}`,
             })),
+            imageUrls: room.imageUrls,
         });
 
         setModalOpen(true);
@@ -533,6 +542,7 @@ export default function DataRuangan() {
         data.set('responsiblePerson', form.responsiblePerson.trim());
         data.set('facilities', form.facilities);
         data.set('description', form.description.trim());
+        data.set('imageUrls', JSON.stringify(form.imageUrls));
         data.set(
             'retainedImages',
             JSON.stringify(
@@ -1504,6 +1514,13 @@ export default function DataRuangan() {
                                         ))}
                                     </div>
                                 )}
+                                <ImageUrlInputList
+                                    value={form.imageUrls}
+                                    max={MAX_IMAGES}
+                                    onChange={(imageUrls) =>
+                                        updateForm('imageUrls', imageUrls)
+                                    }
+                                />
                             </section>
 
                             {/* DESCRIPTION */}

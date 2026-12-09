@@ -9,6 +9,11 @@ import {
     storeManagementImage,
 } from '@/lib/server/management';
 import { getDb } from '@/lib/server/db';
+import {
+    readImageUrls,
+    isManagementImageUrl,
+    safeExternalImageUrls,
+} from '@/lib/server/image-url';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,6 +33,7 @@ type LocationDocument = {
     phone: string;
     description: string;
     images: string[];
+    imageUrls?: string[];
     createdAt?: Date | string;
     updatedAt?: Date | string;
 };
@@ -103,6 +109,15 @@ function displayLocation(location: LocationDocument) {
         return '';
     };
 
+    const uploadedImages = Array.isArray(location.images)
+        ? location.images.filter(
+              (image) => isManagementImageUrl(image, 'locations'),
+          )
+        : [];
+    const imageUrls = safeExternalImageUrls(
+        location.imageUrls,
+        MAX_LOCATION_IMAGES,
+    );
     return {
         id: location._id.toString(),
         code: location.code,
@@ -113,15 +128,9 @@ function displayLocation(location: LocationDocument) {
         responsible: location.responsible,
         phone: location.phone,
         description: location.description,
-        images: Array.isArray(location.images)
-            ? location.images.filter(
-                  (image) =>
-                      typeof image === 'string' &&
-                      /^\/assets\/uploads\/management\/locations\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(
-                          image,
-                      ),
-              )
-            : [],
+        images: uploadedImages.length > 0 ? uploadedImages : imageUrls,
+        uploadedImages,
+        imageUrls,
         createdAt: dateOnly(location.createdAt),
         updatedAt: dateOnly(location.updatedAt),
     };
@@ -168,6 +177,11 @@ async function POSTHandler(request: Request) {
         if (files.length > MAX_LOCATION_IMAGES) {
             return errorResponse(`Maksimal ${MAX_LOCATION_IMAGES} foto untuk satu lokasi.`);
         }
+        const { urls: imageUrls, error: imageUrlError } = readImageUrls(
+            form,
+            MAX_LOCATION_IMAGES,
+        );
+        if (imageUrlError) return errorResponse(imageUrlError);
 
         const locations = (await getDb()).collection<LocationDocument>('locations');
         if (
@@ -189,6 +203,7 @@ async function POSTHandler(request: Request) {
             ...location,
             type,
             images: storedImages,
+            imageUrls,
             createdAt: now,
             updatedAt: now,
         });

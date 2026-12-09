@@ -19,6 +19,7 @@ import StatusSelect from '../../../components/dashboard/StatusSelect';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
 import ModalImageGallery from '../../../components/ModalImageGallery';
+import ImageUrlInputList from '../../../components/dashboard/ImageUrlInputList';
 import {
     managementErrorMessage,
     managementRequest,
@@ -64,6 +65,8 @@ type Item = {
     status: ItemStatus;
     rfidCode: string;
     images: string[];
+    uploadedImages: string[];
+    imageUrls: string[];
     createdAt: string;
     updatedAt: string;
 };
@@ -88,6 +91,7 @@ type ItemForm = {
     status: ItemStatus;
     rfidCode: string;
     images: ItemFormImage[];
+    imageUrls: string[];
 };
 
 type LocationOption = LocationSnapshot;
@@ -120,6 +124,7 @@ const emptyForm: ItemForm = {
     status: 'Aktif',
     rfidCode: '',
     images: [],
+    imageUrls: [],
 };
 
 const inputClass =
@@ -346,10 +351,11 @@ export default function DataBarang() {
             description: item.description,
             status: item.status,
             rfidCode: item.rfidCode,
-            images: item.images.map((src, index) => ({
+            images: item.uploadedImages.map((src, index) => ({
                 src,
                 name: `Foto ${index + 1}`,
             })),
+            imageUrls: item.imageUrls,
         });
 
         setModalOpen(true);
@@ -382,7 +388,7 @@ export default function DataBarang() {
         let images: ItemFormImage[];
         try {
             images = await Promise.all(
-                item.images.map(async (src, index) => {
+                item.uploadedImages.map(async (src, index) => {
                     const file = await copyStoredImage(
                         src,
                         `${item.code}-copy-${index + 1}`,
@@ -421,6 +427,7 @@ export default function DataBarang() {
             status: item.status,
             rfidCode: '',
             images,
+            imageUrls: item.imageUrls,
         });
         setModalOpen(true);
     }
@@ -555,6 +562,7 @@ export default function DataBarang() {
         data.set('description', form.description.trim());
         data.set('status', form.status);
         data.set('rfidCode', form.rfidCode.trim());
+        data.set('imageUrls', JSON.stringify(form.imageUrls));
         data.set(
             'retainedImages',
             JSON.stringify(
@@ -1460,6 +1468,13 @@ export default function DataBarang() {
                                         ))}
                                     </div>
                                 )}
+                                <ImageUrlInputList
+                                    value={form.imageUrls}
+                                    max={MAX_IMAGES}
+                                    onChange={(imageUrls) =>
+                                        updateForm('imageUrls', imageUrls)
+                                    }
+                                />
                             </section>
 
                             {/* SPECIFICATION */}

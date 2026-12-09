@@ -12,6 +12,10 @@ import {
 import { ensureAssetDataModel } from '@/lib/server/assets';
 import { getDb } from '@/lib/server/db';
 import {
+    readImageUrls,
+    safeExternalImageUrls,
+} from '@/lib/server/image-url';
+import {
     displayLocation,
     getLocationDisplays,
     type LocationDisplay,
@@ -60,6 +64,7 @@ type ItemDocument = {
     status: (typeof statuses)[number];
     rfidCode: string;
     images: string[];
+    imageUrls?: string[];
     createdAt?: Date | string;
     updatedAt?: Date | string;
 };
@@ -147,6 +152,10 @@ function displayItem(
     item: ItemDocument,
     location: LocationDisplay | null,
 ) {
+    const uploadedImages = Array.isArray(item.images)
+        ? item.images.filter((image) => isManagementImageUrl(image, 'items'))
+        : [];
+    const imageUrls = safeExternalImageUrls(item.imageUrls, MAX_ITEM_IMAGES);
     return {
         id: item._id.toString(),
         code: item.code,
@@ -163,11 +172,9 @@ function displayItem(
         description: item.description,
         status: item.status,
         rfidCode: item.rfidCode,
-        images: Array.isArray(item.images)
-            ? item.images.filter((image) =>
-                  isManagementImageUrl(image, 'items'),
-              )
-            : [],
+        images: uploadedImages.length > 0 ? uploadedImages : imageUrls,
+        uploadedImages,
+        imageUrls,
         createdAt: dateOnly(item.createdAt),
         updatedAt: dateOnly(item.updatedAt),
     };
@@ -226,6 +233,11 @@ async function POSTHandler(request: Request) {
         if (files.length > MAX_ITEM_IMAGES) {
             return errorResponse(`Maksimal ${MAX_ITEM_IMAGES} foto untuk satu barang.`);
         }
+        const { urls: imageUrls, error: imageUrlError } = readImageUrls(
+            form,
+            MAX_ITEM_IMAGES,
+        );
+        if (imageUrlError) return errorResponse(imageUrlError);
 
         const db = await getDb();
         await ensureAssetDataModel(db);
@@ -261,6 +273,7 @@ async function POSTHandler(request: Request) {
             unit,
             status,
             images: storedImages,
+            imageUrls,
             createdAt: now,
             updatedAt: now,
         });

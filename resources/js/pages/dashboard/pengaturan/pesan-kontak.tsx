@@ -14,6 +14,11 @@ import type {
     ContactSubmission,
     ContactSubmissionStatus,
 } from '../../../types/landing-content';
+import {
+    CARD_GRID_PAGE_SIZE,
+    getAdaptiveAssetCardClass,
+    getAdaptiveAssetGridClass,
+} from '../../../lib/asset-grid';
 
 type SubmissionsResponse = {
     submissions: ContactSubmission[];
@@ -30,6 +35,8 @@ const statuses: ContactSubmissionStatus[] = [
     'Dibaca',
     'Ditindaklanjuti',
 ];
+
+const PAGE_SIZE = CARD_GRID_PAGE_SIZE;
 
 const inputClass =
     'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition focus:border-neutral-500 focus:ring-2 focus:ring-neutral-100';
@@ -63,7 +70,8 @@ export default function ContactSubmissions() {
     const [statusFilter, setStatusFilter] = useState('Semua');
     const [page, setPage] = useState(1);
     const [total, setTotal] = useState(0);
-    const [pageSize, setPageSize] = useState(20);
+    const [pageSize, setPageSize] = useState(PAGE_SIZE);
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
     const [counts, setCounts] = useState({
         newCount: 0,
         readCount: 0,
@@ -241,7 +249,10 @@ export default function ContactSubmissions() {
                             <input
                                 type="search"
                                 value={search}
-                                onChange={(event) => setSearch(event.target.value)}
+                                onChange={(event) => {
+                                    setSearch(event.target.value);
+                                    setPage(1);
+                                }}
                                 placeholder="Cari pada halaman ini"
                                 className={`${inputClass} pl-10`}
                             />
@@ -275,16 +286,41 @@ export default function ContactSubmissions() {
                         </p>
                     )}
 
-                    <div className="divide-y divide-neutral-100">
-                        {loading ? (
+                    <div className="flex justify-end gap-1 border-b border-neutral-100 px-4 py-3">
+                        {(['table', 'card'] as const).map((mode) => (
+                            <button
+                                key={mode}
+                                type="button"
+                                aria-pressed={viewMode === mode}
+                                onClick={() => setViewMode(mode)}
+                                className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                                    viewMode === mode
+                                        ? 'bg-neutral-950 text-white'
+                                        : 'text-neutral-500 hover:bg-neutral-100'
+                                }`}
+                            >
+                                {mode === 'table'
+                                    ? 'Tampilan Tabel'
+                                    : 'Tampilan Kartu'}
+                            </button>
+                        ))}
+                    </div>
+
+                    {loading ? (
+                        <div className="divide-y divide-neutral-100">
                             <p className="p-8 text-center text-sm text-neutral-500">
                                 Memuat pesan kontak...
                             </p>
-                        ) : filteredSubmissions.length ? (
-                            filteredSubmissions.map((submission) => (
+                        </div>
+                    ) : filteredSubmissions.length ? (
+                        viewMode === 'card' ? (
+                            <div
+                                className={`grid gap-4 p-5 ${getAdaptiveAssetGridClass(filteredSubmissions.length)}`}
+                            >
+                                {filteredSubmissions.map((submission) => (
                                 <article
                                     key={submission.id}
-                                    className="flex flex-col gap-4 p-5 transition hover:bg-neutral-50/70 sm:flex-row sm:items-center sm:justify-between"
+                                    className={`flex flex-col gap-4 rounded-xl border border-neutral-200 p-5 transition hover:bg-neutral-50/70 sm:flex-row sm:items-center sm:justify-between ${getAdaptiveAssetCardClass(filteredSubmissions.length)}`}
                                 >
                                     <button
                                         type="button"
@@ -325,9 +361,54 @@ export default function ContactSubmissions() {
                                         />
                                     </div>
                                 </article>
-                            ))
+                                ))}
+                            </div>
                         ) : (
-                            <div className="p-10 text-center">
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[1000px] text-left text-sm">
+                                    <thead className="bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
+                                        <tr>
+                                            <th className="px-5 py-3">Pesan</th>
+                                            <th className="px-5 py-3">Status</th>
+                                            <th className="px-5 py-3">Kategori</th>
+                                            <th className="px-5 py-3">Dikirim</th>
+                                            <th className="px-5 py-3 text-right">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-neutral-100">
+                                        {filteredSubmissions.map((submission) => (
+                                            <tr key={submission.id}>
+                                                <td className="max-w-xl px-5 py-4">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSelected(submission)}
+                                                        className="block w-full text-left"
+                                                    >
+                                                        <p className="font-semibold text-neutral-900">{submission.subject}</p>
+                                                        <p className="mt-1 text-xs text-neutral-600">{submission.name} · {submission.email}</p>
+                                                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-neutral-500">{submission.message}</p>
+                                                    </button>
+                                                </td>
+                                                <td className="px-5 py-4">
+                                                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusStyle(submission.status)}`}>
+                                                        {submission.status}
+                                                    </span>
+                                                </td>
+                                                <td className="px-5 py-4 text-neutral-600">{submission.category}</td>
+                                                <td className="px-5 py-4 text-neutral-600">{formatDate(submission.createdAt)}</td>
+                                                <td className="px-5 py-4">
+                                                    <div className="flex justify-end">
+                                                        <CrudActionButton label="Hapus" icon="trash-2" tone="danger" onClick={() => setDeleteTarget(submission)} />
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )
+                    ) : (
+                        <div className="p-10 text-center">
                                 <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-500">
                                     <Icon name="inbox" size={22} />
                                 </span>
@@ -340,13 +421,14 @@ export default function ContactSubmissions() {
                                     Pesan dari formulir kontak landing page akan
                                     tampil di sini.
                                 </p>
-                            </div>
-                        )}
-                    </div>
+                        </div>
+                    )}
 
                     <div className="flex flex-col gap-3 border-t border-neutral-100 px-5 py-4 text-sm text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
                         <p>
-                            Halaman {page} dari {totalPages} · {total} pesan
+                            Halaman {page} dari {totalPages} ·{' '}
+                            {filteredSubmissions.length} cocok di halaman ini ·{' '}
+                            {total} pesan
                         </p>
                         <div className="flex gap-2">
                             <button

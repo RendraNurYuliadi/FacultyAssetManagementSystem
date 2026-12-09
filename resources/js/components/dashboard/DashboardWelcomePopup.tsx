@@ -90,7 +90,6 @@ export default function DashboardWelcomePopup() {
                 aria-describedby="dashboard-welcome-description"
                 className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-orange-100 bg-white shadow-[0_30px_90px_rgba(15,23,42,0.24)]"
             >
-                <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-500 to-emerald-400" />
                 <div className="pointer-events-none absolute -right-16 -top-20 size-48 rounded-full bg-primary-100/70 blur-3xl" />
                 <div className="pointer-events-none absolute -bottom-24 -left-20 size-48 rounded-full bg-emerald-100/70 blur-3xl" />
 
@@ -149,7 +148,7 @@ export default function DashboardWelcomePopup() {
                     </div>
                 </div>
 
-                <div className="relative border-t border-neutral-100 bg-neutral-50/80 px-6 py-4 sm:px-8">
+                <div className="relative border-t border-orange-100 bg-white px-6 py-4 sm:px-8">
                     <div className="flex items-center justify-between gap-3 text-xs">
                         <span className="inline-flex items-center gap-2 text-neutral-500">
                             <Icon name="clock" size={15} />
@@ -165,10 +164,10 @@ export default function DashboardWelcomePopup() {
                     </div>
                     <div
                         aria-hidden="true"
-                        className="mt-3 h-1.5 overflow-hidden rounded-full bg-neutral-200"
+                        className="mt-3 h-1.5 overflow-hidden rounded-full bg-orange-100"
                     >
                         <div
-                            className="h-full rounded-full bg-gradient-to-r from-primary-500 to-emerald-500 transition-[width] duration-1000 ease-linear"
+                            className="h-full rounded-full bg-primary-500 transition-[width] duration-1000 ease-linear"
                             style={{
                                 width: `${(countdown / WELCOME_DURATION_SECONDS) * 100}%`,
                             }}

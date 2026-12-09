@@ -9,12 +9,17 @@ import type {
     LandingTestimonial,
     PublicLandingTestimonial,
 } from '../../types/landing-content';
+import {
+    isManagementImageUrl,
+    safeExternalImageUrls,
+} from './image-url';
 
 export type LandingArticleDocument = Omit<
     LandingArticle,
-    'id' | 'createdAt' | 'updatedAt'
+    'id' | 'uploadedImages' | 'imageUrls' | 'createdAt' | 'updatedAt'
 > & {
     _id: ObjectId;
+    imageUrls?: string[];
     createdAt: Date;
     updatedAt: Date;
 };
@@ -64,7 +69,12 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type LandingArticleInput = Omit<
     LandingArticle,
-    'id' | 'images' | 'createdAt' | 'updatedAt'
+    | 'id'
+    | 'images'
+    | 'uploadedImages'
+    | 'imageUrls'
+    | 'createdAt'
+    | 'updatedAt'
 >;
 
 export type LandingFAQInput = Pick<
@@ -326,9 +336,7 @@ export function readLandingArticleForm(form: FormData) {
 }
 
 export function validArticleImagePath(value: string) {
-    return /^\/assets\/uploads\/management\/articles\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(
-        value,
-    );
+    return isManagementImageUrl(value, 'articles');
 }
 
 function isoDate(value: Date | string | undefined) {
@@ -339,12 +347,18 @@ function isoDate(value: Date | string | undefined) {
 export function displayLandingArticle(
     article: LandingArticleDocument,
 ): LandingArticle {
-    const images = Array.isArray(article.images)
+    const uploadedImages = Array.isArray(article.images)
         ? article.images.filter(
               (image): image is string =>
                   typeof image === 'string' && validArticleImagePath(image),
           )
         : [];
+    const imageUrls = safeExternalImageUrls(
+        article.imageUrls,
+        maximumArticleImages,
+    );
+    const images =
+        uploadedImages.length > 0 ? uploadedImages : imageUrls;
     return {
         id: article._id.toString(),
         title: article.title,
@@ -364,6 +378,8 @@ export function displayLandingArticle(
         excerpt: article.excerpt,
         content: article.content,
         images,
+        uploadedImages,
+        imageUrls,
         coverImageIndex:
             Number.isSafeInteger(article.coverImageIndex) &&
             article.coverImageIndex >= 0 &&

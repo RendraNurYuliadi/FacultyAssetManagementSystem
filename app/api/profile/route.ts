@@ -9,6 +9,7 @@ import {
     storeManagementImage,
 } from '@/lib/server/management';
 import { getDb } from '@/lib/server/db';
+import { readImageUrls } from '@/lib/server/image-url';
 import {
     displayManagedUser,
     readUserProfile,
@@ -81,11 +82,16 @@ async function PATCHHandler(request: Request) {
         const form = await request.formData();
         const profile = readUserProfile(form);
         const photo = form.get('photo');
+        const { urls: imageUrls, error: imageUrlError } = readImageUrls(
+            form,
+            1,
+        );
         const removePhoto = form.get('removePhoto') === 'true';
         const errors = validateManagedUserProfile(profile, user.role);
         if (photo !== null && !(photo instanceof File)) {
             errors.photo = 'File foto profil harus berupa gambar.';
         }
+        if (imageUrlError) errors.photo = imageUrlError;
         if (Object.keys(errors).length) return validationResponse(errors);
 
         const db = await getDb();
@@ -140,6 +146,7 @@ async function PATCHHandler(request: Request) {
             email: profile.email,
             phone: profile.phone,
             updatedAt: new Date(),
+            imageUrls,
         };
         const unset: Record<string, ''> = Object.fromEntries(
             optionalUserProfileKeys

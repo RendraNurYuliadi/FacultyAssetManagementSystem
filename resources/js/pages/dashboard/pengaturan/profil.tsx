@@ -3,6 +3,8 @@ import type { FormEvent, ReactNode } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import DashboardPageBanner from '../../../components/dashboard/DashboardPageBanner';
 import FallbackImage from '../../../components/FallbackImage';
+import ProfileImageCropDialog from '../../../components/dashboard/ProfileImageCropDialog';
+import ImageUrlInputList from '../../../components/dashboard/ImageUrlInputList';
 import Icon from '../../../components/Icon';
 import { Head } from '../../../lib/next-compat';
 import {
@@ -30,6 +32,7 @@ type Profile = {
     borrowingContext: string;
     address: string;
     avatar: string;
+    imageUrls: string[];
     createdAt: string;
 };
 type FieldErrors = Record<string, string>;
@@ -60,6 +63,7 @@ const emptyProfile: Profile = {
     borrowingContext: '',
     address: '',
     avatar: '',
+    imageUrls: [],
     createdAt: '',
 };
 
@@ -131,6 +135,7 @@ export default function ProfilePage() {
     const [form, setForm] = useState(emptyProfile);
     const [photo, setPhoto] = useState<File | null>(null);
     const [photoPreview, setPhotoPreview] = useState('');
+    const [cropCandidate, setCropCandidate] = useState<File | null>(null);
     const [removePhoto, setRemovePhoto] = useState(false);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -226,13 +231,17 @@ export default function ProfilePage() {
 
     useEffect(() => {
         if (!photo) {
-            setPhotoPreview(removePhoto ? '' : form.avatar);
+            setPhotoPreview(
+                removePhoto
+                    ? form.imageUrls[0] ?? ''
+                    : form.avatar || form.imageUrls[0] || '',
+            );
             return;
         }
         const previewUrl = URL.createObjectURL(photo);
         setPhotoPreview(previewUrl);
         return () => URL.revokeObjectURL(previewUrl);
-    }, [photo, form.avatar, removePhoto]);
+    }, [photo, form.avatar, form.imageUrls, removePhoto]);
 
     function update<K extends keyof Profile>(key: K, value: Profile[K]) {
         setForm((current) => ({ ...current, [key]: value }));
@@ -243,6 +252,7 @@ export default function ProfilePage() {
 
     async function saveProfile(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (cropCandidate) return;
         setSaving(true);
         setErrors({});
         setMessage('');
@@ -262,6 +272,7 @@ export default function ProfilePage() {
         body.set('organization_name', form.organizationName);
         body.set('borrowing_context', form.borrowingContext);
         body.set('address', form.address);
+        body.set('imageUrls', JSON.stringify(form.imageUrls));
         body.set('removePhoto', String(removePhoto));
         if (photo) body.set('photo', photo, photo.name);
 
@@ -476,8 +487,10 @@ export default function ProfilePage() {
                                         accept="image/jpeg,image/png,image/webp"
                                         className="sr-only"
                                         onChange={(event) => {
-                                            setPhoto(event.target.files?.[0] ?? null);
-                                            setRemovePhoto(false);
+                                            const file =
+                                                event.target.files?.[0] ?? null;
+                                            event.target.value = '';
+                                            setCropCandidate(file);
                                             setErrors((current) => ({
                                                 ...current,
                                                 photo: '',
@@ -485,7 +498,10 @@ export default function ProfilePage() {
                                         }}
                                     />
                                 </label>
-                                {(photoPreview || form.avatar) && (
+                                {!removePhoto &&
+                                    ((form.avatar &&
+                                        !form.imageUrls.includes(form.avatar)) ||
+                                        photo) && (
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -505,6 +521,13 @@ export default function ProfilePage() {
                                 <p className="mt-4 text-[10px] leading-5 text-neutral-400">
                                     JPG, PNG, atau WEBP. Maksimal 5 MB.
                                 </p>
+                                <ImageUrlInputList
+                                    value={form.imageUrls}
+                                    max={1}
+                                    onChange={(imageUrls) =>
+                                        update('imageUrls', imageUrls)
+                                    }
+                                />
                             </div>
 
                             <div className="space-y-6">
@@ -1005,6 +1028,15 @@ export default function ProfilePage() {
                         </section>
                     </div>
                 )}
+                <ProfileImageCropDialog
+                    file={cropCandidate}
+                    onCancel={() => setCropCandidate(null)}
+                    onConfirm={(croppedFile) => {
+                        setPhoto(croppedFile);
+                        setRemovePhoto(false);
+                        setCropCandidate(null);
+                    }}
+                />
             </div>
         </DashboardLayout>
     );

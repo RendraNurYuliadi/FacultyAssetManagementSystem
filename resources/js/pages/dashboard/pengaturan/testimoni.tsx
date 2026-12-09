@@ -19,6 +19,11 @@ import {
 import { showMutationFeedback } from '../../../lib/mutation-feedback';
 import type { LandingTestimonial } from '../../../types/landing-content';
 import { nextNumberedUniqueValue } from '../../../lib/duplicate';
+import {
+    CARD_GRID_PAGE_SIZE,
+    getAdaptiveAssetCardClass,
+    getAdaptiveAssetGridClass,
+} from '../../../lib/asset-grid';
 
 type TestimonialInput = Pick<
     LandingTestimonial,
@@ -38,6 +43,8 @@ const emptyTestimonial: TestimonialInput = {
     showOnLanding: false,
     sortOrder: 1,
 };
+
+const PAGE_SIZE = CARD_GRID_PAGE_SIZE;
 
 const inputClass =
     'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition focus:border-neutral-500 focus:ring-2 focus:ring-neutral-100';
@@ -66,6 +73,8 @@ export default function LandingTestimonials() {
         useState<LandingTestimonial | null>(null);
     const [detailTarget, setDetailTarget] =
         useState<LandingTestimonial | null>(null);
+    const [page, setPage] = useState(1);
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
 
     const loadTestimonials = useCallback(async () => {
         setLoading(true);
@@ -93,6 +102,16 @@ export default function LandingTestimonials() {
     const selectedCount = testimonials.filter(
         (item) => item.showOnLanding,
     ).length;
+    const totalPages = Math.max(1, Math.ceil(testimonials.length / PAGE_SIZE));
+    const safePage = Math.min(page, totalPages);
+    const paginatedTestimonials = testimonials.slice(
+        (safePage - 1) * PAGE_SIZE,
+        safePage * PAGE_SIZE,
+    );
+
+    useEffect(() => {
+        if (page > totalPages) setPage(totalPages);
+    }, [page, totalPages]);
 
     function resetEditor() {
         setEditorOpen(false);
@@ -374,11 +393,34 @@ export default function LandingTestimonials() {
                             Memuat testimoni...
                         </p>
                     ) : testimonials.length ? (
-                        <div className="divide-y divide-neutral-100">
-                            {testimonials.map((item) => (
+                        <>
+                            <div className="flex justify-end gap-1 border-b border-neutral-100 px-4 py-3">
+                                {(['table', 'card'] as const).map((mode) => (
+                                    <button
+                                        key={mode}
+                                        type="button"
+                                        aria-pressed={viewMode === mode}
+                                        onClick={() => setViewMode(mode)}
+                                        className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                                            viewMode === mode
+                                                ? 'bg-neutral-950 text-white'
+                                                : 'text-neutral-500 hover:bg-neutral-100'
+                                        }`}
+                                    >
+                                        {mode === 'table'
+                                            ? 'Tampilan Tabel'
+                                            : 'Tampilan Kartu'}
+                                    </button>
+                                ))}
+                            </div>
+                            {viewMode === 'card' ? (
+                                <div
+                                    className={`grid gap-4 p-5 ${getAdaptiveAssetGridClass(paginatedTestimonials.length)}`}
+                                >
+                                    {paginatedTestimonials.map((item) => (
                                 <article
                                     key={item.id}
-                                    className="flex flex-col gap-4 p-5"
+                                    className={`flex flex-col gap-4 rounded-xl border border-neutral-200 p-5 ${getAdaptiveAssetCardClass(paginatedTestimonials.length)}`}
                                 >
                                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                                         <div className="min-w-0 flex-1">
@@ -484,8 +526,167 @@ export default function LandingTestimonials() {
                                         </div>
                                     </div>
                                 </article>
-                            ))}
-                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full min-w-[1050px] text-left text-sm">
+                                        <thead className="bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
+                                            <tr>
+                                                <th className="px-5 py-3">
+                                                    Testimoni
+                                                </th>
+                                                <th className="px-5 py-3">
+                                                    Status
+                                                </th>
+                                                <th className="px-5 py-3">
+                                                    Urutan
+                                                </th>
+                                                <th className="px-5 py-3">
+                                                    Dikirim
+                                                </th>
+                                                <th className="px-5 py-3">
+                                                    Akun
+                                                </th>
+                                                <th className="px-5 py-3 text-right">
+                                                    Aksi
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-neutral-100">
+                                            {paginatedTestimonials.map((item) => (
+                                                <tr key={item.id}>
+                                                    <td className="max-w-xl px-5 py-4">
+                                                        <p className="font-semibold text-neutral-900">{item.name}</p>
+                                                        <p className="mt-1 text-xs text-neutral-500">
+                                                            {[item.position, item.institution]
+                                                                .filter(Boolean)
+                                                                .join(' · ') ||
+                                                                'Peran / instansi tidak dicantumkan'}
+                                                        </p>
+                                                        <p className="mt-2 line-clamp-2 whitespace-pre-wrap text-xs leading-5 text-neutral-600">
+                                                            “{item.quote}”
+                                                        </p>
+                                                    </td>
+                                                    <td className="px-5 py-4">
+                                                        <select
+                                                            aria-label={`Status tampil ${item.name}`}
+                                                            value={item.showOnLanding ? 'show' : 'hide'}
+                                                            disabled={saving}
+                                                            onChange={(event) =>
+                                                                void updateVisibility(
+                                                                    item,
+                                                                    event.target.value ===
+                                                                        'show',
+                                                                )
+                                                            }
+                                                            className="min-h-10 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-700"
+                                                        >
+                                                            <option value="hide">
+                                                                Arsipkan
+                                                            </option>
+                                                            <option value="show">
+                                                                Tampilkan
+                                                            </option>
+                                                        </select>
+                                                    </td>
+                                                    <td className="px-5 py-4 text-neutral-600">
+                                                        {item.sortOrder}
+                                                    </td>
+                                                    <td className="px-5 py-4 text-neutral-600">
+                                                        {formatDate(item.createdAt)}
+                                                    </td>
+                                                    <td className="px-5 py-4 text-xs text-neutral-600">
+                                                        {item.submitterEmail
+                                                            ? `${item.submittedByName} (${item.submitterEmail})`
+                                                            : '—'}
+                                                    </td>
+                                                    <td className="px-5 py-4">
+                                                        <div className="flex justify-end gap-1.5">
+                                                            <CrudActionButton
+                                                                label="Duplikat"
+                                                                icon="copy"
+                                                                tone="duplicate"
+                                                                onClick={() =>
+                                                                    startDuplicate(item)
+                                                                }
+                                                            />
+                                                            <CrudActionButton
+                                                                label="Detail"
+                                                                icon="eye"
+                                                                tone="info"
+                                                                onClick={() =>
+                                                                    setDetailTarget(item)
+                                                                }
+                                                            />
+                                                            <CrudActionButton
+                                                                label="Edit"
+                                                                icon="pencil"
+                                                                tone="warning"
+                                                                onClick={() =>
+                                                                    startEdit(item)
+                                                                }
+                                                            />
+                                                            <CrudActionButton
+                                                                label="Hapus"
+                                                                icon="trash-2"
+                                                                tone="danger"
+                                                                onClick={() =>
+                                                                    setDeleteTarget(item)
+                                                                }
+                                                            />
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                            <div className="flex flex-col gap-3 border-t border-neutral-100 px-5 py-4 text-sm text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
+                                <p>
+                                    Menampilkan {(safePage - 1) * PAGE_SIZE + 1}–
+                                    {Math.min(safePage * PAGE_SIZE, testimonials.length)} dari {testimonials.length} testimoni
+                                </p>
+                                <div className="flex gap-2">
+                                    <button
+                                        type="button"
+                                        aria-label="Halaman sebelumnya"
+                                        onClick={() =>
+                                            setPage((current) =>
+                                                Math.max(1, current - 1),
+                                            )
+                                        }
+                                        disabled={safePage <= 1}
+                                        className="rounded-lg border border-neutral-200 px-3 py-2 font-semibold text-neutral-700 disabled:opacity-40"
+                                    >
+                                        Sebelumnya
+                                    </button>
+                                    <span
+                                        className="self-center"
+                                        aria-live="polite"
+                                    >
+                                        Halaman {safePage} dari {totalPages}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        aria-label="Halaman berikutnya"
+                                        onClick={() =>
+                                            setPage((current) =>
+                                                Math.min(
+                                                    totalPages,
+                                                    current + 1,
+                                                ),
+                                            )
+                                        }
+                                        disabled={safePage >= totalPages}
+                                        className="rounded-lg border border-neutral-200 px-3 py-2 font-semibold text-neutral-700 disabled:opacity-40"
+                                    >
+                                        Berikutnya
+                                    </button>
+                                </div>
+                            </div>
+                        </>
                     ) : (
                         <div className="p-10 text-center">
                             <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-500">

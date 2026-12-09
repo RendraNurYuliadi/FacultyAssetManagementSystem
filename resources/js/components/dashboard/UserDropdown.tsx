@@ -253,7 +253,6 @@ export default function UserDropdown() {
                             aria-describedby="logout-confirm-description"
                             className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-orange-100 bg-white shadow-[0_30px_90px_rgba(15,23,42,0.24)]"
                         >
-                            <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-500 to-emerald-400" />
                             <div className="pointer-events-none absolute -right-16 -top-20 size-48 rounded-full bg-primary-100/70 blur-3xl" />
                             <div className="pointer-events-none absolute -bottom-24 -left-20 size-48 rounded-full bg-emerald-100/70 blur-3xl" />
 
@@ -318,7 +317,7 @@ export default function UserDropdown() {
                                 )}
                             </div>
 
-                            <div className="relative flex flex-col-reverse gap-2 border-t border-neutral-100 bg-neutral-50/80 px-6 py-4 sm:flex-row sm:justify-end sm:px-8">
+                            <div className="relative flex flex-col-reverse gap-2 border-t border-orange-100 bg-white px-6 py-4 sm:flex-row sm:justify-end sm:px-8">
                                 <button
                                     type="button"
                                     onClick={() => setLogoutConfirmOpen(false)}

@@ -2,6 +2,7 @@ import 'server-only';
 import { ObjectId, type Db } from 'mongodb';
 import type { AssetCondition } from './assets';
 import type { BorrowingAssetSnapshot } from './borrowings';
+import { safeExternalImageUrls } from './image-url';
 
 export type ReturnAssetSnapshot = BorrowingAssetSnapshot & {
     inspectionCondition?: AssetCondition;
@@ -23,6 +24,7 @@ export type ReturnDocument = {
     identity: string;
     assets: ReturnAssetSnapshot[];
     photos: string[];
+    imageUrls?: string[];
     returnDate: string;
     notes: string;
     submittedAt: Date;
@@ -67,6 +69,10 @@ function dateOnly(value: Date | string | undefined) {
 }
 
 export function displayReturn(returnRequest: ReturnDocument) {
+    const uploadedPhotos = Array.isArray(returnRequest.photos)
+        ? returnRequest.photos.slice(0, 10)
+        : [];
+    const imageUrls = safeExternalImageUrls(returnRequest.imageUrls, 10);
     return {
         id: returnRequest._id.toString(),
         code: returnRequest.code,
@@ -90,9 +96,9 @@ export function displayReturn(returnRequest: ReturnDocument) {
                     ? asset.availableBy.toString()
                     : '',
         })),
-        photos: Array.isArray(returnRequest.photos)
-            ? returnRequest.photos
-            : [],
+        photos: uploadedPhotos.length > 0 ? uploadedPhotos : imageUrls,
+        uploadedPhotos,
+        imageUrls,
         returnDate: returnRequest.returnDate,
         notes: returnRequest.notes,
         submittedAt: dateOnly(returnRequest.submittedAt),

@@ -1,6 +1,9 @@
 import 'server-only';
 import { ObjectId, type Db } from 'mongodb';
-import { isManagementImageUrl } from './image-url';
+import {
+    isManagementImageUrl,
+    safeExternalImageUrls,
+} from './image-url';
 
 export type LocationDocument = {
     _id: ObjectId;
@@ -13,6 +16,7 @@ export type LocationDocument = {
     phone: string;
     description: string;
     images: string[];
+    imageUrls?: string[];
     createdAt?: Date | string;
     updatedAt?: Date | string;
 };
@@ -28,6 +32,8 @@ export type LocationDisplay = {
     phone: string;
     description: string;
     images: string[];
+    uploadedImages: string[];
+    imageUrls: string[];
     createdAt: string;
     updatedAt: string;
 };
@@ -39,6 +45,12 @@ function dateOnly(value: Date | string | undefined) {
 }
 
 export function displayLocation(location: LocationDocument): LocationDisplay {
+    const uploadedImages = Array.isArray(location.images)
+        ? location.images.filter((image) =>
+              isManagementImageUrl(image, 'locations'),
+          )
+        : [];
+    const imageUrls = safeExternalImageUrls(location.imageUrls, 10);
     return {
         id: location._id.toString(),
         code: location.code ?? '',
@@ -49,11 +61,9 @@ export function displayLocation(location: LocationDocument): LocationDisplay {
         responsible: location.responsible ?? '',
         phone: location.phone ?? '',
         description: location.description ?? '',
-        images: Array.isArray(location.images)
-            ? location.images.filter((image) =>
-                  isManagementImageUrl(image, 'locations'),
-              )
-            : [],
+        images: uploadedImages.length > 0 ? uploadedImages : imageUrls,
+        uploadedImages,
+        imageUrls,
         createdAt: dateOnly(location.createdAt),
         updatedAt: dateOnly(location.updatedAt),
     };

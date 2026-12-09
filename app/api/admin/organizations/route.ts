@@ -10,6 +10,10 @@ import {
     storeManagementImage,
 } from '@/lib/server/management';
 import { getDb } from '@/lib/server/db';
+import {
+    readImageUrls,
+    safeExternalImageUrls,
+} from '@/lib/server/image-url';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -27,6 +31,7 @@ type OrganizationDocument = {
     description?: string;
     status: 'Aktif' | 'Tidak Aktif';
     photo?: string;
+    imageUrls?: string[];
     createdAt?: Date | string;
 };
 
@@ -42,6 +47,13 @@ function generateOrganizationCode() {
 }
 
 function displayOrganization(organization: OrganizationDocument) {
+    const imageUrls = safeExternalImageUrls(organization.imageUrls, 1);
+    const photo = isManagementImageUrl(
+        organization.photo,
+        'organizations',
+    )
+        ? organization.photo
+        : imageUrls[0] ?? '';
     return {
         id: organization._id.toString(),
         code: organization.code ?? '',
@@ -54,12 +66,8 @@ function displayOrganization(organization: OrganizationDocument) {
         memberCount: organization.memberCount ?? 0,
         description: organization.description ?? '',
         status: organization.status,
-        photo: isManagementImageUrl(
-            organization.photo,
-            'organizations',
-        )
-            ? organization.photo
-            : '',
+        photo,
+        imageUrls,
         createdAt:
             organization.createdAt instanceof Date
                 ? organization.createdAt.toISOString().slice(0, 10)
@@ -146,6 +154,11 @@ async function POSTHandler(request: Request) {
             organization.code = generateOrganizationCode();
         }
         const photo = form.get('photo');
+        const { urls: imageUrls, error: imageUrlError } = readImageUrls(
+            form,
+            1,
+        );
+        if (imageUrlError) return errorResponse(imageUrlError);
         if (photo !== null && !(photo instanceof File)) return errorResponse('File logo tidak valid.');
 
         const organizations = (await getDb()).collection<OrganizationDocument>('organizations');
@@ -162,6 +175,7 @@ async function POSTHandler(request: Request) {
         const now = new Date();
         const document: Record<string, unknown> = {
             ...organization,
+            imageUrls,
             createdAt: now,
             updatedAt: now,
         };

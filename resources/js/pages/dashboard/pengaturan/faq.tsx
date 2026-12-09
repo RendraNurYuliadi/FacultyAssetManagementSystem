@@ -18,6 +18,11 @@ import {
 } from '../../../lib/management-client';
 import type { LandingFAQ } from '../../../types/landing-content';
 import { nextNumberedUniqueValue } from '../../../lib/duplicate';
+import {
+    CARD_GRID_PAGE_SIZE,
+    getAdaptiveAssetCardClass,
+    getAdaptiveAssetGridClass,
+} from '../../../lib/asset-grid';
 
 type FAQInput = Pick<
     LandingFAQ,
@@ -36,6 +41,8 @@ const emptyFAQ: FAQInput = {
     sortOrder: 1,
 };
 
+const PAGE_SIZE = CARD_GRID_PAGE_SIZE;
+
 const inputClass =
     'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition focus:border-neutral-500 focus:ring-2 focus:ring-neutral-100';
 
@@ -51,6 +58,8 @@ export default function LandingFAQs() {
     const [faq, setFaq] = useState<FAQInput>(emptyFAQ);
     const [deleteTarget, setDeleteTarget] = useState<LandingFAQ | null>(null);
     const [detailTarget, setDetailTarget] = useState<LandingFAQ | null>(null);
+    const [page, setPage] = useState(1);
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
 
     const loadFAQs = useCallback(async () => {
         setLoading(true);
@@ -74,6 +83,16 @@ export default function LandingFAQs() {
     }, [loadFAQs]);
 
     const visibleCount = faqs.filter((item) => item.showOnLanding).length;
+    const totalPages = Math.max(1, Math.ceil(faqs.length / PAGE_SIZE));
+    const safePage = Math.min(page, totalPages);
+    const paginatedFAQs = faqs.slice(
+        (safePage - 1) * PAGE_SIZE,
+        safePage * PAGE_SIZE,
+    );
+
+    useEffect(() => {
+        if (page > totalPages) setPage(totalPages);
+    }, [page, totalPages]);
 
     function resetEditor() {
         setEditorOpen(false);
@@ -313,11 +332,34 @@ export default function LandingFAQs() {
                             Memuat FAQ...
                         </p>
                     ) : faqs.length ? (
-                        <div className="divide-y divide-neutral-100">
-                            {faqs.map((item) => (
+                        <>
+                            <div className="flex justify-end gap-1 border-b border-neutral-100 px-4 py-3">
+                                {(['table', 'card'] as const).map((mode) => (
+                                    <button
+                                        key={mode}
+                                        type="button"
+                                        aria-pressed={viewMode === mode}
+                                        onClick={() => setViewMode(mode)}
+                                        className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                                            viewMode === mode
+                                                ? 'bg-neutral-950 text-white'
+                                                : 'text-neutral-500 hover:bg-neutral-100'
+                                        }`}
+                                    >
+                                        {mode === 'table'
+                                            ? 'Tampilan Tabel'
+                                            : 'Tampilan Kartu'}
+                                    </button>
+                                ))}
+                            </div>
+                            {viewMode === 'card' ? (
+                                <div
+                                    className={`grid gap-4 p-5 ${getAdaptiveAssetGridClass(paginatedFAQs.length)}`}
+                                >
+                                    {paginatedFAQs.map((item) => (
                                 <article
                                     key={item.id}
-                                    className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start"
+                                    className={`flex flex-col gap-4 rounded-xl border border-neutral-200 p-5 sm:flex-row sm:items-start ${getAdaptiveAssetCardClass(paginatedFAQs.length)}`}
                                 >
                                     <div className="flex min-w-0 flex-1 gap-4">
                                         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-sm font-bold text-orange-700">
@@ -379,8 +421,137 @@ export default function LandingFAQs() {
                                         </div>
                                     </div>
                                 </article>
-                            ))}
-                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full min-w-[850px] text-left text-sm">
+                                        <thead className="bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
+                                            <tr>
+                                                <th className="px-5 py-3">
+                                                    Pertanyaan
+                                                </th>
+                                                <th className="px-5 py-3">
+                                                    Urutan
+                                                </th>
+                                                <th className="px-5 py-3">
+                                                    Landing Page
+                                                </th>
+                                                <th className="px-5 py-3 text-right">
+                                                    Aksi
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-neutral-100">
+                                            {paginatedFAQs.map((item) => (
+                                                <tr key={item.id}>
+                                                    <td className="max-w-2xl px-5 py-4">
+                                                        <p className="font-semibold text-neutral-900">{item.question}</p>
+                                                        <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-xs leading-5 text-neutral-600">
+                                                            {item.answer}
+                                                        </p>
+                                                    </td>
+                                                    <td className="px-5 py-4 text-neutral-600">{item.sortOrder}</td>
+                                                    <td className="px-5 py-4">
+                                                        <label className="flex items-center gap-2 text-xs font-medium text-neutral-600">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={item.showOnLanding}
+                                                                disabled={saving}
+                                                                onChange={() =>
+                                                                    void toggleLanding(item)
+                                                                }
+                                                                className="size-4 accent-orange-600"
+                                                            />
+                                                            Tampilkan
+                                                        </label>
+                                                    </td>
+                                                    <td className="px-5 py-4">
+                                                        <div className="flex justify-end gap-1.5">
+                                                            <CrudActionButton
+                                                                label="Duplikat"
+                                                                icon="copy"
+                                                                tone="duplicate"
+                                                                onClick={() =>
+                                                                    startDuplicate(item)
+                                                                }
+                                                            />
+                                                            <CrudActionButton
+                                                                label="Detail"
+                                                                icon="eye"
+                                                                tone="info"
+                                                                onClick={() =>
+                                                                    setDetailTarget(item)
+                                                                }
+                                                            />
+                                                            <CrudActionButton
+                                                                label="Edit"
+                                                                icon="pencil"
+                                                                tone="warning"
+                                                                onClick={() =>
+                                                                    startEdit(item)
+                                                                }
+                                                            />
+                                                            <CrudActionButton
+                                                                label="Hapus"
+                                                                icon="trash-2"
+                                                                tone="danger"
+                                                                onClick={() =>
+                                                                    setDeleteTarget(item)
+                                                                }
+                                                            />
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                            <div className="flex flex-col gap-3 border-t border-neutral-100 px-5 py-4 text-sm text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
+                                <p>
+                                    Menampilkan {(safePage - 1) * PAGE_SIZE + 1}–
+                                    {Math.min(safePage * PAGE_SIZE, faqs.length)} dari {faqs.length} FAQ
+                                </p>
+                                <div className="flex gap-2">
+                                    <button
+                                        type="button"
+                                        aria-label="Halaman sebelumnya"
+                                        onClick={() =>
+                                            setPage((current) =>
+                                                Math.max(1, current - 1),
+                                            )
+                                        }
+                                        disabled={safePage <= 1}
+                                        className="rounded-lg border border-neutral-200 px-3 py-2 font-semibold text-neutral-700 disabled:opacity-40"
+                                    >
+                                        Sebelumnya
+                                    </button>
+                                    <span
+                                        className="self-center"
+                                        aria-live="polite"
+                                    >
+                                        Halaman {safePage} dari {totalPages}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        aria-label="Halaman berikutnya"
+                                        onClick={() =>
+                                            setPage((current) =>
+                                                Math.min(
+                                                    totalPages,
+                                                    current + 1,
+                                                ),
+                                            )
+                                        }
+                                        disabled={safePage >= totalPages}
+                                        className="rounded-lg border border-neutral-200 px-3 py-2 font-semibold text-neutral-700 disabled:opacity-40"
+                                    >
+                                        Berikutnya
+                                    </button>
+                                </div>
+                            </div>
+                        </>
                     ) : (
                         <div className="p-10 text-center">
                             <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-500">

@@ -43,7 +43,7 @@ async function GETHandler(request: Request) {
         const collection = (await getDb()).collection<ContactSubmissionDocument>(
             'contact_submissions',
         );
-        const pageSize = 20;
+        const pageSize = 15;
         const [
             items,
             total,

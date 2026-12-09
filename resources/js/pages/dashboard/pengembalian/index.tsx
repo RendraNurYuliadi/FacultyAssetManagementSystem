@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import DashboardLayout from '@/components/layouts/DashboardLayout';
+import ImageUrlInputList from '@/components/dashboard/ImageUrlInputList';
 import Icon from '@/components/Icon';
 import AccountScopeSelect from '@/components/dashboard/AccountScopeSelect';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
@@ -106,6 +107,7 @@ export default function PengembalianPage() {
     const [returnDate, setReturnDate] = useState(today);
     const [notes, setNotes] = useState('');
     const [photos, setPhotos] = useState<File[]>([]);
+    const [imageUrls, setImageUrls] = useState<string[]>([]);
     const [formError, setFormError] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [notice, setNotice] = useState('');
@@ -212,6 +214,7 @@ export default function PengembalianPage() {
         setReturnDate(today);
         setNotes('');
         setPhotos([]);
+        setImageUrls([]);
         setFormError('');
         setNotice('');
         setFormOpen(true);
@@ -243,6 +246,7 @@ export default function PengembalianPage() {
             formData.append('borrowingId', borrowingId);
             formData.append('returnDate', returnDate);
             formData.append('notes', notes);
+            formData.append('imageUrls', JSON.stringify(imageUrls));
             photos.forEach((photo) => formData.append('photos', photo));
             await managementRequest<{ returnRequest: ReturnRequest }>(
                 '/api/returns',
@@ -488,6 +492,11 @@ export default function PengembalianPage() {
                                                 foto, 5 MB per foto.
                                             </span>
                                         </label>
+                                        <ImageUrlInputList
+                                            value={imageUrls}
+                                            max={10}
+                                            onChange={setImageUrls}
+                                        />
                                         {photos.length > 0 && (
                                             <ul className="space-y-2">
                                                 {photos.map((photo, index) => (

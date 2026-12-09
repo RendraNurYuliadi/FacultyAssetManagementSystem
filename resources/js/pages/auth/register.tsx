@@ -6,6 +6,8 @@ import Icon from '../../components/Icon';
 import type { IconName } from '../../components/Icon';
 import AuthVisualPanel from '../../components/auth/AuthVisualPanel';
 import FallbackImage from '../../components/FallbackImage';
+import ProfileImageCropDialog from '../../components/dashboard/ProfileImageCropDialog';
+import ImageUrlInputList from '../../components/dashboard/ImageUrlInputList';
 import { managementErrorMessage, managementRequest } from '../../lib/management-client';
 
 type BorrowerType = 'mahasiswa' | 'dosen' | 'staf' | 'eksternal';
@@ -13,6 +15,19 @@ type AcademicCatalog = {
     faculties: { id: string; name: string }[];
     studyPrograms: { id: string; name: string; facultyId: string }[];
 };
+
+function readImageUrlState(value: string) {
+    try {
+        const parsed: unknown = JSON.parse(value);
+        return Array.isArray(parsed)
+            ? parsed.filter(
+                  (entry): entry is string => typeof entry === 'string',
+              )
+            : [];
+    } catch {
+        return [];
+    }
+}
 
 function AcademicSelect({
     label,
@@ -96,17 +111,20 @@ export default function Register() {
         borrowing_context: 'pribadi',
         address: '',
         photo: null as File | null,
+        imageUrls: '[]',
         password: '',
         password_confirmation: '',
     });
 
     const [photoPreview, setPhotoPreview] = useState<string | null>(null);
     const [showPhotoModal, setShowPhotoModal] = useState(false);
+    const [cropCandidate, setCropCandidate] = useState<File | null>(null);
     const [academicCatalog, setAcademicCatalog] = useState<AcademicCatalog>({
         faculties: [],
         studyPrograms: [],
     });
     const [academicCatalogError, setAcademicCatalogError] = useState('');
+    const imageUrls = readImageUrlState(data.imageUrls);
 
     useEffect(() => {
         let active = true;
@@ -141,7 +159,7 @@ export default function Register() {
     // Generate preview URL
     useEffect(() => {
         if (!data.photo) {
-            setPhotoPreview(null);
+            setPhotoPreview(imageUrls[0] ?? null);
             setShowPhotoModal(false);
             return;
         }
@@ -150,7 +168,7 @@ export default function Register() {
         setPhotoPreview(objectUrl);
 
         return () => URL.revokeObjectURL(objectUrl);
-    }, [data.photo]);
+    }, [data.photo, data.imageUrls]);
 
     // Close modal with Escape
     useEffect(() => {
@@ -171,6 +189,7 @@ export default function Register() {
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
+        if (cropCandidate) return;
 
         post('/register', {
             forceFormData: true,
@@ -199,6 +218,7 @@ export default function Register() {
         borrowing_context: 'Konteks peminjaman',
         address: 'Alamat',
         photo: 'Foto profil',
+        imageUrls: 'URL foto profil',
         password: 'Password / konfirmasi password',
         password_confirmation: 'Konfirmasi password',
     };
@@ -206,6 +226,7 @@ export default function Register() {
     function removePhoto() {
         setData('photo', null);
         setShowPhotoModal(false);
+        setCropCandidate(null);
 
         const input = document.getElementById(
             'photo',
@@ -464,12 +485,12 @@ export default function Register() {
                                             type="file"
                                             accept="image/jpeg,image/png,image/webp"
                                             className="sr-only"
-                                            onChange={(e) =>
-                                                setData(
-                                                    'photo',
-                                                    e.target.files?.[0] ?? null,
-                                                )
-                                            }
+                                            onChange={(e) => {
+                                                const file =
+                                                    e.target.files?.[0] ?? null;
+                                                e.target.value = '';
+                                                setCropCandidate(file);
+                                            }}
                                         />
 
                                         <p className="mt-2 text-[10px] text-gray-400">
@@ -489,6 +510,17 @@ export default function Register() {
                                         )}
                                     </div>
                                 </div>
+
+                                <ImageUrlInputList
+                                    value={imageUrls}
+                                    max={1}
+                                    onChange={(urls) =>
+                                        setData(
+                                            'imageUrls',
+                                            JSON.stringify(urls),
+                                        )
+                                    }
+                                />
 
                                 {/* Informasi Pribadi */}
                                 <div>
@@ -1151,6 +1183,16 @@ export default function Register() {
                         </div>
                     </div>
                 )}
+
+                <ProfileImageCropDialog
+                    file={cropCandidate}
+                    onCancel={() => setCropCandidate(null)}
+                    onConfirm={(croppedFile) => {
+                        setData('photo', croppedFile);
+                        setCropCandidate(null);
+                        setShowPhotoModal(false);
+                    }}
+                />
 
                 {/* Animation */}
                 <style>{`

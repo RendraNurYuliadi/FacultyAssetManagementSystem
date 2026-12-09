@@ -2,6 +2,7 @@ import { withActivity } from '@/lib/server/activity';
 import { ObjectId } from 'mongodb';
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/server/db';
+import { readImageUrls } from '@/lib/server/image-url';
 import {
     handleManagementImageError,
     removeOldManagementImage,
@@ -96,6 +97,11 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         const form = await request.formData();
         const { article, error } = readLandingArticleForm(form);
         if (error) return errorResponse(error);
+        const { urls: imageUrls, error: imageUrlError } = readImageUrls(
+            form,
+            maximumArticleImages,
+        );
+        if (imageUrlError) return errorResponse(imageUrlError);
         const currentImages = existing.images ?? [];
         const { images: keptImages, error: keptImagesError } = readKeptImages(
             form,
@@ -109,9 +115,10 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
                 `Maksimal ${maximumArticleImages} gambar untuk setiap artikel.`,
             );
         }
-        if (
-            article.coverImageIndex >= Math.max(keptImages.length + files.length, 1)
-        ) {
+        const uploadedImageCount = keptImages.length + files.length;
+        const imageCount =
+            uploadedImageCount > 0 ? uploadedImageCount : imageUrls.length;
+        if (article.coverImageIndex >= Math.max(imageCount, 1)) {
             return errorResponse('Pilih gambar sampul yang tersedia.');
         }
 
@@ -124,11 +131,12 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
             ...existing,
             ...article,
             images,
+            imageUrls,
             updatedAt,
         };
         const updateResult = await collection.updateOne(
             { _id: articleId },
-            { $set: { ...article, images, updatedAt } },
+            { $set: { ...article, images, imageUrls, updatedAt } },
         );
         if (!updateResult.matchedCount) {
             await Promise.all(

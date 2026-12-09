@@ -2,6 +2,7 @@ import { withActivity } from '@/lib/server/activity';
 import { ObjectId } from 'mongodb';
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/server/db';
+import { readImageUrls } from '@/lib/server/image-url';
 import {
     handleManagementImageError,
     removeOldManagementImage,
@@ -78,9 +79,15 @@ async function POSTHandler(request: Request) {
         const form = await request.formData();
         const { article, error } = readLandingArticleForm(form);
         if (error) return errorResponse(error);
+        const { urls: imageUrls, error: imageUrlError } = readImageUrls(
+            form,
+            maximumArticleImages,
+        );
+        if (imageUrlError) return errorResponse(imageUrlError);
         const { files, error: imageError } = readImageFiles(form);
         if (imageError) return errorResponse(imageError);
-        if (article.coverImageIndex >= Math.max(files.length, 1)) {
+        const imageCount = files.length > 0 ? files.length : imageUrls.length;
+        if (article.coverImageIndex >= Math.max(imageCount, 1)) {
             return errorResponse('Pilih gambar sampul yang tersedia.');
         }
 
@@ -93,6 +100,7 @@ async function POSTHandler(request: Request) {
             _id: new ObjectId(),
             ...article,
             images: storedImages,
+            imageUrls,
             createdAt: now,
             updatedAt: now,
         };

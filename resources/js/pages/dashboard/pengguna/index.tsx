@@ -9,10 +9,12 @@ import AssetManagementBanner from '../../../components/dashboard/AssetManagement
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudDetailDialog from '../../../components/dashboard/CrudDetailDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
+import ProfileImageCropDialog from '../../../components/dashboard/ProfileImageCropDialog';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
 import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
+import ImageUrlInputList from '../../../components/dashboard/ImageUrlInputList';
 import {
     managementErrorMessage,
     managementRequest,
@@ -44,6 +46,7 @@ type User = {
     address: string;
     createdAt: string;
     avatar: string;
+    imageUrls: string[];
 };
 
 type UserForm = Omit<User, 'id' | 'createdAt'> & {
@@ -79,6 +82,7 @@ const emptyForm: UserForm = {
     borrowingContext: 'pribadi',
     address: '',
     avatar: '',
+    imageUrls: [],
     password: '',
     passwordConfirmation: '',
 };
@@ -236,6 +240,7 @@ export default function ManageUser() {
     const [form, setForm] = useState<UserForm>(emptyForm);
     const [photoFile, setPhotoFile] = useState<File | null>(null);
     const [photoPreview, setPhotoPreview] = useState('');
+    const [cropCandidate, setCropCandidate] = useState<File | null>(null);
     const [previewModal, setPreviewModal] =
         useState<ImagePreviewState | null>(null);
     const [removePhoto, setRemovePhoto] = useState(false);
@@ -324,13 +329,17 @@ export default function ManageUser() {
 
     useEffect(() => {
         if (!photoFile) {
-            setPhotoPreview(form.avatar);
+            setPhotoPreview(
+                removePhoto
+                    ? form.imageUrls[0] ?? ''
+                    : form.avatar || form.imageUrls[0] || '',
+            );
             return;
         }
         const previewUrl = URL.createObjectURL(photoFile);
         setPhotoPreview(previewUrl);
         return () => URL.revokeObjectURL(previewUrl);
-    }, [photoFile, form.avatar]);
+    }, [photoFile, form.avatar, form.imageUrls, removePhoto]);
 
     const filteredUsers = useMemo(() => {
         const keyword = search.toLowerCase().trim();
@@ -399,6 +408,7 @@ export default function ManageUser() {
         setEditingId(null);
         setForm(emptyForm);
         setPhotoFile(null);
+        setCropCandidate(null);
         setRemovePhoto(false);
         setPreviewModal(null);
         setModalOpen(true);
@@ -418,7 +428,7 @@ export default function ManageUser() {
 
         let photoCopy: File | null = null;
         try {
-            if (user.avatar) {
+            if (user.avatar && !user.imageUrls.includes(user.avatar)) {
                 photoCopy = await copyStoredImage(
                     user.avatar,
                     `${user.name}-copy`,
@@ -453,10 +463,12 @@ export default function ManageUser() {
             borrowingContext: user.borrowingContext,
             address: user.address,
             avatar: '',
+            imageUrls: user.imageUrls,
             password: '',
             passwordConfirmation: '',
         });
         setPhotoFile(photoCopy);
+        setCropCandidate(null);
         setRemovePhoto(false);
         setPreviewModal(null);
         setModalOpen(true);
@@ -483,11 +495,13 @@ export default function ManageUser() {
                 (user.role === 'peminjam' ? 'pribadi' : ''),
             address: user.address,
             avatar: user.avatar,
+            imageUrls: user.imageUrls,
             password: '',
             passwordConfirmation: '',
         });
 
         setPhotoFile(null);
+        setCropCandidate(null);
         setRemovePhoto(false);
         setPreviewModal(null);
         setModalOpen(true);
@@ -567,6 +581,7 @@ export default function ManageUser() {
 
     async function saveUser(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (cropCandidate) return;
 
         const emailExists = users.some(
             (user) =>
@@ -594,6 +609,7 @@ export default function ManageUser() {
         data.set('organization_name', form.organizationName);
         data.set('borrowing_context', form.borrowingContext);
         data.set('address', form.address);
+        data.set('imageUrls', JSON.stringify(form.imageUrls));
         if (form.password) data.set('password', form.password);
         if (form.passwordConfirmation) {
             data.set('password_confirmation', form.passwordConfirmation);
@@ -641,6 +657,7 @@ export default function ManageUser() {
         setEditingId(null);
         setForm(emptyForm);
         setPhotoFile(null);
+        setCropCandidate(null);
         setRemovePhoto(false);
         setPreviewModal(null);
     }
@@ -992,7 +1009,7 @@ export default function ManageUser() {
                                 </h3>
                                 <div className="flex flex-wrap items-center gap-4">
                                     <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl bg-neutral-100 text-sm font-bold text-neutral-700">
-                                        {photoPreview && !removePhoto ? (
+                                        {photoPreview ? (
                                             <button
                                                 type="button"
                                                 onClick={openPhotoPreview}
@@ -1023,18 +1040,23 @@ export default function ManageUser() {
                                             type="file"
                                             accept="image/jpeg,image/png,image/webp"
                                             onChange={(event) => {
-                                                setPhotoFile(
+                                                const file =
                                                     event.target.files?.[0] ??
-                                                        null,
-                                                );
-                                                setRemovePhoto(false);
+                                                    null;
+                                                event.target.value = '';
+                                                setCropCandidate(file);
                                             }}
                                             className={inputClass}
                                         />
                                         <p className="text-[11px] text-neutral-400">
                                             JPG, PNG, atau WEBP, maksimal 5 MB.
                                         </p>
-                                        {(form.avatar || photoFile) && (
+                                        {!removePhoto &&
+                                            ((form.avatar &&
+                                            !form.imageUrls.includes(
+                                                form.avatar,
+                                            )) ||
+                                            photoFile) && (
                                             <button
                                                 type="button"
                                                 onClick={() => {
@@ -1048,6 +1070,13 @@ export default function ManageUser() {
                                         )}
                                     </div>
                                 </div>
+                                <ImageUrlInputList
+                                    value={form.imageUrls}
+                                    max={1}
+                                    onChange={(imageUrls) =>
+                                        updateForm('imageUrls', imageUrls)
+                                    }
+                                />
                             </section>
 
                             <section className="space-y-4">
@@ -1638,6 +1667,15 @@ export default function ManageUser() {
                 onCancel={() => setDeleteId(null)}
                 onConfirm={() => void confirmDelete()}
                 loading={saving}
+            />
+            <ProfileImageCropDialog
+                file={cropCandidate}
+                onCancel={() => setCropCandidate(null)}
+                onConfirm={(croppedFile) => {
+                    setPhotoFile(croppedFile);
+                    setRemovePhoto(false);
+                    setCropCandidate(null);
+                }}
             />
             <ImagePreviewModal
                 preview={previewModal}

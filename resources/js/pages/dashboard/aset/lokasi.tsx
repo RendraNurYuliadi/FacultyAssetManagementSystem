@@ -15,6 +15,7 @@ import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
 import ModalImageGallery from '../../../components/ModalImageGallery';
+import ImageUrlInputList from '../../../components/dashboard/ImageUrlInputList';
 import {
     managementErrorMessage,
     managementRequest,
@@ -40,6 +41,8 @@ type Location = {
     phone: string;
     description: string;
     images: string[];
+    uploadedImages: string[];
+    imageUrls: string[];
     createdAt: string;
     updatedAt: string;
 };
@@ -60,6 +63,7 @@ type LocationForm = {
     phone: string;
     description: string;
     images: LocationFormImage[];
+    imageUrls: string[];
 };
 
 const MAX_IMAGES = 10;
@@ -82,6 +86,7 @@ const emptyForm: LocationForm = {
     phone: '',
     description: '',
     images: [],
+    imageUrls: [],
 };
 
 const inputClass =
@@ -237,7 +242,7 @@ export default function DataLokasi() {
         let images: LocationFormImage[];
         try {
             images = await Promise.all(
-                location.images.map(async (src, index) => {
+                location.uploadedImages.map(async (src, index) => {
                     const file = await copyStoredImage(
                         src,
                         `${location.code}-copy-${index + 1}`,
@@ -272,6 +277,7 @@ export default function DataLokasi() {
             phone: location.phone,
             description: location.description,
             images,
+            imageUrls: location.imageUrls,
         });
         setModalOpen(true);
     }
@@ -288,10 +294,11 @@ export default function DataLokasi() {
             responsible: location.responsible,
             phone: location.phone,
             description: location.description,
-            images: location.images.map((src, index) => ({
+            images: location.uploadedImages.map((src, index) => ({
                 src,
                 name: `Foto ${index + 1}`,
             })),
+            imageUrls: location.imageUrls,
         });
 
         setModalOpen(true);
@@ -424,6 +431,7 @@ export default function DataLokasi() {
         data.set('responsible', form.responsible.trim());
         data.set('phone', form.phone.trim());
         data.set('description', form.description.trim());
+        data.set('imageUrls', JSON.stringify(form.imageUrls));
         data.set(
             'retainedImages',
             JSON.stringify(
@@ -1203,6 +1211,13 @@ export default function DataLokasi() {
                                         ))}
                                     </div>
                                 )}
+                                <ImageUrlInputList
+                                    value={form.imageUrls}
+                                    max={MAX_IMAGES}
+                                    onChange={(imageUrls) =>
+                                        updateForm('imageUrls', imageUrls)
+                                    }
+                                />
                             </section>
 
                             {/* DESCRIPTION */}

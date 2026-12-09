@@ -15,6 +15,7 @@ import StatusFilterSelect from '../../../../components/dashboard/StatusFilterSel
 import StatusSelect from '../../../../components/dashboard/StatusSelect';
 import ImagePreviewModal from '../../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../../components/dashboard/ImagePreviewModal';
+import ImageUrlInputList from '../../../../components/dashboard/ImageUrlInputList';
 import {
     managementErrorMessage,
     managementRequest,
@@ -38,6 +39,7 @@ type Organization = {
     status: OrganizationStatus;
     createdAt: string;
     photo: string;
+    imageUrls: string[];
 };
 
 type OrganizationForm = Omit<Organization, 'id' | 'createdAt' | 'memberCount'> & {
@@ -68,6 +70,7 @@ const emptyForm: OrganizationForm = {
     description: '',
     status: 'Aktif',
     photo: '',
+    imageUrls: [],
 };
 
 const inputClass =
@@ -167,13 +170,17 @@ export default function DataOrganisasi() {
 
     useEffect(() => {
         if (!photoFile) {
-            setPhotoPreview(form.photo);
+            setPhotoPreview(
+                removePhoto
+                    ? form.imageUrls[0] ?? ''
+                    : form.photo || form.imageUrls[0] || '',
+            );
             return;
         }
         const previewUrl = URL.createObjectURL(photoFile);
         setPhotoPreview(previewUrl);
         return () => URL.revokeObjectURL(previewUrl);
-    }, [photoFile, form.photo]);
+    }, [photoFile, form.photo, form.imageUrls, removePhoto]);
 
     const filteredOrganizations = useMemo(() => {
         const keyword = search.toLowerCase().trim();
@@ -272,7 +279,10 @@ export default function DataOrganisasi() {
     async function duplicateOrganization(organization: Organization) {
         let photoCopy: File | null = null;
         try {
-            if (organization.photo) {
+            if (
+                organization.photo &&
+                !organization.imageUrls.includes(organization.photo)
+            ) {
                 photoCopy = await copyStoredImage(
                     organization.photo,
                     `${organization.name}-copy`,
@@ -303,6 +313,7 @@ export default function DataOrganisasi() {
             description: organization.description,
             status: organization.status,
             photo: '',
+            imageUrls: organization.imageUrls,
         });
         setPhotoFile(photoCopy);
         setRemovePhoto(false);
@@ -326,6 +337,7 @@ export default function DataOrganisasi() {
             description: organization.description,
             status: organization.status,
             photo: organization.photo,
+            imageUrls: organization.imageUrls,
         });
 
         setPhotoFile(null);
@@ -389,6 +401,7 @@ export default function DataOrganisasi() {
         data.set('memberCount', String(form.memberCount));
         data.set('description', form.description);
         data.set('status', form.status);
+        data.set('imageUrls', JSON.stringify(form.imageUrls));
         if (photoFile) data.set('photo', photoFile);
         if (removePhoto) data.set('removePhoto', 'true');
 
@@ -824,7 +837,7 @@ export default function DataOrganisasi() {
 
                                 <Field label="Foto / Logo Organisasi">
                                     <div className="flex flex-wrap items-center gap-4">
-                                        {photoPreview && !removePhoto ? (
+                                        {photoPreview ? (
                                             <button
                                                 type="button"
                                                 onClick={() =>
@@ -872,7 +885,12 @@ export default function DataOrganisasi() {
                                             <p className="text-[11px] text-neutral-400">
                                                 JPG, PNG, atau WEBP, maksimal 5 MB.
                                             </p>
-                                            {(form.photo || photoFile) && (
+                                            {!removePhoto &&
+                                                ((form.photo &&
+                                                !form.imageUrls.includes(
+                                                    form.photo,
+                                                )) ||
+                                                photoFile) && (
                                                 <button
                                                     type="button"
                                                     onClick={() => {
@@ -887,6 +905,13 @@ export default function DataOrganisasi() {
                                         </div>
                                     </div>
                                 </Field>
+                                <ImageUrlInputList
+                                    value={form.imageUrls}
+                                    max={1}
+                                    onChange={(imageUrls) =>
+                                        updateForm('imageUrls', imageUrls)
+                                    }
+                                />
                             </section>
 
                             <section className="space-y-4">

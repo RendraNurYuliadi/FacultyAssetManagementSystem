@@ -9,6 +9,7 @@ import {
     removeManagementImage,
     storeCloudinaryManagementImageBuffer,
 } from './management';
+import { safeExternalImageUrls } from './image-url';
 
 export type BorrowingAssetType = 'Barang' | 'Ruangan' | 'Campuran';
 export type BorrowingApprovalStatus =
@@ -112,6 +113,7 @@ export type BorrowingDocument = {
     submittedAt: string;
     notes?: string | null;
     documents: Record<string, string>;
+    imageUrls?: Record<string, string[]>;
     createdAt: Date;
     updatedAt?: Date;
     reviewedBy?: ObjectId;
@@ -302,6 +304,19 @@ export function displayBorrowing(borrowing: BorrowingDocument) {
                 ? 'Dibatalkan'
                 : 'Disetujui');
 
+    const imageUrls = Object.fromEntries(
+        Object.entries(borrowing.imageUrls ?? {})
+            .map(([field, urls]) => [
+                field,
+                safeExternalImageUrls(urls, 1),
+            ] as const)
+            .filter(([, urls]) => urls.length > 0),
+    );
+    const documents = { ...(borrowing.documents ?? {}) };
+    for (const [field, urls] of Object.entries(imageUrls)) {
+        if (!documents[field] && urls[0]) documents[field] = urls[0];
+    }
+
     return {
         id: borrowing._id.toString(),
         code: borrowing.code,
@@ -336,6 +351,7 @@ export function displayBorrowing(borrowing: BorrowingDocument) {
         responsiblePerson: borrowing.responsiblePerson,
         responsiblePhone: borrowing.responsiblePhone,
         reviewedAt: dateOnly(borrowing.reviewedAt),
-        documents: borrowing.documents ?? {},
+        documents,
+        imageUrls,
     };
 }

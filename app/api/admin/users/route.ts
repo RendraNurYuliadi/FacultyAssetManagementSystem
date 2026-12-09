@@ -10,6 +10,7 @@ import {
     storeManagementImage,
 } from '@/lib/server/management';
 import { getDb } from '@/lib/server/db';
+import { readImageUrls } from '@/lib/server/image-url';
 import {
     displayManagedUser,
     readUserProfile,
@@ -84,6 +85,10 @@ async function POSTHandler(request: Request) {
         const confirmation =
             typeof confirmationValue === 'string' ? confirmationValue : '';
         const photo = form.get('photo');
+        const { urls: imageUrls, error: imageUrlError } = readImageUrls(
+            form,
+            1,
+        );
 
         const db = await getDb();
         const errors = validateManagedUserProfile(profile, role);
@@ -99,6 +104,7 @@ async function POSTHandler(request: Request) {
         if (photo !== null && !(photo instanceof File)) {
             errors.photo = 'File foto profil harus berupa gambar.';
         }
+        if (imageUrlError) errors.photo = imageUrlError;
         if (Object.keys(errors).length) return validationResponse(errors);
 
         const users = db.collection<ManagedUserDocument>('users');
@@ -132,6 +138,7 @@ async function POSTHandler(request: Request) {
             passwordHash: await hashSecret(password),
             createdAt: now,
             updatedAt: now,
+            imageUrls,
         };
         if (storedImage) {
             Object.assign(user, { avatar: storedImage, hasAvatar: true });

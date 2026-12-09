@@ -5,7 +5,10 @@ import {
     storedBorrowerType,
     type UserProfileInput,
 } from './user-profile';
-import { isManagementImageUrl } from './image-url';
+import {
+    isManagementImageUrl,
+    safeExternalImageUrls,
+} from './image-url';
 
 export type ManagedUserDocument = {
     _id: ObjectId;
@@ -25,6 +28,7 @@ export type ManagedUserDocument = {
     borrowing_context?: string | null;
     address?: string | null;
     avatar?: string;
+    imageUrls?: string[];
     hasAvatar?: boolean;
     createdAt?: Date | string;
 };
@@ -101,6 +105,12 @@ function displayDate(value?: Date | string) {
 }
 
 export function displayManagedUser(user: ManagedUserDocument) {
+    const imageUrls = safeExternalImageUrls(user.imageUrls, 1);
+    const uploadedAvatar =
+        typeof user.avatar === 'string' &&
+        isManagementImageUrl(user.avatar, 'users')
+            ? user.avatar
+            : '';
     return {
         id: user._id.toString(),
         name: user.name,
@@ -118,12 +128,11 @@ export function displayManagedUser(user: ManagedUserDocument) {
         borrowingContext: user.borrowing_context ?? '',
         address: user.address ?? '',
         avatar:
-            typeof user.avatar === 'string' &&
-            isManagementImageUrl(user.avatar, 'users')
-            ? user.avatar
-            : user.avatar || user.hasAvatar
-              ? '/api/profile/avatar'
-              : '',
+            uploadedAvatar ||
+            (user.avatar || user.hasAvatar
+                ? '/api/profile/avatar'
+                : imageUrls[0] || ''),
+        imageUrls,
         createdAt: displayDate(user.createdAt),
     };
 }

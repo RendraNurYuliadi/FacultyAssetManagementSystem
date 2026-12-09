@@ -12,11 +12,18 @@ import {
 } from '../../../lib/management-client';
 import { showMutationFeedback } from '../../../lib/mutation-feedback';
 import type { EmailSubscription } from '../../../types/landing-content';
+import {
+    CARD_GRID_PAGE_SIZE,
+    getAdaptiveAssetCardClass,
+    getAdaptiveAssetGridClass,
+} from '../../../lib/asset-grid';
 
 type SubscriberResponse = {
     subscribers: EmailSubscription[];
     total: number;
 };
+
+const PAGE_SIZE = CARD_GRID_PAGE_SIZE;
 
 function formatDate(value: string) {
     const date = new Date(value);
@@ -36,6 +43,8 @@ export default function EmailSubscribers() {
     const [error, setError] = useState('');
     const [deleteTarget, setDeleteTarget] =
         useState<EmailSubscription | null>(null);
+    const [page, setPage] = useState(1);
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
 
     const loadSubscribers = useCallback(async () => {
         setLoading(true);
@@ -67,6 +76,19 @@ export default function EmailSubscribers() {
               )
             : subscribers;
     }, [search, subscribers]);
+    const totalPages = Math.max(
+        1,
+        Math.ceil(filteredSubscribers.length / PAGE_SIZE),
+    );
+    const safePage = Math.min(page, totalPages);
+    const paginatedSubscribers = filteredSubscribers.slice(
+        (safePage - 1) * PAGE_SIZE,
+        safePage * PAGE_SIZE,
+    );
+
+    useEffect(() => {
+        if (page > totalPages) setPage(totalPages);
+    }, [page, totalPages]);
 
     async function deleteSubscriber() {
         if (!deleteTarget) return;
@@ -135,8 +157,8 @@ export default function EmailSubscribers() {
                                 Daftar Email
                             </h2>
                             <p className="mt-1 text-sm text-neutral-500">
-                                Menampilkan {subscribers.length} dari {total}{' '}
-                                pendaftar terbaru.
+                                {subscribers.length} pendaftar terbaru dimuat
+                                dari {total} subscriber.
                             </p>
                         </div>
                         <label className="relative block w-full sm:max-w-xs">
@@ -149,9 +171,10 @@ export default function EmailSubscribers() {
                             <input
                                 type="search"
                                 value={search}
-                                onChange={(event) =>
-                                    setSearch(event.target.value)
-                                }
+                                onChange={(event) => {
+                                    setSearch(event.target.value);
+                                    setPage(1);
+                                }}
                                 placeholder="Cari alamat email"
                                 className="w-full rounded-xl border border-neutral-200 py-2.5 pr-3 pl-10 text-sm outline-none focus:border-primary-500"
                             />
@@ -162,11 +185,34 @@ export default function EmailSubscribers() {
                             Memuat email subscriber...
                         </p>
                     ) : filteredSubscribers.length ? (
-                        <div className="divide-y divide-neutral-100">
-                            {filteredSubscribers.map((subscriber) => (
+                        <>
+                            <div className="flex justify-end gap-1 border-b border-neutral-100 px-4 py-3">
+                                {(['table', 'card'] as const).map((mode) => (
+                                    <button
+                                        key={mode}
+                                        type="button"
+                                        aria-pressed={viewMode === mode}
+                                        onClick={() => setViewMode(mode)}
+                                        className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                                            viewMode === mode
+                                                ? 'bg-neutral-950 text-white'
+                                                : 'text-neutral-500 hover:bg-neutral-100'
+                                        }`}
+                                    >
+                                        {mode === 'table'
+                                            ? 'Tampilan Tabel'
+                                            : 'Tampilan Kartu'}
+                                    </button>
+                                ))}
+                            </div>
+                            {viewMode === 'card' ? (
+                                <div
+                                    className={`grid gap-4 p-5 ${getAdaptiveAssetGridClass(paginatedSubscribers.length)}`}
+                                >
+                                    {paginatedSubscribers.map((subscriber) => (
                                 <article
                                     key={subscriber.id}
-                                    className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                                    className={`flex flex-col gap-3 rounded-xl border border-neutral-200 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${getAdaptiveAssetCardClass(paginatedSubscribers.length)}`}
                                 >
                                     <div className="flex min-w-0 items-center gap-3">
                                         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-700">
@@ -193,8 +239,46 @@ export default function EmailSubscribers() {
                                         }
                                     />
                                 </article>
-                            ))}
-                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full min-w-[700px] text-left text-sm">
+                                        <thead className="bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
+                                            <tr>
+                                                <th className="px-5 py-3">Email</th>
+                                                <th className="px-5 py-3">Terdaftar</th>
+                                                <th className="px-5 py-3 text-right">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-neutral-100">
+                                            {paginatedSubscribers.map((subscriber) => (
+                                                <tr key={subscriber.id}>
+                                                    <td className="break-all px-5 py-4 font-semibold text-neutral-900">{subscriber.email}</td>
+                                                    <td className="px-5 py-4 text-neutral-600">{formatDate(subscriber.subscribedAt)}</td>
+                                                    <td className="px-5 py-4">
+                                                        <div className="flex justify-end">
+                                                            <CrudActionButton label="Hapus" icon="trash-2" tone="danger" onClick={() => setDeleteTarget(subscriber)} />
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                            <div className="flex flex-col gap-3 border-t border-neutral-100 px-5 py-4 text-sm text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
+                                <p>
+                                    Menampilkan {(safePage - 1) * PAGE_SIZE + 1}–
+                                    {Math.min(safePage * PAGE_SIZE, filteredSubscribers.length)} dari {filteredSubscribers.length} hasil
+                                </p>
+                                <div className="flex gap-2">
+                                    <button type="button" aria-label="Halaman sebelumnya" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={safePage <= 1} className="rounded-lg border border-neutral-200 px-3 py-2 font-semibold text-neutral-700 disabled:opacity-40">Sebelumnya</button>
+                                    <span className="self-center" aria-live="polite">Halaman {safePage} dari {totalPages}</span>
+                                    <button type="button" aria-label="Halaman berikutnya" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={safePage >= totalPages} className="rounded-lg border border-neutral-200 px-3 py-2 font-semibold text-neutral-700 disabled:opacity-40">Berikutnya</button>
+                                </div>
+                            </div>
+                        </>
                     ) : (
                         <div className="p-10 text-center">
                             <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-500">

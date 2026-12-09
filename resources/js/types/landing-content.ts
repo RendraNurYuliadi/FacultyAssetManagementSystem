@@ -6,6 +6,8 @@ export type LandingArticle = {
     excerpt: string;
     content: string;
     images: string[];
+    uploadedImages?: string[];
+    imageUrls?: string[];
     coverImageIndex: number;
     sortOrder: number;
     isPublished: boolean;

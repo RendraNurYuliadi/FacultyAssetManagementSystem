@@ -13,6 +13,7 @@ import {
     verifySecret,
 } from '@/lib/server/auth';
 import { getDb } from '@/lib/server/db';
+import { readImageUrls } from '@/lib/server/image-url';
 import {
     removeOldManagementImage,
     storeManagementImageBuffer,
@@ -34,6 +35,7 @@ type UserDocument = {
     passwordHash: string;
     role: 'admin' | 'pengelola' | 'peminjam';
     avatar?: string;
+    imageUrls?: string[];
 };
 
 type ResetCode = {
@@ -185,7 +187,11 @@ async function login(request: NextRequest, fields: FormFields) {
     return response;
 }
 
-async function register(request: NextRequest, fields: FormFields) {
+async function register(
+    request: NextRequest,
+    fields: FormFields,
+    formData: FormData,
+) {
     if (!(await consumeRateLimit('register', rateKey(request), 5, 60_000))) {
         return fieldErrors(
             { email: 'Terlalu banyak percobaan. Coba lagi dalam satu menit.' },
@@ -224,6 +230,11 @@ async function register(request: NextRequest, fields: FormFields) {
         address,
     };
     const errors = validateUserProfile(profile);
+    const { urls: imageUrls, error: imageUrlError } = readImageUrls(
+        formData,
+        1,
+    );
+    if (imageUrlError) errors.imageUrls = imageUrlError;
     const db = await getDb();
     Object.assign(errors, await validateAcademicProfile(db, profile));
     if (!password || password.length < 8) {
@@ -333,6 +344,7 @@ async function register(request: NextRequest, fields: FormFields) {
         passwordHash: await hashSecret(password),
         createdAt: new Date(),
         updatedAt: new Date(),
+        imageUrls,
     };
     if (avatar) user.hasAvatar = true;
     for (const [key, value] of Object.entries({
@@ -681,7 +693,7 @@ async function POSTHandler(
             case 'login':
                 return await login(request, fields);
             case 'register':
-                return await register(request, fields);
+                return await register(request, fields, formData);
             case 'password-request':
                 return await requestPasswordReset(request, fields);
             case 'password-verify':

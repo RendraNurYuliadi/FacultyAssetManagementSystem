@@ -15,6 +15,7 @@ import CrudDetailDialog from '../../../components/dashboard/CrudDetailDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import Icon from '../../../components/Icon';
 import ModalImageGallery from '../../../components/ModalImageGallery';
+import ImageUrlInputList from '../../../components/dashboard/ImageUrlInputList';
 import MarkdownContent from '../../../components/MarkdownContent';
 import {
     managementErrorMessage,
@@ -23,6 +24,11 @@ import {
 import type { LandingArticle } from '../../../types/landing-content';
 import { nextNumberedUniqueValue } from '../../../lib/duplicate';
 import { copyStoredImage } from '../../../lib/image-file';
+import {
+    CARD_GRID_PAGE_SIZE,
+    getAdaptiveAssetCardClass,
+    getAdaptiveAssetGridClass,
+} from '../../../lib/asset-grid';
 
 type ArticleInput = Omit<
     Pick<
@@ -48,6 +54,8 @@ const emptyArticle: ArticleInput = {
     sortOrder: 1,
     isPublished: false,
 };
+
+const PAGE_SIZE = CARD_GRID_PAGE_SIZE;
 
 const inputClass =
     'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition focus:border-neutral-500 focus:ring-2 focus:ring-neutral-100';
@@ -80,6 +88,7 @@ export default function LandingArticles() {
     const [editingId, setEditingId] = useState<string | null>(null);
     const [article, setArticle] = useState<ArticleInput>(emptyArticle);
     const [keptImages, setKeptImages] = useState<string[]>([]);
+    const [imageUrls, setImageUrls] = useState<string[]>([]);
     const [newImages, setNewImages] = useState<File[]>([]);
     const [imagePreviewUrls, setImagePreviewUrls] = useState<string[]>([]);
     const [deleteTarget, setDeleteTarget] = useState<LandingArticle | null>(
@@ -88,6 +97,8 @@ export default function LandingArticles() {
     const [detailTarget, setDetailTarget] = useState<LandingArticle | null>(
         null,
     );
+    const [page, setPage] = useState(1);
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
     const contentRef = useRef<HTMLTextAreaElement>(null);
 
     const loadArticles = useCallback(async () => {
@@ -119,13 +130,26 @@ export default function LandingArticles() {
         (item) => item.isPublished,
     ).length;
     const draftCount = articles.length - publishedCount;
-    const selectedImages = [...keptImages, ...imagePreviewUrls];
+    const totalPages = Math.max(1, Math.ceil(articles.length / PAGE_SIZE));
+    const safePage = Math.min(page, totalPages);
+    const paginatedArticles = articles.slice(
+        (safePage - 1) * PAGE_SIZE,
+        safePage * PAGE_SIZE,
+    );
+    const uploadedImages = [...keptImages, ...imagePreviewUrls];
+    const selectedImages =
+        uploadedImages.length > 0 ? uploadedImages : imageUrls;
+
+    useEffect(() => {
+        if (page > totalPages) setPage(totalPages);
+    }, [page, totalPages]);
 
     function resetEditor() {
         setEditorOpen(false);
         setEditingId(null);
         setArticle(emptyArticle);
         setKeptImages([]);
+        setImageUrls([]);
         setNewImages([]);
         setError('');
     }
@@ -133,6 +157,7 @@ export default function LandingArticles() {
     function startCreate() {
         setArticle({ ...emptyArticle, sortOrder: articles.length + 1 });
         setKeptImages([]);
+        setImageUrls([]);
         setNewImages([]);
         setEditingId(null);
         setError('');
@@ -150,7 +175,8 @@ export default function LandingArticles() {
             sortOrder: item.sortOrder,
             isPublished: item.isPublished,
         });
-        setKeptImages(item.images);
+        setKeptImages(item.uploadedImages ?? []);
+        setImageUrls(item.imageUrls ?? []);
         setNewImages([]);
         setEditingId(item.id);
         setError('');
@@ -162,7 +188,7 @@ export default function LandingArticles() {
         setError('');
         try {
             const copiedImages = await Promise.all(
-                item.images.map((image, index) =>
+                (item.uploadedImages ?? []).map((image, index) =>
                     copyStoredImage(image, `article-copy-${index + 1}`),
                 ),
             );
@@ -180,6 +206,7 @@ export default function LandingArticles() {
                 isPublished: false,
             });
             setKeptImages([]);
+            setImageUrls(item.imageUrls ?? []);
             setNewImages(copiedImages);
             setEditingId(null);
             setEditorOpen(true);
@@ -246,10 +273,34 @@ export default function LandingArticles() {
         }
         setError('');
         setNewImages((current) => [...current, ...incoming]);
+        const uploadedImageCount =
+            keptImages.length + newImages.length + incoming.length;
+        setArticle((current) => ({
+            ...current,
+            coverImageIndex:
+                current.coverImageIndex >= uploadedImageCount
+                    ? 0
+                    : current.coverImageIndex,
+        }));
     }
 
     function removeImage(index: number) {
         const oldCover = article.coverImageIndex;
+        if (uploadedImages.length === 0) {
+            setImageUrls((current) =>
+                current.filter((_, currentIndex) => currentIndex !== index),
+            );
+            setArticle((current) => ({
+                ...current,
+                coverImageIndex:
+                    oldCover === index
+                        ? Math.max(0, index - 1)
+                        : oldCover > index
+                          ? oldCover - 1
+                          : oldCover,
+            }));
+            return;
+        }
         if (index < keptImages.length) {
             setKeptImages((current) =>
                 current.filter((_, currentIndex) => currentIndex !== index),
@@ -286,6 +337,7 @@ export default function LandingArticles() {
             if (editingId) {
                 form.append('existingImages', JSON.stringify(keptImages));
             }
+            form.append('imageUrls', JSON.stringify(imageUrls));
             newImages.forEach((file) => form.append('images', file));
             await managementRequest(
                 editingId
@@ -389,11 +441,34 @@ export default function LandingArticles() {
                             Memuat artikel...
                         </p>
                     ) : articles.length ? (
-                        <div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-3">
-                            {articles.map((item) => (
+                        <>
+                            <div className="flex justify-end gap-1 border-b border-neutral-100 px-4 py-3">
+                                {(['table', 'card'] as const).map((mode) => (
+                                    <button
+                                        key={mode}
+                                        type="button"
+                                        aria-pressed={viewMode === mode}
+                                        onClick={() => setViewMode(mode)}
+                                        className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                                            viewMode === mode
+                                                ? 'bg-neutral-950 text-white'
+                                                : 'text-neutral-500 hover:bg-neutral-100'
+                                        }`}
+                                    >
+                                        {mode === 'table'
+                                            ? 'Tampilan Tabel'
+                                            : 'Tampilan Kartu'}
+                                    </button>
+                                ))}
+                            </div>
+                            {viewMode === 'card' ? (
+                                <div
+                                    className={`grid gap-4 p-5 ${getAdaptiveAssetGridClass(paginatedArticles.length)}`}
+                                >
+                                    {paginatedArticles.map((item) => (
                                 <article
                                     key={item.id}
-                                    className="overflow-hidden rounded-xl border border-neutral-200"
+                                    className={`overflow-hidden rounded-xl border border-neutral-200 ${getAdaptiveAssetCardClass(paginatedArticles.length)}`}
                                 >
                                     <FallbackImage
                                         src={item.images[item.coverImageIndex]}
@@ -477,8 +552,138 @@ export default function LandingArticles() {
                                         </div>
                                     </div>
                                 </article>
-                            ))}
-                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full min-w-[900px] text-left text-sm">
+                                        <thead className="bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
+                                            <tr>
+                                                <th className="px-5 py-3">Artikel</th>
+                                                <th className="px-5 py-3">Status</th>
+                                                <th className="px-5 py-3">Urutan</th>
+                                                <th className="px-5 py-3">Diperbarui</th>
+                                                <th className="px-5 py-3">Gambar</th>
+                                                <th className="px-5 py-3 text-right">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-neutral-100">
+                                            {paginatedArticles.map((item) => (
+                                                <tr key={item.id}>
+                                                    <td className="max-w-md px-5 py-4">
+                                                        <p className="font-semibold text-neutral-900">{item.title}</p>
+                                                        <p className="mt-1 text-xs text-neutral-500">{item.category}</p>
+                                                        <p className="mt-2 line-clamp-2 text-xs text-neutral-600">{item.excerpt}</p>
+                                                        {(item.tags ?? []).length > 0 && (
+                                                            <div className="mt-2 flex flex-wrap gap-1">
+                                                                {item.tags.map(
+                                                                    (tag) => (
+                                                                        <span
+                                                                            key={tag}
+                                                                            className="rounded-full bg-orange-50 px-2 py-1 text-[10px] font-medium text-orange-800"
+                                                                        >
+                                                                            {tag}
+                                                                        </span>
+                                                                    ),
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-5 py-4">
+                                                        <span
+                                                            className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+                                                                item.isPublished
+                                                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                                                                    : 'border-neutral-200 bg-neutral-50 text-neutral-600'
+                                                            }`}
+                                                        >
+                                                            {item.isPublished ? 'Dipublikasikan' : 'Draf'}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-5 py-4 text-neutral-600">{item.sortOrder}</td>
+                                                    <td className="px-5 py-4 text-neutral-600">{formatDate(item.updatedAt)}</td>
+                                                    <td className="px-5 py-4 text-neutral-600">{item.images.length}</td>
+                                                    <td className="px-5 py-4">
+                                                        <div className="flex justify-end gap-1.5">
+                                                            <CrudActionButton
+                                                                label="Duplikat"
+                                                                icon="copy"
+                                                                tone="duplicate"
+                                                                disabled={saving}
+                                                                onClick={() =>
+                                                                    void duplicateArticle(item)
+                                                                }
+                                                            />
+                                                            <CrudActionButton
+                                                                label="Detail"
+                                                                icon="eye"
+                                                                tone="info"
+                                                                onClick={() =>
+                                                                    setDetailTarget(item)
+                                                                }
+                                                            />
+                                                            <CrudActionButton
+                                                                label="Edit"
+                                                                icon="pencil"
+                                                                tone="warning"
+                                                                onClick={() =>
+                                                                    startEdit(item)
+                                                                }
+                                                            />
+                                                            <CrudActionButton
+                                                                label="Hapus"
+                                                                icon="trash-2"
+                                                                tone="danger"
+                                                                onClick={() =>
+                                                                    setDeleteTarget(item)
+                                                                }
+                                                            />
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                            <div className="flex flex-col gap-3 border-t border-neutral-100 px-5 py-4 text-sm text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
+                                <p>
+                                    Menampilkan {(safePage - 1) * PAGE_SIZE + 1}–
+                                    {Math.min(safePage * PAGE_SIZE, articles.length)} dari {articles.length} artikel
+                                </p>
+                                <div className="flex gap-2">
+                                    <button
+                                        type="button"
+                                        aria-label="Halaman sebelumnya"
+                                        onClick={() =>
+                                            setPage((current) =>
+                                                Math.max(1, current - 1),
+                                            )
+                                        }
+                                        disabled={safePage <= 1}
+                                        className="rounded-lg border border-neutral-200 px-3 py-2 font-semibold text-neutral-700 disabled:opacity-40"
+                                    >
+                                        Sebelumnya
+                                    </button>
+                                    <span className="self-center" aria-live="polite">
+                                        Halaman {safePage} dari {totalPages}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        aria-label="Halaman berikutnya"
+                                        onClick={() =>
+                                            setPage((current) =>
+                                                Math.min(totalPages, current + 1),
+                                            )
+                                        }
+                                        disabled={safePage >= totalPages}
+                                        className="rounded-lg border border-neutral-200 px-3 py-2 font-semibold text-neutral-700 disabled:opacity-40"
+                                    >
+                                        Berikutnya
+                                    </button>
+                                </div>
+                            </div>
+                        </>
                     ) : (
                         <div className="p-10 text-center">
                             <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-500">
@@ -493,6 +698,29 @@ export default function LandingArticles() {
                             </p>
                         </div>
                     )}
+                    <div className="mt-4">
+                        <ImageUrlInputList
+                            value={imageUrls}
+                            max={10}
+                            onChange={(urls) => {
+                                setImageUrls(urls);
+                                const imageCount =
+                                    uploadedImages.length > 0
+                                        ? uploadedImages.length
+                                        : urls.length;
+                                setArticle((current) => ({
+                                    ...current,
+                                    coverImageIndex: Math.min(
+                                        current.coverImageIndex,
+                                        Math.max(
+                                            imageCount - 1,
+                                            0,
+                                        ),
+                                    ),
+                                }));
+                            }}
+                        />
+                    </div>
                 </section>
             </div>
 

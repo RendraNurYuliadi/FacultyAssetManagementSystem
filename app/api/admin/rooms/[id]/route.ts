@@ -12,6 +12,10 @@ import {
 import { ensureAssetDataModel } from '@/lib/server/assets';
 import { getDb } from '@/lib/server/db';
 import {
+    readImageUrls,
+    safeExternalImageUrls,
+} from '@/lib/server/image-url';
+import {
     displayLocation,
     type LocationDisplay,
     type LocationDocument,
@@ -46,6 +50,7 @@ type RoomDocument = {
     facilities: string[];
     description: string;
     images: string[];
+    imageUrls?: string[];
     createdAt?: Date | string;
     updatedAt?: Date | string;
 };
@@ -175,6 +180,10 @@ function displayRoom(
     room: RoomDocument,
     location: LocationDisplay | null,
 ) {
+    const uploadedImages = Array.isArray(room.images)
+        ? room.images.filter((image) => isManagementImageUrl(image, 'rooms'))
+        : [];
+    const imageUrls = safeExternalImageUrls(room.imageUrls, MAX_ROOM_IMAGES);
     return {
         id: room._id.toString(),
         code: room.code,
@@ -190,11 +199,9 @@ function displayRoom(
         responsiblePerson: room.responsiblePerson,
         facilities: Array.isArray(room.facilities) ? room.facilities : [],
         description: room.description,
-        images: Array.isArray(room.images)
-            ? room.images.filter((image) =>
-                  isManagementImageUrl(image, 'rooms'),
-              )
-            : [],
+        images: uploadedImages.length > 0 ? uploadedImages : imageUrls,
+        uploadedImages,
+        imageUrls,
         createdAt: dateOnly(room.createdAt),
         updatedAt: dateOnly(room.updatedAt),
     };
@@ -225,6 +232,11 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
 
         const files = readImageFiles(form);
         if (!files) return errorResponse('File foto ruangan tidak valid.');
+        const { urls: imageUrls, error: imageUrlError } = readImageUrls(
+            form,
+            MAX_ROOM_IMAGES,
+        );
+        if (imageUrlError) return errorResponse(imageUrlError);
 
         const db = await getDb();
         await ensureAssetDataModel(db);
@@ -287,6 +299,7 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
                     ...room,
                     type,
                     images,
+                    imageUrls,
                     updatedAt: new Date(),
                 },
             },

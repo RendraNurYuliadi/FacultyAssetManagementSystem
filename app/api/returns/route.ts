@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { ObjectId, type Collection } from 'mongodb';
 import { getSessionUser } from '@/lib/server/auth';
 import { getDb } from '@/lib/server/db';
+import { readImageUrls } from '@/lib/server/image-url';
 import {
     ensureAssetDataModel,
     type AssetDocument,
@@ -244,6 +245,11 @@ async function POSTHandler(request: Request) {
         const photoFiles = photoValues.filter(
             (value): value is File => value instanceof File && value.size > 0,
         );
+        const { urls: imageUrls, error: imageUrlError } = readImageUrls(
+            form,
+            10,
+        );
+        if (imageUrlError) return errorResponse(imageUrlError);
         if (
             notes.length > 2000 ||
             photoFiles.length > 10
@@ -348,6 +354,7 @@ async function POSTHandler(request: Request) {
             identity: borrowing.identity,
             assets: returnAssets,
             photos,
+            imageUrls,
             returnDate,
             notes,
             submittedAt: now,

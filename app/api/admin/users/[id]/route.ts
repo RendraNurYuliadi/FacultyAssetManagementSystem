@@ -10,6 +10,7 @@ import {
     storeManagementImage,
 } from '@/lib/server/management';
 import { getDb } from '@/lib/server/db';
+import { readImageUrls } from '@/lib/server/image-url';
 import {
     displayManagedUser,
     readUserProfile,
@@ -67,6 +68,10 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         const confirmation =
             typeof confirmationValue === 'string' ? confirmationValue : '';
         const photo = form.get('photo');
+        const { urls: imageUrls, error: imageUrlError } = readImageUrls(
+            form,
+            1,
+        );
         const removePhoto =
             form.get('removePhoto') === 'true';
 
@@ -98,6 +103,7 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         if (photo !== null && !(photo instanceof File)) {
             errors.photo = 'File foto profil harus berupa gambar.';
         }
+        if (imageUrlError) errors.photo = imageUrlError;
         if (Object.keys(errors).length) return validationResponse(errors);
 
         if (id === access.user.id && role !== 'admin') {
@@ -146,6 +152,7 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
             phone: profile.phone,
             role: role as ManagedUserDocument['role'],
             updatedAt: new Date(),
+            imageUrls,
         };
         const unset: Record<string, ''> = Object.fromEntries(
             optionalUserProfileKeys

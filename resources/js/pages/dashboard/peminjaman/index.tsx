@@ -12,6 +12,7 @@ import Icon, { type IconName } from '@/components/Icon';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
 import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
 import AccountScopeSelect from '@/components/dashboard/AccountScopeSelect';
+import ImageUrlInputList from '@/components/dashboard/ImageUrlInputList';
 import CrudActionButton from '@/components/dashboard/CrudActionButton';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import StatusFilterSelect from '@/components/dashboard/StatusFilterSelect';
@@ -64,6 +65,7 @@ type Borrowing = {
     responsiblePerson: string;
     responsiblePhone: string;
     documents: Record<string, string>;
+    imageUrls: Record<string, string[]>;
     isCurrentUser?: boolean;
 };
 
@@ -237,6 +239,14 @@ const emptyForm = {
     proposalDocument: null as File | null,
     organizationLetter: null as File | null,
     otherDocument: null as File | null,
+    imageUrls: {
+        photo: [] as string[],
+        identityDocument: [] as string[],
+        applicationLetter: [] as string[],
+        proposalDocument: [] as string[],
+        organizationLetter: [] as string[],
+        otherDocument: [] as string[],
+    },
 
     // Step 6: Konfirmasi
     agreement: false,
@@ -420,11 +430,15 @@ function FileUpload({
     label,
     file,
     onChange,
+    imageUrls,
+    onImageUrlsChange,
     required = false,
 }: {
     label: string;
     file: File | null;
     onChange: (file: File | null) => void;
+    imageUrls: string[];
+    onImageUrlsChange: (imageUrls: string[]) => void;
     required?: boolean;
 }) {
     const [error, setError] = useState('');
@@ -468,7 +482,8 @@ function FileUpload({
     };
 
     return (
-        <Field label={label} required={required}>
+        <div className="space-y-3">
+            <Field label={label} required={required}>
             <div
                 className={`rounded-xl border border-dashed p-4 transition ${
                     error
@@ -540,7 +555,13 @@ function FileUpload({
                     </div>
                 )}
             </div>
-        </Field>
+            </Field>
+            <ImageUrlInputList
+                value={imageUrls}
+                max={1}
+                onChange={onImageUrlsChange}
+            />
+        </div>
     );
 }
 
@@ -807,6 +828,16 @@ export default function PeminjamanIndex() {
         });
     };
 
+    const updateImageUrls = (
+        key: keyof BorrowingForm['imageUrls'],
+        imageUrls: string[],
+    ) => {
+        setForm((previous) => ({
+            ...previous,
+            imageUrls: { ...previous.imageUrls, [key]: imageUrls },
+        }));
+    };
+
     const updateSelectedAssets = (selectedAssets: BorrowingAsset[]) => {
         setForm((previous) => ({
             ...previous,
@@ -911,7 +942,11 @@ export default function PeminjamanIndex() {
 
         if (step === 0) {
             const missingFields: string[] = [];
-            if (!profile?.avatar && !form.photo) {
+            if (
+                !profile?.avatar &&
+                !form.photo &&
+                !form.imageUrls.photo.some((url) => url.trim())
+            ) {
                 missingFields.push('Foto Profil Peminjam');
             }
             if (!form.borrower.trim()) missingFields.push('Nama Lengkap');
@@ -1116,6 +1151,10 @@ export default function PeminjamanIndex() {
         ] as const) {
             const file = form[field];
             if (file) requestData.append(field, file);
+            requestData.append(
+                `${field}Url`,
+                JSON.stringify(form.imageUrls[field]),
+            );
         }
 
         setSubmitting(true);
@@ -1185,12 +1224,33 @@ export default function PeminjamanIndex() {
     const confirmationDocuments: {
         label: string;
         file: File | null;
+        imageUrls: string[];
     }[] = [
-        { label: 'Surat Pengajuan', file: form.applicationLetter },
-        { label: 'Kartu Identitas', file: form.identityDocument },
-        { label: 'Proposal Kegiatan', file: form.proposalDocument },
-        { label: 'Surat Organisasi', file: form.organizationLetter },
-        { label: 'Dokumen Lainnya', file: form.otherDocument },
+        {
+            label: 'Surat Pengajuan',
+            file: form.applicationLetter,
+            imageUrls: form.imageUrls.applicationLetter,
+        },
+        {
+            label: 'Kartu Identitas',
+            file: form.identityDocument,
+            imageUrls: form.imageUrls.identityDocument,
+        },
+        {
+            label: 'Proposal Kegiatan',
+            file: form.proposalDocument,
+            imageUrls: form.imageUrls.proposalDocument,
+        },
+        {
+            label: 'Surat Organisasi',
+            file: form.organizationLetter,
+            imageUrls: form.imageUrls.organizationLetter,
+        },
+        {
+            label: 'Dokumen Lainnya',
+            file: form.otherDocument,
+            imageUrls: form.imageUrls.otherDocument,
+        },
     ];
 
     const renderStepContent = () => {
@@ -1213,7 +1273,10 @@ export default function PeminjamanIndex() {
                         <div className="mb-5 flex flex-col items-center gap-3 rounded-xl border border-gray-100 bg-gray-50 p-5 sm:flex-row">
                             <FileThumbnail
                                 file={form.photo}
-                                imageUrl={profile?.avatar}
+                                imageUrl={
+                                    profile?.avatar ||
+                                    form.imageUrls.photo[0]
+                                }
                                 className="h-20 w-20 rounded-full border border-gray-200 bg-white"
                             />
 
@@ -1229,7 +1292,7 @@ export default function PeminjamanIndex() {
                                 <p className="mt-1 text-xs text-gray-400">
                                     {profile?.avatar
                                         ? 'Foto profil akun akan digunakan otomatis.'
-                                        : 'Wajib diisi jika profil akun belum memiliki foto. Format JPG atau PNG, maksimal 10 MB.'}
+                                        : 'Unggah foto atau isi URL HTTPS jika profil akun belum memiliki foto. File unggahan diprioritaskan.'}
                                 </p>
 
                                 {!profile?.avatar && (
@@ -1258,6 +1321,20 @@ export default function PeminjamanIndex() {
                                             }}
                                         />
                                     </label>
+                                )}
+                                {!profile?.avatar && (
+                                    <div className="mt-3">
+                                        <ImageUrlInputList
+                                            value={form.imageUrls.photo}
+                                            max={1}
+                                            onChange={(imageUrls) =>
+                                                updateImageUrls(
+                                                    'photo',
+                                                    imageUrls,
+                                                )
+                                            }
+                                        />
+                                    </div>
                                 )}
 
                                 {!profile?.avatar && form.photo && (
@@ -1971,6 +2048,10 @@ export default function PeminjamanIndex() {
                                 onChange={(file) =>
                                     updateForm('applicationLetter', file)
                                 }
+                                imageUrls={form.imageUrls.applicationLetter}
+                                onImageUrlsChange={(urls) =>
+                                    updateImageUrls('applicationLetter', urls)
+                                }
                             />
 
                             <FileUpload
@@ -1979,6 +2060,10 @@ export default function PeminjamanIndex() {
                                 onChange={(file) =>
                                     updateForm('identityDocument', file)
                                 }
+                                imageUrls={form.imageUrls.identityDocument}
+                                onImageUrlsChange={(urls) =>
+                                    updateImageUrls('identityDocument', urls)
+                                }
                             />
 
                             <FileUpload
@@ -1986,6 +2071,10 @@ export default function PeminjamanIndex() {
                                 file={form.proposalDocument}
                                 onChange={(file) =>
                                     updateForm('proposalDocument', file)
+                                }
+                                imageUrls={form.imageUrls.proposalDocument}
+                                onImageUrlsChange={(urls) =>
+                                    updateImageUrls('proposalDocument', urls)
                                 }
                             />
 
@@ -1999,6 +2088,15 @@ export default function PeminjamanIndex() {
                                             file,
                                         )
                                     }
+                                    imageUrls={
+                                        form.imageUrls.organizationLetter
+                                    }
+                                    onImageUrlsChange={(urls) =>
+                                        updateImageUrls(
+                                            'organizationLetter',
+                                            urls,
+                                        )
+                                    }
                                 />
                             )}
 
@@ -2007,6 +2105,10 @@ export default function PeminjamanIndex() {
                                 file={form.otherDocument}
                                 onChange={(file) =>
                                     updateForm('otherDocument', file)
+                                }
+                                imageUrls={form.imageUrls.otherDocument}
+                                onImageUrlsChange={(urls) =>
+                                    updateImageUrls('otherDocument', urls)
                                 }
                             />
                         </div>
@@ -2075,7 +2177,10 @@ export default function PeminjamanIndex() {
                                 <div className="mb-4 flex items-center gap-3 rounded-xl bg-gray-50 p-3">
                                     <FileThumbnail
                                         file={form.photo}
-                                        imageUrl={profile?.avatar}
+                                        imageUrl={
+                                            profile?.avatar ||
+                                            form.imageUrls.photo[0]
+                                        }
                                         className="h-16 w-16 rounded-full border border-gray-200"
                                     />
                                     <div className="min-w-0">
@@ -2086,6 +2191,8 @@ export default function PeminjamanIndex() {
                                             {form.photo?.name ??
                                                 (profile?.avatar
                                                     ? 'Menggunakan foto profil akun'
+                                                    : form.imageUrls.photo[0]
+                                                      ? 'Menggunakan URL foto'
                                                     : 'Belum ada foto')}
                                         </p>
                                         {form.photo && (
@@ -2497,18 +2604,20 @@ export default function PeminjamanIndex() {
                                         .filter(
                                             (
                                                 document,
-                                            ): document is {
-                                                label: string;
-                                                file: File;
-                                            } => document.file !== null,
+                                            ) =>
+                                                document.file !== null ||
+                                                document.imageUrls.some(
+                                                    (url) => url.trim(),
+                                                ),
                                         )
-                                        .map(({ label, file }) => (
+                                        .map(({ label, file, imageUrls }) => (
                                             <div
                                                 key={label}
                                                 className="flex min-w-0 items-center gap-3 rounded-xl bg-gray-50 p-3"
                                             >
                                                 <FileThumbnail
                                                     file={file}
+                                                    imageUrl={imageUrls[0]}
                                                     fallback="content"
                                                     className="h-14 w-16 rounded-lg border border-gray-200"
                                                 />
@@ -2517,13 +2626,16 @@ export default function PeminjamanIndex() {
                                                         {label}
                                                     </p>
                                                     <p className="mt-1 truncate text-xs font-semibold text-gray-700">
-                                                        {file.name}
+                                                        {file?.name ??
+                                                            'URL gambar disediakan'}
                                                     </p>
-                                                    <p className="mt-0.5 text-[10px] text-gray-400">
-                                                        {formatFileSize(
-                                                            file.size,
-                                                        )}
-                                                    </p>
+                                                    {file && (
+                                                        <p className="mt-0.5 text-[10px] text-gray-400">
+                                                            {formatFileSize(
+                                                                file.size,
+                                                            )}
+                                                        </p>
+                                                    )}
                                                 </div>
                                             </div>
                                         ))}

@@ -4,7 +4,10 @@ import {
     getLocationDisplays,
     type LocationDisplay,
 } from '@/lib/server/locations';
-import { isManagementImageUrl } from '@/lib/server/management';
+import {
+    isManagementImageUrl,
+    safeExternalImageUrls,
+} from '@/lib/server/image-url';
 
 export type AssetCategory = 'Barang' | 'Ruangan';
 export type AssetCondition = 'Baik' | 'Rusak Ringan' | 'Rusak Berat';
@@ -57,6 +60,7 @@ export type AssetSourceDocument = {
     locationId: string;
     rfidCode: string;
     images: string[];
+    imageUrls?: string[];
     category?: string;
     type?: string;
     brand?: string;
@@ -231,11 +235,19 @@ export async function findAssetSource(
 
 function safeImages(images: unknown, category: AssetCategory) {
     const sourceFolder = category === 'Barang' ? 'items' : 'rooms';
-    return Array.isArray(images)
+    const uploadedImages = Array.isArray(images)
         ? images.filter((image): image is string =>
               isManagementImageUrl(image, sourceFolder),
           )
         : [];
+    return uploadedImages;
+}
+
+function sourceImages(source: AssetSourceDocument, category: AssetCategory) {
+    const uploadedImages = safeImages(source.images, category);
+    return uploadedImages.length > 0
+        ? uploadedImages
+        : safeExternalImageUrls(source.imageUrls, 10);
 }
 
 function dateOnly(value: Date | string | undefined) {
@@ -282,7 +294,7 @@ export function displayAsset(
                       : [],
                   status: source.status ?? '',
                   description: source.description ?? '',
-                  images: safeImages(source.images, asset.category),
+                  images: sourceImages(source, asset.category),
                   createdAt: dateOnly(source.createdAt),
                   updatedAt: dateOnly(source.updatedAt),
               }
@@ -294,7 +306,7 @@ export function displayAsset(
         price: asset.price ?? 0,
         fundingSource: asset.fundingSource ?? '',
         description: asset.description ?? '',
-        images: safeImages(source?.images, asset.category),
+        images: source ? sourceImages(source, asset.category) : [],
         createdAt: dateOnly(asset.createdAt),
         updatedAt: dateOnly(asset.updatedAt),
     };
