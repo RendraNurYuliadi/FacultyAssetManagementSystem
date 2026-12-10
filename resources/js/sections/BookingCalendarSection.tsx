@@ -287,7 +287,7 @@ export default function BookingCalendarSection() {
                                         className="flex size-9 items-center justify-center rounded-xl border border-white/15 text-gray-300 transition hover:border-orange-400 hover:bg-orange-500 hover:text-white"
                                         aria-label="Tahun sebelumnya"
                                     >
-                                        «
+                                        <Icon name="chevron-left" size={16} />
                                     </button>
 
                                     <button
@@ -296,7 +296,7 @@ export default function BookingCalendarSection() {
                                         className="flex size-9 items-center justify-center rounded-xl border border-white/15 text-lg text-gray-300 transition hover:border-orange-400 hover:bg-orange-500 hover:text-white"
                                         aria-label="Bulan sebelumnya"
                                     >
-                                        ‹
+                                        <Icon name="chevron-left" size={15} />
                                     </button>
 
                                     <button
@@ -305,7 +305,7 @@ export default function BookingCalendarSection() {
                                         className="flex size-9 items-center justify-center rounded-xl border border-white/15 text-lg text-gray-300 transition hover:border-orange-400 hover:bg-orange-500 hover:text-white"
                                         aria-label="Bulan berikutnya"
                                     >
-                                        ›
+                                        <Icon name="chevron-right" size={15} />
                                     </button>
 
                                     <button
@@ -314,14 +314,15 @@ export default function BookingCalendarSection() {
                                         className="flex size-9 items-center justify-center rounded-xl border border-white/15 text-gray-300 transition hover:border-orange-400 hover:bg-orange-500 hover:text-white"
                                         aria-label="Tahun berikutnya"
                                     >
-                                        »
+                                        <Icon name="chevron-right" size={16} />
                                     </button>
 
                                     <button
                                         type="button"
                                         onClick={goToToday}
-                                        className="ml-1 rounded-xl bg-[#F97316] px-4 py-2.5 text-micro font-bold text-white transition hover:bg-[#EA580C]"
+                                        className="ml-1 inline-flex items-center gap-2 rounded-xl bg-[#F97316] px-4 py-2.5 text-micro font-bold text-white transition hover:bg-[#EA580C]"
                                     >
+                                        <Icon name="calendar" size={14} />
                                         Hari ini
                                     </button>
                                 </div>

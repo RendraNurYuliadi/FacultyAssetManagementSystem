@@ -55,6 +55,7 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         if (!existing) return errorResponse('Aset tidak ditemukan.', 404);
 
         if (
+            input.code &&
             await assets.findOne({
                 _id: { $ne: assetId },
                 code: input.code,

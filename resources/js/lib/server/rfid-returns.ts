@@ -52,6 +52,7 @@ export async function markRfidReturnAvailable(
     assetId: string,
     now: Date,
     availableBy?: ObjectId,
+    method: 'rfid' | 'qr' = 'rfid',
 ) {
     try {
         const result = await db
@@ -71,7 +72,7 @@ export async function markRfidReturnAvailable(
                 {
                     $set: {
                         'assets.$.availableAt': now,
-                        'assets.$.availabilityMethod': 'rfid',
+                        'assets.$.availabilityMethod': method,
                         ...(availableBy
                             ? { 'assets.$.availableBy': availableBy }
                             : {}),
@@ -105,6 +106,7 @@ export async function rollbackRfidReturnAvailability(
     assetId: string,
     now: Date,
     requireMatch: boolean,
+    method: 'rfid' | 'qr' = 'rfid',
 ) {
     const result = await db
         .collection<ReturnDocument>('returns')
@@ -115,7 +117,7 @@ export async function rollbackRfidReturnAvailability(
                     $elemMatch: {
                         id: assetId,
                         availableAt: now,
-                        availabilityMethod: 'rfid',
+                        availabilityMethod: method,
                     },
                 },
             },

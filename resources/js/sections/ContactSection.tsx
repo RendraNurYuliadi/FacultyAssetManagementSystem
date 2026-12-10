@@ -404,8 +404,9 @@ export default function ContactSection() {
                                         <button
                                             type="button"
                                             onClick={handleReset}
-                                            className="rounded-full border border-gray-200 bg-white px-6 py-3 text-body font-semibold text-gray-600 transition hover:border-gray-400 hover:bg-gray-50"
+                                            className="inline-flex items-center justify-center gap-2 rounded-full border border-gray-200 bg-white px-6 py-3 text-body font-semibold text-gray-600 transition hover:border-gray-400 hover:bg-gray-50"
                                         >
+                                            <Icon name="rotate-ccw" size={16} />
                                             Reset
                                         </button>
 

@@ -6,6 +6,7 @@ import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGr
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import Icon from '../../../components/Icon';
+import Pagination from '../../../components/Pagination';
 import {
     managementErrorMessage,
     managementRequest,
@@ -419,30 +420,11 @@ export default function ContactSubmissions() {
                             {filteredSubmissions.length} cocok di halaman ini ·{' '}
                             {total} pesan
                         </p>
-                        <div className="flex gap-2">
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    setPage((current) => Math.max(1, current - 1))
-                                }
-                                disabled={page <= 1 || loading}
-                                className="rounded-lg border border-neutral-200 px-3 py-2 font-semibold text-neutral-700 disabled:opacity-40"
-                            >
-                                Sebelumnya
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    setPage((current) =>
-                                        Math.min(totalPages, current + 1),
-                                    )
-                                }
-                                disabled={page >= totalPages || loading}
-                                className="rounded-lg border border-neutral-200 px-3 py-2 font-semibold text-neutral-700 disabled:opacity-40"
-                            >
-                                Berikutnya
-                            </button>
-                        </div>
+                        <Pagination
+                            page={page}
+                            totalPages={totalPages}
+                            onChange={setPage}
+                        />
                     </div>
                 </section>
             </div>

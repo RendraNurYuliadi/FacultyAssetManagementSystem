@@ -14,7 +14,7 @@ type RfidScan = {
     assetCode: string;
     assetName: string;
     rfidCode: string;
-    method: 'rfid' | 'manual';
+    method: 'rfid' | 'manual' | 'qr';
     previousStatus: string;
     newStatus: string;
     scannedAt: string;
@@ -53,6 +53,12 @@ export default function RfidHistoryPage() {
             icon: 'mouse-pointer-click' as const,
             description: 'Perubahan oleh pengelola',
         },
+        {
+            label: 'Pemindaian QR',
+            value: scans.filter((scan) => scan.method === 'qr').length,
+            icon: 'qr-code' as const,
+            description: 'Peminjaman dan pengembalian',
+        },
     ];
 
     useEffect(() => {
@@ -77,8 +83,8 @@ export default function RfidHistoryPage() {
             <div className="w-full min-w-0 space-y-6">
                 <AssetManagementBanner
                     title="Riwayat Pemindaian."
-                    description="Riwayat perubahan status aset melalui RFID reader dan aksi manual."
-                    contextLabel="RFID & IoT"
+                    description="Riwayat perubahan status aset melalui RFID, QR, dan aksi manual."
+                    contextLabel="Pemindaian Aset"
                     icon="history"
                     statusLabel="100 aktivitas terbaru"
                     metrics={[]}
@@ -130,22 +136,31 @@ export default function RfidHistoryPage() {
                                             <td className="px-5 py-4">
                                                 <StatusBadge
                                                     status={
-                                                        scan.method === 'rfid'
-                                                            ? 'Dipindai RFID'
-                                                            : 'Manual'
+                                                        scan.method === 'qr'
+                                                            ? 'Dipindai QR'
+                                                            : scan.method ===
+                                                                'rfid'
+                                                              ? 'Dipindai RFID'
+                                                              : 'Manual'
                                                     }
                                                 >
                                                     <Icon
                                                         name={
-                                                            scan.method === 'rfid'
-                                                                ? 'rfid'
-                                                                : 'mouse-pointer-click'
+                                                            scan.method === 'qr'
+                                                                ? 'qr-code'
+                                                                : scan.method ===
+                                                                    'rfid'
+                                                                  ? 'rfid'
+                                                                  : 'mouse-pointer-click'
                                                         }
                                                         size={14}
                                                     />
-                                                    {scan.method === 'rfid'
-                                                        ? 'RFID'
-                                                        : 'Manual'}
+                                                    {scan.method === 'qr'
+                                                        ? 'QR'
+                                                        : scan.method ===
+                                                            'rfid'
+                                                          ? 'RFID'
+                                                          : 'Manual'}
                                                 </StatusBadge>
                                             </td>
                                             <td className="px-5 py-4">

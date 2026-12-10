@@ -14,6 +14,8 @@ import PasswordResetSent from '../pages/auth/password-reset-sent';
 import ResetPassword from '../pages/auth/reset-password';
 import VerifyEmail from '../pages/auth/verify-email';
 import Dashboard from '../pages/dashboard/index';
+import DashboardOverview from '../pages/dashboard/overview';
+import PublicAssetDetail from '../pages/public/asset-detail';
 import Placeholder from '../pages/dashboard/Placeholder';
 import Asset from '../pages/dashboard/aset/index';
 import AssetItems from '../pages/dashboard/aset/barang';
@@ -60,6 +62,7 @@ type PageProps = {
     email: string;
     status?: string;
     title?: string;
+    code?: string;
 };
 
 function reportPage(initialTab: ReportTab): ComponentType<PageProps> {
@@ -80,6 +83,10 @@ const pages: Record<string, ComponentType<PageProps>> = {
     '/reset-password': ResetPassword,
     '/verify-email': VerifyEmail,
     '/dashboard': Dashboard,
+    '/dashboard/overview': DashboardOverview,
+    '/asset-public': ({ code }) => (
+        <PublicAssetDetail code={code ?? ''} />
+    ),
     '/dashboard/artikel': ArticleLibrary,
     '/dashboard/aset': Asset,
     '/dashboard/aset/barang': AssetItems,
@@ -127,7 +134,7 @@ const pages: Record<string, ComponentType<PageProps>> = {
 
 const placeholderTitles: Record<string, string> = {
     '/dashboard/pemeliharaan': 'Data Pemeliharaan',
-    '/dashboard/rfid': 'Perangkat RFID',
+    '/dashboard/rfid': 'Pemindaian Aset',
     '/dashboard/rfid/pemindaian': 'Riwayat Pemindaian',
     '/dashboard/laporan/aset': 'Laporan Aset',
     '/dashboard/laporan/peminjaman': 'Laporan Peminjaman',
@@ -162,8 +169,12 @@ export default function NextPage({
     user: SessionUser | null;
 }) {
     const PageComponent = pages[pathname];
+    const publicAssetMatch = pathname.match(/^\/aset\/([^/]+)$/);
+    const PublicPageComponent = publicAssetMatch
+        ? pages['/asset-public']
+        : null;
 
-    if (!PageComponent) {
+    if (!PageComponent && !PublicPageComponent) {
         return (
             <main className="flex min-h-screen items-center justify-center bg-surface-warm p-6 text-center">
                 <div>
@@ -180,7 +191,13 @@ export default function NextPage({
 
     return (
         <LegacyPageContext pathname={pathname} user={user}>
-            {pathname === '/dashboard' ||
+            {PublicPageComponent && publicAssetMatch ? (
+                <PublicPageComponent
+                    code={decodeURIComponent(publicAssetMatch[1])}
+                    email={email}
+                    status={status || undefined}
+                />
+            ) : pathname === '/dashboard' ||
             pathname.startsWith('/dashboard/') ? (
                 <DashboardLayout>
                     <PageComponent

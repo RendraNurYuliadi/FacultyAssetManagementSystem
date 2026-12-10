@@ -24,12 +24,9 @@ export default function AuthVisualPanel({
                 <div className="absolute inset-0 bg-gradient-to-t from-charcoal-900/90 via-charcoal-900/30 to-transparent" />
                 <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-white/25 to-transparent" />
 
-                <div className="absolute top-5 left-5 flex items-center gap-2 rounded-full border border-white/70 bg-white/90 px-3 py-2 shadow-sm backdrop-blur-md">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-500 text-xs font-bold text-white">
-                        F
-                    </span>
-                    <span className="text-[9px] font-semibold tracking-[0.12em] text-text-primary">
-                        FACULTY ASSET MANAGEMENT
+                <div className="absolute top-5 left-5 rounded-full border border-white/70 bg-white/90 px-4 py-2.5 shadow-sm backdrop-blur-md">
+                    <span className="text-[10px] font-bold tracking-[0.18em] text-text-primary">
+                        NOVENTRA
                     </span>
                 </div>
 

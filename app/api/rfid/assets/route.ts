@@ -31,7 +31,7 @@ type RfidScanDocument = {
     assetCode: string;
     assetName: string;
     rfidCode: string;
-    method: 'rfid' | 'manual';
+    method: 'rfid' | 'manual' | 'qr';
     previousStatus: string;
     newStatus: string;
     actorId: ObjectId;

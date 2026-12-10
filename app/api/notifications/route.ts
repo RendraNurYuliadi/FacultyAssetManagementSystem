@@ -56,7 +56,6 @@ async function GETHandler(request: Request) {
 
     return NextResponse.json({
         notifications: notifications.map((notification) => {
-            const isAdmin = user.role === 'admin';
             const containsBackendDetails =
                 /\b(?:POST|PUT|PATCH|DELETE)\s+\/api\//.test(
                     notification.description,
@@ -64,14 +63,14 @@ async function GETHandler(request: Request) {
             return {
                 ...notification,
                 description:
-                    !isAdmin && containsBackendDetails
+                    containsBackendDetails
                         ? publicMutationDescription(
                               notification.title,
                               notification.actorName,
                           )
                         : notification.description,
-                method: isAdmin ? notification.method : '',
-                path: isAdmin ? notification.path : '',
+                method: '',
+                path: '',
                 id: notification._id?.toString(),
                 _id: undefined,
                 userId: undefined,

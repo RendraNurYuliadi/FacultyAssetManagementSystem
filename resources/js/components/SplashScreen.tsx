@@ -97,9 +97,15 @@ export default function SplashScreen() {
                 </div>
 
                 {/* Loading Animation */}
-                <div className="mt-12 w-44 animate-[splash-text_0.8s_0.8s_both]">
-                    <div className="h-[3px] overflow-hidden rounded-full bg-orange-200">
-                        <div className="h-full w-full origin-left animate-[splash-loading_3.5s_1s_ease-in-out_both] rounded-full bg-gradient-to-r from-[#EA580C] via-[#F97316] to-orange-300" />
+                <div
+                    className="mt-12 w-44 animate-[splash-text_0.8s_0.8s_both]"
+                    role="progressbar"
+                    aria-label="Memuat FAMS"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                >
+                    <div className="h-1.5 overflow-hidden rounded-full bg-orange-200/80">
+                        <div className="h-full w-full origin-left animate-[splash-loading_3.2s_0.2s_ease-in-out_both] rounded-full bg-[#F97316]" />
                     </div>
 
                     <div className="mt-space-lg flex items-center justify-between">

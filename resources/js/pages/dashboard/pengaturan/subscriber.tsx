@@ -7,6 +7,7 @@ import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDial
 import CrudDetailDialog from '../../../components/dashboard/CrudDetailDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import Icon from '../../../components/Icon';
+import Pagination from '../../../components/Pagination';
 import {
     managementErrorMessage,
     managementRequest,
@@ -259,11 +260,11 @@ export default function EmailSubscribers() {
                                     Menampilkan {(safePage - 1) * PAGE_SIZE + 1}–
                                     {Math.min(safePage * PAGE_SIZE, filteredSubscribers.length)} dari {filteredSubscribers.length} hasil
                                 </p>
-                                <div className="flex gap-2">
-                                    <button type="button" aria-label="Halaman sebelumnya" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={safePage <= 1} className="rounded-lg border border-neutral-200 px-3 py-2 font-semibold text-neutral-700 disabled:opacity-40">Sebelumnya</button>
-                                    <span className="self-center" aria-live="polite">Halaman {safePage} dari {totalPages}</span>
-                                    <button type="button" aria-label="Halaman berikutnya" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={safePage >= totalPages} className="rounded-lg border border-neutral-200 px-3 py-2 font-semibold text-neutral-700 disabled:opacity-40">Berikutnya</button>
-                                </div>
+                                <Pagination
+                                    page={safePage}
+                                    totalPages={totalPages}
+                                    onChange={setPage}
+                                />
                             </div>
                         </>
                     ) : (

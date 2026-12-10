@@ -11,6 +11,8 @@ import AssetManagementBanner from '../../../components/dashboard/AssetManagement
 import ClearManagementDataButton from '../../../components/dashboard/ClearManagementDataButton';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
 import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
+import AssetClassificationBadge from '../../../components/dashboard/AssetClassificationBadge';
+import MasterDataImportControls from '../../../components/dashboard/MasterDataImportControls';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
@@ -20,6 +22,7 @@ import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
 import ModalImageGallery from '../../../components/ModalImageGallery';
 import ImageUrlInputList from '../../../components/dashboard/ImageUrlInputList';
+import Pagination from '../../../components/Pagination';
 import {
     managementErrorMessage,
     managementRequest,
@@ -643,6 +646,10 @@ export default function DataBarang() {
                                     onCleared={() => setItems([])}
                                 />
                             )}
+                            <MasterDataImportControls
+                                entity="items"
+                                onImported={loadItems}
+                            />
                             <button
                                 type="button"
                                 onClick={openCreateModal}
@@ -773,9 +780,9 @@ export default function DataBarang() {
                                     <div className="relative h-56 overflow-hidden bg-neutral-100">
                                         <FallbackImage src={item.images[0]} fallback="asset" alt={item.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                                         <div className="absolute left-3 top-3">
-                                            <span className="rounded-lg border border-white/60 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-neutral-800 backdrop-blur">
-                                                {item.category}
-                                            </span>
+                                            <AssetClassificationBadge
+                                                value={item.category}
+                                            />
                                         </div>
                                         <div className="absolute right-3 top-3">
                                             <StatusBadge status={item.status} />
@@ -878,9 +885,9 @@ export default function DataBarang() {
                                         </td>
 
                                         <td className="px-5 py-4">
-                                            <span className="rounded-lg bg-neutral-100 px-2.5 py-1.5 text-xs font-medium text-neutral-600">
-                                                {item.category}
-                                            </span>
+                                            <AssetClassificationBadge
+                                                value={item.category}
+                                            />
                                         </td>
 
                                         <td className="max-w-[360px] whitespace-pre-wrap break-words px-5 py-4 text-xs leading-5 text-neutral-600">
@@ -1035,35 +1042,11 @@ export default function DataBarang() {
                             dari {filteredItems.length} barang
                         </p>
 
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                disabled={safeCurrentPage === 1}
-                                onClick={() =>
-                                    setCurrentPage((page) => Math.max(1, page - 1))
-                                }
-                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 disabled:opacity-40"
-                            >
-                                Sebelumnya
-                            </button>
-
-                            <span className="text-xs text-neutral-500">
-                                {safeCurrentPage} / {totalPages}
-                            </span>
-
-                            <button
-                                type="button"
-                                disabled={safeCurrentPage >= totalPages}
-                                onClick={() =>
-                                    setCurrentPage((page) =>
-                                        Math.min(totalPages, page + 1),
-                                    )
-                                }
-                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 disabled:opacity-40"
-                            >
-                                Berikutnya
-                            </button>
-                        </div>
+                        <Pagination
+                            page={safeCurrentPage}
+                            totalPages={totalPages}
+                            onChange={setCurrentPage}
+                        />
                     </div>
                 </section>
 
@@ -1537,16 +1520,18 @@ export default function DataBarang() {
                             <button
                                 type="button"
                                 onClick={closeModal}
-                                className="rounded-xl border border-neutral-200 px-5 py-3 text-sm font-semibold text-neutral-600 hover:bg-neutral-50"
+                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 px-5 py-3 text-sm font-semibold text-neutral-600 hover:bg-neutral-50"
                             >
+                                <Icon name="x" size={16} />
                                 Batal
                             </button>
 
                             <button
                                 type="submit"
                                 disabled={saving}
-                                className="rounded-xl bg-neutral-950 px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:cursor-wait disabled:opacity-60"
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:cursor-wait disabled:opacity-60"
                             >
+                                <Icon name="save" size={16} />
                                 {saving
                                     ? 'Menyimpan...'
                                     : editingId !== null
@@ -1601,7 +1586,9 @@ export default function DataBarang() {
                             <section>
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span className="rounded-lg bg-neutral-100 px-2.5 py-1.5 text-[11px] font-semibold text-neutral-700">
-                                        {detailItem.category}
+                                        <AssetClassificationBadge
+                                            value={detailItem.category}
+                                        />
                                     </span>
                                     <StatusBadge status={detailItem.status} />
                                 </div>
@@ -1624,7 +1611,14 @@ export default function DataBarang() {
                                     <DetailBox label="Kode Barang" value={detailItem.code} />
                                     <DetailBox label="Kode RFID" value={detailItem.rfidCode} />
                                     <DetailBox label="Nama Barang" value={detailItem.name} />
-                                    <DetailBox label="Kategori" value={detailItem.category} />
+                                    <DetailBox
+                                        label="Kategori"
+                                        value={
+                                            <AssetClassificationBadge
+                                                value={detailItem.category}
+                                            />
+                                        }
+                                    />
                                     <DetailBox label="Lokasi" value={getLocationName(detailItem.locationId)} />
                                     <DetailBox label="Satuan" value={detailItem.unit} />
                                     <DetailBox label="Merek" value={detailItem.brand || '-'} />

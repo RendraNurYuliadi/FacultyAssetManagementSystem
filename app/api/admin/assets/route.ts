@@ -5,6 +5,7 @@ import {
     displayAsset,
     ensureAssetDataModel,
     findAssetSource,
+    generateAssetCode,
     listAssetDisplays,
     parseAssetForm,
     type AssetDocument,
@@ -65,8 +66,12 @@ async function POSTHandler(request: Request) {
         const db = await getDb();
         await ensureAssetDataModel(db);
         const assets = db.collection<AssetDocument>('assets');
-        if (await assets.findOne({ code: input.code })) {
+        if (input.code && (await assets.findOne({ code: input.code }))) {
             return errorResponse('Kode aset sudah digunakan.', 409);
+        }
+        let code = input.code;
+        while (!code || (await assets.findOne({ code }))) {
+            code = generateAssetCode();
         }
 
         const source = await findAssetSource(db, input);
@@ -84,7 +89,7 @@ async function POSTHandler(request: Request) {
         const now = new Date();
         const result = await assets.insertOne({
             _id: new ObjectId(),
-            code: input.code,
+            code,
             name: source.name,
             category: input.category,
             ...(input.category === 'Barang'

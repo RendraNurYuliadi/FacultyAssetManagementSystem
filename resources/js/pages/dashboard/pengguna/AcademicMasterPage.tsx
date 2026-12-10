@@ -3,8 +3,10 @@ import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
+import CrudDetailDialog from '../../../components/dashboard/CrudDetailDialog';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
 import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
+import MasterDataImportControls from '../../../components/dashboard/MasterDataImportControls';
 import Pagination from '../../../components/Pagination';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
 import Icon from '../../../components/Icon';
@@ -77,6 +79,9 @@ export default function AcademicMasterPage({ kind }: Props) {
     const [page, setPage] = useState(1);
     const [modalOpen, setModalOpen] = useState(false);
     const [editingId, setEditingId] = useState('');
+    const [detailTarget, setDetailTarget] = useState<
+        Faculty | StudyProgram | null
+    >(null);
     const [deleteTarget, setDeleteTarget] = useState<Faculty | StudyProgram | null>(
         null,
     );
@@ -229,6 +234,22 @@ export default function AcademicMasterPage({ kind }: Props) {
         setModalOpen(true);
     }
 
+    function duplicateRecord(record: Faculty | StudyProgram) {
+        setEditingId('');
+        setDetailTarget(null);
+        setForm({
+            code: `${record.code}-COPY`,
+            name: `${record.name} (Salinan)`,
+            description:
+                'description' in record ? record.description : '',
+            sortOrder:
+                'sortOrder' in record ? record.sortOrder + 1 : 1,
+            facultyId: 'facultyId' in record ? record.facultyId : '',
+            status: record.status,
+        });
+        setModalOpen(true);
+    }
+
     async function saveRecord(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         setSaving(true);
@@ -327,6 +348,12 @@ export default function AcademicMasterPage({ kind }: Props) {
                                     {seeding ? 'Memuat data...' : 'Isi Data UNSAP'}
                                 </button>
                             )}
+                            <MasterDataImportControls
+                                entity={
+                                    isFaculty ? 'faculties' : 'study-programs'
+                                }
+                                onImported={loadData}
+                            />
                             <button
                                 type="button"
                                 onClick={openCreate}
@@ -503,6 +530,22 @@ export default function AcademicMasterPage({ kind }: Props) {
                                         <td className="dashboard-table-action-cell px-5 py-4">
                                             <div className="flex justify-end gap-1.5">
                                                 <CrudActionButton
+                                                    label="Duplikat"
+                                                    icon="copy"
+                                                    tone="duplicate"
+                                                    onClick={() =>
+                                                        duplicateRecord(record)
+                                                    }
+                                                />
+                                                <CrudActionButton
+                                                    label="Detail"
+                                                    icon="eye"
+                                                    tone="info"
+                                                    onClick={() =>
+                                                        setDetailTarget(record)
+                                                    }
+                                                />
+                                                <CrudActionButton
                                                     label="Edit"
                                                     icon="pencil"
                                                     tone="warning"
@@ -539,6 +582,80 @@ export default function AcademicMasterPage({ kind }: Props) {
                                                     Tambahkan data induk agar dapat dipilih pada akun pengguna.
                                                 </p>
                                             )}
+
+                                            <CrudDetailDialog
+                                                open={detailTarget !== null}
+                                                title={detailTarget?.name ?? `Detail ${title}`}
+                                                subtitle={detailTarget?.code}
+                                                onClose={() => setDetailTarget(null)}
+                                                fields={
+                                                    detailTarget
+                                                        ? [
+                                                              {
+                                                                  label: 'Kode',
+                                                                  value: detailTarget.code,
+                                                              },
+                                                              {
+                                                                  label: 'Status',
+                                                                  value: detailTarget.status,
+                                                              },
+                                                              {
+                                                                  label: 'Dibuat',
+                                                                  value: detailTarget.createdAt,
+                                                              },
+                                                              ...(!isFaculty &&
+                                                              'facultyName' in detailTarget
+                                                                  ? [
+                                                                        {
+                                                                            label: 'Fakultas induk',
+                                                                            value: detailTarget.facultyName,
+                                                                        },
+                                                                    ]
+                                                                  : []),
+                                                              ...(isFaculty &&
+                                                              'description' in detailTarget
+                                                                  ? [
+                                                                        {
+                                                                            label: 'Deskripsi',
+                                                                            value:
+                                                                                detailTarget.description ||
+                                                                                '-',
+                                                                        },
+                                                                    ]
+                                                                  : []),
+                                                          ]
+                                                        : []
+                                                }
+                                            >
+                                                {detailTarget && (
+                                                    <div className="flex flex-wrap justify-end gap-2 border-t border-neutral-100 pt-5">
+                                                        <CrudActionButton
+                                                            label="Duplikat"
+                                                            icon="copy"
+                                                            tone="duplicate"
+                                                            onClick={() => duplicateRecord(detailTarget)}
+                                                        />
+                                                        <CrudActionButton
+                                                            label="Edit"
+                                                            icon="pencil"
+                                                            tone="warning"
+                                                            onClick={() => {
+                                                                openEdit(detailTarget);
+                                                                setDetailTarget(null);
+                                                            }}
+                                                        />
+                                                        <CrudActionButton
+                                                            label="Hapus"
+                                                            icon="trash-2"
+                                                            tone="danger"
+                                                            onClick={() => {
+                                                                setDeleteTarget(detailTarget);
+                                                                setDetailTarget(null);
+                                                            }}
+                                                        />
+                                                    </div>
+                                                )}
+                                            </CrudDetailDialog>
                                         </td>
                                     </tr>
                                 )}

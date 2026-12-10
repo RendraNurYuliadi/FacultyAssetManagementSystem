@@ -1,4 +1,5 @@
 import 'server-only';
+import { randomBytes } from 'node:crypto';
 import { ObjectId, type Db } from 'mongodb';
 import {
     getLocationDisplays,
@@ -122,6 +123,10 @@ export async function ensureAssetDataModel(db: Db) {
     await assetDataModelMigration;
 }
 
+export function generateAssetCode() {
+    return `FAMS-AST-${randomBytes(4).toString('hex').toUpperCase()}`;
+}
+
 function readText(form: FormData, key: string) {
     const value = form.get(key);
     return typeof value === 'string' ? value.trim() : '';
@@ -157,8 +162,8 @@ export function parseAssetForm(form: FormData):
     const fundingSource = readText(form, 'fundingSource');
     const description = readText(form, 'description');
 
-    if (!code || code.length > 40) {
-        return { ok: false, error: 'Kode aset wajib diisi (maksimal 40 karakter).' };
+    if (code.length > 40) {
+        return { ok: false, error: 'Kode aset maksimal 40 karakter.' };
     }
     if (!isOneOf(categoryValue, categories)) {
         return { ok: false, error: 'Kategori aset tidak valid.' };

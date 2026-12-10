@@ -10,6 +10,9 @@ import AssetManagementBanner from '../../../components/dashboard/AssetManagement
 import ClearManagementDataButton from '../../../components/dashboard/ClearManagementDataButton';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
 import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
+import MasterDataImportControls from '../../../components/dashboard/MasterDataImportControls';
+import AssetClassificationBadge from '../../../components/dashboard/AssetClassificationBadge';
+import AssetQrCode from '../../../components/dashboard/AssetQrCode';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
@@ -18,11 +21,11 @@ import StatusSelect from '../../../components/dashboard/StatusSelect';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
 import ModalImageGallery from '../../../components/ModalImageGallery';
+import Pagination from '../../../components/Pagination';
 import {
     managementErrorMessage,
     managementRequest,
 } from '../../../lib/management-client';
-import { nextNumberedUniqueValue } from '../../../lib/duplicate';
 import {
     CARD_GRID_PAGE_SIZE,
     getAdaptiveAssetCardClass,
@@ -373,7 +376,7 @@ export default function DataAset() {
         setEditingId(null);
         setForm({
             ...emptyForm,
-            code: `FAMS-${Date.now()}`,
+            code: '',
         });
         setModalOpen(true);
     }
@@ -405,11 +408,7 @@ export default function DataAset() {
         setEditingId(null);
         setDetailAsset(null);
         setForm({
-            code: nextNumberedUniqueValue(
-                asset.code,
-                assets.map((existingAsset) => existingAsset.code),
-                40,
-            ),
+            code: '',
             name: asset.name,
             category: asset.category,
             itemId: '',
@@ -589,7 +588,7 @@ export default function DataAset() {
                 {/* STATISTICS */}
                 <DashboardMetricVisibility
                     actions={
-                        <>
+                        <div className="flex flex-wrap items-center gap-2">
                             {isAdmin && (
                                 <ClearManagementDataButton
                                     endpoint="/api/admin/assets/clear"
@@ -598,6 +597,10 @@ export default function DataAset() {
                                     onCleared={() => setAssets([])}
                                 />
                             )}
+                            <MasterDataImportControls
+                                entity="assets"
+                                onImported={loadAssets}
+                            />
                             <button
                                 type="button"
                                 onClick={openCreateModal}
@@ -607,7 +610,7 @@ export default function DataAset() {
                                 <Icon name="plus" size={17} />
                                 Tambah Aset
                             </button>
-                        </>
+                        </div>
                     }
                 >
                     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -744,9 +747,9 @@ export default function DataAset() {
                                             className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                                         />
                                         <div className="absolute left-3 top-3">
-                                            <span className="rounded-lg border border-white/60 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-neutral-800 backdrop-blur">
-                                                {asset.category}
-                                            </span>
+                                            <AssetClassificationBadge
+                                                value={asset.category}
+                                            />
                                         </div>
                                         <div className="absolute right-3 top-3">
                                             <StatusBadge status={asset.status} />
@@ -911,9 +914,9 @@ export default function DataAset() {
                                         </td>
 
                                         <td className="px-5 py-4">
-                                            <span className="rounded-lg bg-neutral-100 px-2.5 py-1.5 text-xs font-medium text-neutral-600">
-                                                {asset.category}
-                                            </span>
+                                            <AssetClassificationBadge
+                                                value={asset.category}
+                                            />
                                         </td>
 
                                         <td className="max-w-[380px] whitespace-pre-wrap break-words px-5 py-4 text-xs leading-5 text-neutral-600">
@@ -1120,35 +1123,11 @@ export default function DataAset() {
                             dari {filteredAssets.length} aset
                         </p>
 
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                disabled={safeCurrentPage === 1}
-                                onClick={() =>
-                                    setCurrentPage((page) => Math.max(1, page - 1))
-                                }
-                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 disabled:opacity-40"
-                            >
-                                Sebelumnya
-                            </button>
-
-                            <span className="text-xs text-neutral-500">
-                                {safeCurrentPage} / {totalPages}
-                            </span>
-
-                            <button
-                                type="button"
-                                disabled={safeCurrentPage >= totalPages}
-                                onClick={() =>
-                                    setCurrentPage((page) =>
-                                        Math.min(totalPages, page + 1),
-                                    )
-                                }
-                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 disabled:opacity-40"
-                            >
-                                Berikutnya
-                            </button>
-                        </div>
+                        <Pagination
+                            page={safeCurrentPage}
+                            totalPages={totalPages}
+                            onChange={setCurrentPage}
+                        />
                     </div>
                 </section>
 
@@ -1377,15 +1356,12 @@ export default function DataAset() {
                                 </h3>
 
                                 <div className="grid gap-4 sm:grid-cols-2">
-                                    <Field label="Kode Aset" required>
+                                    <Field label="Kode Aset">
                                         <input
-                                            required
                                             value={form.code}
-                                            onChange={(event) =>
-                                                updateForm('code', event.target.value)
-                                            }
                                             className={inputClass}
-                                            placeholder="Contoh: FAMS-BRG-001"
+                                            placeholder="Dibuat otomatis saat disimpan"
+                                            readOnly
                                         />
                                     </Field>
 
@@ -1602,15 +1578,17 @@ export default function DataAset() {
                             <button
                                 type="button"
                                 onClick={closeModal}
-                                className="rounded-xl border border-neutral-200 px-5 py-3 text-sm font-semibold text-neutral-600 hover:bg-neutral-50"
+                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 px-5 py-3 text-sm font-semibold text-neutral-600 hover:bg-neutral-50"
                             >
+                                <Icon name="x" size={16} />
                                 Batal
                             </button>
 
                             <button
                                 type="submit"
-                                className="rounded-xl bg-neutral-950 px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800"
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800"
                             >
+                                <Icon name="save" size={16} />
                                 {editingId !== null
                                     ? 'Simpan Perubahan'
                                     : 'Simpan Aset'}
@@ -1671,8 +1649,16 @@ export default function DataAset() {
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p className="text-[11px] text-neutral-500">
+                                        Kategori
+                                    </p>
+                                    <AssetClassificationBadge
+                                        value={detailAsset.category}
+                                        className="mt-1"
+                                    />
+                                </div>
                                 {[
-                                    ['Kategori', detailAsset.category],
                                     ['Kode RFID', detailAsset.rfidCode],
                                     ['Lokasi', getLocationName(detailAsset.locationId)],
                                     ['Jumlah', `${detailAsset.quantity} unit`],
@@ -1804,11 +1790,13 @@ export default function DataAset() {
                                 </section>
                             )}
 
-                            <div className="flex justify-end gap-2 pt-2">
+                            <AssetQrCode code={detailAsset.code} />
+
+                            <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
                                 {detailAsset.status === 'Tersedia' && (
                                     <a
-                                        href="/dashboard/peminjaman"
-                                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                                        href={`/dashboard/peminjaman?assetId=${encodeURIComponent(detailAsset.id)}`}
+                                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary-600 bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-700"
                                     >
                                         <Icon name="clipboard-list" size={16} />
                                         Ajukan Peminjaman
@@ -1821,8 +1809,9 @@ export default function DataAset() {
                                         setDetailAsset(null);
                                         openEditModal(asset);
                                     }}
-                                    className="rounded-xl bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white"
+                                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-5 py-2.5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-100"
                                 >
+                                    <Icon name="pencil" size={15} />
                                     Edit Aset
                                 </button>
                             </div>

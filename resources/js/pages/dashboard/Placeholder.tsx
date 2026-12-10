@@ -1,296 +1,127 @@
-import { Head } from '@/lib/next-compat';
+import { Head, usePage } from '@/lib/next-compat';
 import DashboardLayout from '../../components/layouts/DashboardLayout';
 import DashboardPageBanner from '../../components/dashboard/DashboardPageBanner';
-import DashboardMetricGrid from '../../components/dashboard/DashboardMetricGrid';
 import Icon, { type IconName } from '../../components/Icon';
 
 type PlaceholderProps = {
     title: string;
 };
 
-const borrowingSteps: {
-    number: string;
+type ManualBook = {
+    role: 'Administrator' | 'Pengelola' | 'Peminjam';
     title: string;
     description: string;
     icon: IconName;
-    href?: string;
-    action?: string;
-}[] = [
-    {
-        number: '01',
-        title: 'Cari aset',
-        description:
-            'Buka katalog, pilih Barang atau Ruangan, lalu periksa kondisi dan lokasi aset.',
-        icon: 'search',
-        href: '/dashboard/aset/katalog',
-        action: 'Lihat katalog',
-    },
-    {
-        number: '02',
-        title: 'Kirim pengajuan',
-        description:
-            'Pilih aset dan jumlahnya, isi tujuan serta jadwal, unggah dokumen, lalu periksa ringkasan sebelum dikirim.',
-        icon: 'clipboard-list',
-        href: '/dashboard/peminjaman',
-        action: 'Ajukan peminjaman',
-    },
-    {
-        number: '03',
-        title: 'Pantau persetujuan',
-        description:
-            'Buka menu Peminjaman untuk melihat status. Aset baru dapat digunakan setelah pengajuan disetujui.',
-        icon: 'clock',
-        href: '/dashboard/peminjaman',
-        action: 'Cek status',
-    },
-    {
-        number: '04',
-        title: 'Ajukan pengembalian',
-        description:
-            'Setelah selesai digunakan, ajukan pengembalian. Pengelola akan memeriksa kondisi sebelum aset tersedia kembali.',
-        icon: 'package',
-        href: '/dashboard/pengembalian',
-        action: 'Buka pengembalian',
-    },
-];
+    file: string;
+    downloadName: string;
+};
 
-const maintenanceSteps: {
-    number: string;
-    title: string;
-    description: string;
-    icon: IconName;
-}[] = [
+const manualBooks: ManualBook[] = [
     {
-        number: '01',
-        title: 'Laporkan kerusakan',
+        role: 'Administrator',
+        title: 'Manual Book Admin',
         description:
-            'Pilih aset yang rusak ringan atau berat, jelaskan masalahnya, lalu kirim laporan.',
-        icon: 'alert-circle',
+            'Panduan lengkap pengelolaan data induk, pengguna, aset, transaksi, konten, dan laporan.',
+        icon: 'shield-check',
+        file: '/docs/fams-admin-guide.md',
+        downloadName: 'Manual-Book-Admin-FAMS.md',
     },
     {
-        number: '02',
-        title: 'Menunggu ditinjau',
+        role: 'Pengelola',
+        title: 'Manual Book Pengelola',
         description:
-            'Admin atau pengelola memeriksa laporan. Mereka dapat menyetujui dengan jadwal perbaikan atau menolak dengan catatan.',
-        icon: 'clock',
+            'Panduan operasional aset, persetujuan peminjaman, pengembalian, dan pemeliharaan.',
+        icon: 'settings',
+        file: '/docs/fams-manager-guide.md',
+        downloadName: 'Manual-Book-Pengelola-FAMS.md',
     },
     {
-        number: '03',
-        title: 'Aset diperbaiki',
+        role: 'Peminjam',
+        title: 'Manual Book Peminjam',
         description:
-            'Setelah disetujui, status aset menjadi Maintenance. Tanggal, jam, teknisi, dan catatan tampil di Data Pemeliharaan.',
-        icon: 'wrench',
-    },
-    {
-        number: '04',
-        title: 'Perbaikan selesai',
-        description:
-            'Admin atau pengelola mencatat progres dan memastikan kondisi aset sudah baik. Status aset kembali Tersedia; laporan tersimpan di Riwayat Pengajuan.',
-        icon: 'check-circle',
-    },
-];
-
-const staffSteps: {
-    title: string;
-    description: string;
-    icon: IconName;
-}[] = [
-    {
-        title: 'Tinjau pengajuan',
-        description:
-            'Periksa detail peminjam, aset, tujuan, dan jadwal di menu Persetujuan Peminjaman.',
-        icon: 'check-circle',
-    },
-    {
-        title: 'Atur tindak lanjut',
-        description:
-            'Setujui atau tolak dengan catatan. Untuk kerusakan, atur jadwal pemeliharaan pada detail pengaduan.',
-        icon: 'wrench',
-    },
-    {
-        title: 'Selesaikan proses',
-        description:
-            'Periksa aset yang kembali, catat kondisinya, lalu gunakan RFID atau tindakan manual untuk memperbarui status.',
-        icon: 'workflow',
+            'Panduan mencari aset, mengajukan peminjaman, memantau status, pengembalian, dan pelaporan.',
+        icon: 'user',
+        file: '/docs/fams-borrower-guide.md',
+        downloadName: 'Manual-Book-Peminjam-FAMS.md',
     },
 ];
 
 export default function Placeholder({ title }: PlaceholderProps) {
-    const pageTitle =
-        title === 'Pengaturan Sistem' ? 'Panduan & Pengaturan' : title;
+    const { auth } = usePage<{
+        auth: {
+            user: {
+                role?: 'admin' | 'pengelola' | 'peminjam';
+            } | null;
+        };
+    }>().props;
+    const role = auth.user?.role ?? 'peminjam';
+    const visibleManualBooks =
+        role === 'admin'
+            ? manualBooks
+            : manualBooks.filter((manualBook) =>
+                  role === 'pengelola'
+                      ? manualBook.role === 'Pengelola'
+                      : manualBook.role === 'Peminjam',
+              );
 
     return (
         <DashboardLayout>
-            <Head title={`${pageTitle} | FAMS`} />
+            <Head title={`${title || 'Manual Book'} | FAMS`} />
 
             <div className="space-y-6 pb-8">
                 <DashboardPageBanner
-                    eyebrow="Panduan penggunaan FAMS"
+                    eyebrow="Dokumentasi aplikasi"
                     icon="book"
-                    title="Mulai dari langkah yang tepat."
-                    description="Ikuti urutan ini untuk mencari aset, mengajukan peminjaman, memantau persetujuan, hingga mengembalikan aset."
+                    title="Manual Book FAMS"
+                    description="Unduh panduan penggunaan sesuai role Anda."
                 />
 
-                <DashboardMetricGrid
-                    metrics={[
-                        {
-                            label: 'Konfigurasi sistem',
-                            value: 'Belum tersedia',
-                            icon: 'settings',
-                            description:
-                                'Menu ini berisi panduan; kontrol konfigurasi belum dibuat.',
-                        },
-                    ]}
-                />
-
-                <section className="space-y-4">
-                    <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-700">
-                            Untuk peminjam
-                        </p>
-                        <h2 className="mt-1 text-xl font-bold text-text-primary">
-                            Alur peminjaman aset
-                        </h2>
-                        <p className="mt-1 text-sm text-text-secondary">
-                            Selesaikan setiap langkah secara berurutan.
-                        </p>
-                    </div>
-
-                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        {borrowingSteps.map((step) => (
-                            <article
-                                key={step.number}
-                                className="group relative overflow-hidden rounded-2xl border border-primary-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
-                            >
-                                <span className="absolute -right-3 -top-5 text-7xl font-black tracking-tighter text-primary-50 transition group-hover:text-primary-100">
-                                    {step.number}
-                                </span>
-                                <div className="relative">
-                                    <span className="flex size-11 items-center justify-center rounded-xl bg-primary-100 text-primary-700">
-                                        <Icon name={step.icon} size={20} />
+                <div className="grid gap-5 lg:grid-cols-3">
+                    {visibleManualBooks.map((manualBook) => (
+                        <article
+                            key={manualBook.role}
+                            className="group flex min-h-[310px] flex-col overflow-hidden rounded-2xl border border-primary-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                        >
+                            <div className="flex flex-1 flex-col p-6">
+                                <div className="flex items-start justify-between gap-3">
+                                    <span className="flex size-14 items-center justify-center rounded-2xl border border-primary-200 bg-primary-50 text-primary-700">
+                                        <Icon
+                                            name={manualBook.icon}
+                                            size={24}
+                                        />
                                     </span>
-                                    <p className="mt-4 text-xs font-bold uppercase tracking-wider text-primary-700">
-                                        Langkah {step.number}
-                                    </p>
-                                    <h3 className="mt-1 text-base font-semibold text-text-primary">
-                                        {step.title}
-                                    </h3>
-                                    <p className="mt-2 min-h-16 text-xs leading-5 text-text-secondary">
-                                        {step.description}
-                                    </p>
-                                    {step.href && step.action && (
-                                        <a
-                                            href={step.href}
-                                            className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary-700 hover:text-primary-900"
-                                        >
-                                            {step.action}
-                                            <Icon
-                                                name="arrow-right"
-                                                size={14}
-                                            />
-                                        </a>
-                                    )}
-                                </div>
-                            </article>
-                        ))}
-                    </div>
-                </section>
-
-                <section className="space-y-4">
-                    <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-700">
-                            Jika aset rusak
-                        </p>
-                        <h2 className="mt-1 text-xl font-bold text-text-primary">
-                            Dari laporan hingga aset siap digunakan
-                        </h2>
-                        <p className="mt-1 text-sm text-text-secondary">
-                            Status bergerak dari Menunggu, ke Maintenance, lalu
-                            kembali Tersedia setelah perbaikan dikonfirmasi.
-                        </p>
-                    </div>
-
-                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        {maintenanceSteps.map((step) => (
-                            <article
-                                key={step.number}
-                                className="group relative overflow-hidden rounded-2xl border border-primary-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
-                            >
-                                <span className="absolute -right-3 -top-5 text-7xl font-black tracking-tighter text-primary-50 transition group-hover:text-primary-100">
-                                    {step.number}
-                                </span>
-                                <div className="relative">
-                                    <span className="flex size-11 items-center justify-center rounded-xl bg-primary-100 text-primary-700">
-                                        <Icon name={step.icon} size={20} />
+                                    <span className="rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-primary-700">
+                                        {manualBook.role}
                                     </span>
-                                    <p className="mt-4 text-xs font-bold uppercase tracking-wider text-primary-700">
-                                        Langkah {step.number}
-                                    </p>
-                                    <h3 className="mt-1 text-base font-semibold text-text-primary">
-                                        {step.title}
-                                    </h3>
-                                    <p className="mt-2 min-h-16 text-xs leading-5 text-text-secondary">
-                                        {step.description}
-                                    </p>
                                 </div>
-                            </article>
-                        ))}
-                    </div>
-                </section>
 
-                <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-charcoal-900 text-primary-300">
-                            <Icon name="users" size={20} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-700">
-                                Untuk pengelola dan admin
-                            </p>
-                            <h2 className="mt-1 text-lg font-bold text-text-primary">
-                                Dari persetujuan ke penyelesaian
-                            </h2>
-                            <div className="mt-4 grid gap-3 md:grid-cols-3">
-                                {staffSteps.map((step, index) => (
-                                    <div
-                                        key={step.title}
-                                        className="rounded-xl bg-surface-warm p-4"
-                                    >
-                                        <div className="flex items-center gap-2">
-                                            <span className="flex size-8 items-center justify-center rounded-lg bg-white text-primary-700 shadow-sm">
-                                                <Icon
-                                                    name={step.icon}
-                                                    size={16}
-                                                />
-                                            </span>
-                                            <span className="text-[10px] font-bold uppercase tracking-wider text-primary-700">
-                                                Tahap {index + 1}
-                                            </span>
-                                        </div>
-                                        <h3 className="mt-3 text-sm font-semibold text-text-primary">
-                                            {step.title}
-                                        </h3>
-                                        <p className="mt-1 text-xs leading-5 text-text-secondary">
-                                            {step.description}
-                                        </p>
-                                    </div>
-                                ))}
+                                <h2 className="mt-6 text-xl font-bold text-neutral-950">
+                                    {manualBook.title}
+                                </h2>
+                                <p className="mt-3 text-sm leading-6 text-neutral-600">
+                                    {manualBook.description}
+                                </p>
+
+                                <div className="mt-6 flex items-center gap-2 text-xs text-neutral-500">
+                                    <Icon
+                                        name="file-text"
+                                        size={15}
+                                        className="text-primary-700"
+                                    />
+                                    Dokumen panduan pengguna
+                                </div>
+
+                                <a
+                                    href={manualBook.file}
+                                    download={manualBook.downloadName}
+                                    className="mt-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary-600 bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-700"
+                                >
+                                    <Icon name="download" size={17} />
+                                    Unduh Manual Book
+                                </a>
                             </div>
-                        </div>
-                    </div>
-                </section>
-
-                <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                    <Icon
-                        name="info"
-                        size={18}
-                        className="mt-0.5 shrink-0"
-                    />
-                    <p className="text-xs leading-5">
-                        Pengaturan sistem belum tersedia. Untuk saat ini,
-                        gunakan halaman ini sebagai panduan alur kerja; tidak
-                        ada konfigurasi yang dapat diubah dari menu ini.
-                    </p>
+                        </article>
+                    ))}
                 </div>
             </div>
         </DashboardLayout>

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Button from './Button';
 import Icon from './Icon';
+import FallbackImage from './FallbackImage';
+import { router, usePage } from '../lib/next-compat';
 
 const links = [
     { label: 'Beranda', href: '#beranda' },
@@ -153,6 +155,28 @@ export default function Navbar() {
     const [open, setOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const [activeSection, setActiveSection] = useState('#beranda');
+    const [accountOpen, setAccountOpen] = useState(false);
+    const [loggingOut, setLoggingOut] = useState(false);
+    const { auth } = usePage<{
+        auth: {
+            user: {
+                name: string;
+                email: string;
+                role: string;
+                avatar?: string;
+            } | null;
+        };
+    }>().props;
+    const user = auth.user;
+
+    async function logout() {
+        setLoggingOut(true);
+        try {
+            await router.post('/logout');
+        } finally {
+            setLoggingOut(false);
+        }
+    }
 
     useEffect(() => {
         const handleScroll = () => setScrolled(window.scrollY > 24);
@@ -233,7 +257,7 @@ export default function Navbar() {
                                     scrolled ? 'text-gray-400' : 'text-gray-600'
                                 }`}
                             >
-                                FACULTY ASSET MANAGEMENT
+                                FACULTY ASSET MANAGEMENT SYSTEM
                             </span>
                         </span>
                     </a>
@@ -247,23 +271,125 @@ export default function Navbar() {
                         />
                     </div>
 
-                    {/* LOGIN BUTTON */}
-                    <div className="hidden shrink-0 xl:block">
-                        <Button href="/splash-login">
-                            Masuk
-                            <Icon name="arrow-up-right" size={16} />
-                        </Button>
-                    </div>
+                    {user ? (
+                        <div className="relative hidden shrink-0 md:block">
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setAccountOpen((current) => !current)
+                                }
+                                aria-expanded={accountOpen}
+                                aria-haspopup="menu"
+                                className={`flex items-center gap-2 rounded-full border p-1.5 pr-3 transition ${
+                                    scrolled
+                                        ? 'border-white/15 bg-white/5 hover:bg-white/10'
+                                        : 'border-primary-200 bg-white shadow-sm hover:border-primary-300'
+                                }`}
+                            >
+                                <span className="flex size-9 items-center justify-center overflow-hidden rounded-full bg-primary-500 text-xs font-bold text-white">
+                                    <FallbackImage
+                                        src={user.avatar}
+                                        fallback="profile"
+                                        alt={user.name}
+                                        className="h-full w-full object-cover"
+                                    />
+                                </span>
+                                <span className="hidden max-w-28 truncate text-xs font-semibold lg:block">
+                                    {user.name}
+                                </span>
+                                <Icon
+                                    name="chevron-down"
+                                    size={14}
+                                    className={
+                                        scrolled
+                                            ? 'text-white/60'
+                                            : 'text-gray-500'
+                                    }
+                                />
+                            </button>
 
-                    <div className="hidden shrink-0 md:block xl:hidden">
-                        <Button
-                            href="/splash-login"
-                            className="!px-space-md text-caption"
-                        >
-                            Masuk
-                            <Icon name="arrow-up-right" size={14} />
-                        </Button>
-                    </div>
+                            {accountOpen && (
+                                <div
+                                    role="menu"
+                                    className="absolute top-full right-0 mt-3 w-52 rounded-xl border border-neutral-200 bg-white p-2 text-text-primary shadow-xl"
+                                >
+                                    <div className="border-b border-neutral-100 px-3 py-2">
+                                        <p className="truncate text-xs font-semibold text-neutral-900">
+                                            {user.name}
+                                        </p>
+                                        <p className="mt-0.5 truncate text-[10px] text-neutral-500">
+                                            {user.email}
+                                        </p>
+                                    </div>
+                                    <a
+                                        href="/dashboard"
+                                        role="menuitem"
+                                        onClick={() => setAccountOpen(false)}
+                                        className="mt-1 flex h-10 items-center gap-2 rounded-lg px-3 text-xs font-medium text-neutral-700 hover:bg-primary-50 hover:text-primary-700"
+                                    >
+                                        <Icon
+                                            name="chart"
+                                            size={15}
+                                            className="shrink-0"
+                                        />
+                                        Buka Dashboard
+                                    </a>
+                                    <a
+                                        href="/dashboard/pengaturan/profil"
+                                        role="menuitem"
+                                        onClick={() => setAccountOpen(false)}
+                                        className="flex h-10 items-center gap-2 rounded-lg px-3 text-xs font-medium text-neutral-700 hover:bg-primary-50 hover:text-primary-700"
+                                    >
+                                        <Icon
+                                            name="user"
+                                            size={15}
+                                            className="shrink-0"
+                                        />
+                                        Profil Saya
+                                    </a>
+                                    <button
+                                        type="button"
+                                        role="menuitem"
+                                        disabled={loggingOut}
+                                        onClick={() => void logout()}
+                                        className="flex h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                                    >
+                                        <Icon
+                                            name="arrow-right"
+                                            size={15}
+                                            className="shrink-0"
+                                        />
+                                        {loggingOut ? 'Keluar...' : 'Keluar'}
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    ) : (
+                        <>
+                            <div className="hidden shrink-0 xl:block">
+                                <Button href="/splash-login">
+                                    Masuk
+                                    <Icon
+                                        name="arrow-up-right"
+                                        size={16}
+                                    />
+                                </Button>
+                            </div>
+
+                            <div className="hidden shrink-0 md:block xl:hidden">
+                                <Button
+                                    href="/splash-login"
+                                    className="!px-space-md text-caption"
+                                >
+                                    Masuk
+                                    <Icon
+                                        name="arrow-up-right"
+                                        size={14}
+                                    />
+                                </Button>
+                            </div>
+                        </>
+                    )}
 
                     {/* MOBILE MENU BUTTON */}
                     <button
@@ -332,14 +458,67 @@ export default function Navbar() {
                             </div>
 
                             <div className="mt-space-lg">
-                                <Button
-                                    href="/splash-login"
-                                    onClick={() => setOpen(false)}
-                                    className="w-full"
-                                >
-                                    Masuk ke Sistem{' '}
-                                    <Icon name="arrow-up-right" size={16} />
-                                </Button>
+                                {user ? (
+                                    <div className="rounded-xl border border-primary-200 bg-white p-3">
+                                        <div className="flex items-center gap-3">
+                                            <span className="flex size-10 items-center justify-center overflow-hidden rounded-full bg-primary-500 text-xs font-bold text-white">
+                                                <FallbackImage
+                                                    src={user.avatar}
+                                                    fallback="profile"
+                                                    alt={user.name}
+                                                    className="h-full w-full object-cover"
+                                                />
+                                            </span>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate text-xs font-semibold text-neutral-900">
+                                                    {user.name}
+                                                </p>
+                                                <p className="truncate text-[10px] text-neutral-500">
+                                                    {user.email}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="mt-3 grid grid-cols-2 gap-2">
+                                            <a
+                                                href="/dashboard"
+                                                onClick={() => setOpen(false)}
+                                                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary-500 px-3 text-xs font-semibold text-white"
+                                            >
+                                                <Icon
+                                                    name="chart"
+                                                    size={14}
+                                                    className="shrink-0"
+                                                />
+                                                Dashboard
+                                            </a>
+                                            <button
+                                                type="button"
+                                                disabled={loggingOut}
+                                                onClick={() => void logout()}
+                                                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-semibold text-red-700 disabled:opacity-50"
+                                            >
+                                                <Icon
+                                                    name="arrow-right"
+                                                    size={14}
+                                                    className="shrink-0"
+                                                />
+                                                {loggingOut ? 'Keluar...' : 'Keluar'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <Button
+                                        href="/splash-login"
+                                        onClick={() => setOpen(false)}
+                                        className="w-full"
+                                    >
+                                        Masuk ke Sistem{' '}
+                                        <Icon
+                                            name="arrow-up-right"
+                                            size={16}
+                                        />
+                                    </Button>
+                                )}
                             </div>
                         </div>
                     </div>

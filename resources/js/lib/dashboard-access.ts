@@ -12,6 +12,7 @@ const adminOnlyPaths = [
 
 const borrowerPaths = new Set([
     '/dashboard',
+    '/dashboard/overview',
     '/dashboard/artikel',
     '/dashboard/aset/katalog',
     '/dashboard/peminjaman',
@@ -29,6 +30,7 @@ export function canAccessDashboardPath(
     role: UserRole | string,
     pathname: string,
 ) {
+    if (pathname === '/') return true;
     if (role === 'admin') return true;
     if (role === 'peminjam') return borrowerPaths.has(pathname);
     if (role !== 'pengelola') return false;

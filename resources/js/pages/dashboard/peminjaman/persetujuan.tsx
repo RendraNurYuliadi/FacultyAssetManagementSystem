@@ -6,6 +6,7 @@ import DashboardMetricCard from '@/components/dashboard/DashboardMetricCard';
 import DashboardMetricVisibility from '@/components/dashboard/DashboardMetricVisibility';
 import CrudActionButton from '@/components/dashboard/CrudActionButton';
 import StatusBadge from '@/components/dashboard/StatusBadge';
+import Pagination from '@/components/Pagination';
 import StatusFilterSelect from '@/components/dashboard/StatusFilterSelect';
 import {
     managementErrorMessage,
@@ -538,35 +539,11 @@ export default function PersetujuanPeminjaman() {
                             )}{' '}
                             dari {filteredRequests.length} pengajuan
                         </p>
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                disabled={safeCurrentPage === 1}
-                                onClick={() =>
-                                    setCurrentPage((page) =>
-                                        Math.max(1, page - 1),
-                                    )
-                                }
-                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 disabled:opacity-40"
-                            >
-                                Sebelumnya
-                            </button>
-                            <span className="text-xs text-neutral-500">
-                                {safeCurrentPage} / {totalPages}
-                            </span>
-                            <button
-                                type="button"
-                                disabled={safeCurrentPage >= totalPages}
-                                onClick={() =>
-                                    setCurrentPage((page) =>
-                                        Math.min(totalPages, page + 1),
-                                    )
-                                }
-                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 disabled:opacity-40"
-                            >
-                                Berikutnya
-                            </button>
-                        </div>
+                        <Pagination
+                            page={safeCurrentPage}
+                            totalPages={totalPages}
+                            onChange={setCurrentPage}
+                        />
                     </div>
                 </section>
 

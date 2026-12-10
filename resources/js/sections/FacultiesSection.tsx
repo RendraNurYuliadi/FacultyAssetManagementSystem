@@ -291,8 +291,9 @@ export default function FacultiesSection() {
                                 onClick={() =>
                                     setRefreshKey((current) => current + 1)
                                 }
-                                className="ml-3 font-semibold text-primary-700 underline underline-offset-2"
+                                className="ml-3 inline-flex items-center gap-1.5 font-semibold text-primary-700 underline underline-offset-2"
                             >
+                                <Icon name="refresh-cw" size={14} />
                                 Muat ulang
                             </button>
                         )}

@@ -18,7 +18,7 @@ export default function ArticlesSection() {
         useState<LandingArticle | null>(null);
 
     const visibleCount = 3;
-    const maxStart = Math.max(0, articles.length - visibleCount);
+    const total = articles.length;
 
     useEffect(() => {
         let current = true;
@@ -43,9 +43,13 @@ export default function ArticlesSection() {
     }, []);
 
     function move(direction: number) {
-        setActive((current) =>
-            Math.max(0, Math.min(maxStart, current + direction)),
-        );
+        if (total === 0) return;
+
+        setActive((current) => (current + direction + total) % total);
+    }
+
+    function getArticle(index: number) {
+        return articles[(active + index) % total];
     }
 
     return (
@@ -70,18 +74,16 @@ export default function ArticlesSection() {
                             <button
                                 type="button"
                                 onClick={() => move(-1)}
-                                disabled={active === 0}
                                 aria-label="Artikel sebelumnya"
-                                className="flex h-11 w-11 items-center justify-center rounded-xl border border-orange-100 bg-white text-[#171717] shadow-sm transition-all duration-300 hover:border-[#F97316] hover:bg-[#FFF0E3] hover:text-[#EA580C] disabled:cursor-not-allowed disabled:opacity-30"
+                                className="flex h-11 w-11 items-center justify-center rounded-xl border border-orange-100 bg-white text-[#171717] shadow-sm transition-all duration-300 hover:border-[#F97316] hover:bg-[#FFF0E3] hover:text-[#EA580C]"
                             >
                                 <Icon name="chevron-left" />
                             </button>
                             <button
                                 type="button"
                                 onClick={() => move(1)}
-                                disabled={active === maxStart}
                                 aria-label="Artikel berikutnya"
-                                className="flex h-11 w-11 items-center justify-center rounded-xl border border-orange-100 bg-white text-[#171717] shadow-sm transition-all duration-300 hover:border-[#F97316] hover:bg-[#FFF0E3] hover:text-[#EA580C] disabled:cursor-not-allowed disabled:opacity-30"
+                                className="flex h-11 w-11 items-center justify-center rounded-xl border border-orange-100 bg-white text-[#171717] shadow-sm transition-all duration-300 hover:border-[#F97316] hover:bg-[#FFF0E3] hover:text-[#EA580C]"
                             >
                                 <Icon name="chevron-right" />
                             </button>
@@ -89,18 +91,22 @@ export default function ArticlesSection() {
                     </div>
 
                     <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:mt-16 lg:grid-cols-3">
-                        {articles
-                            .slice(active, active + visibleCount)
-                            .map((article, index) => (
+                        {Array.from({
+                            length: Math.min(visibleCount, total),
+                        }).map((_, index) => {
+                            const article = getArticle(index);
+
+                            return (
                                 <LandingArticleCard
                                     key={article.id}
                                     article={article}
-                                    number={active + index + 1}
+                                    number={((active + index) % total) + 1}
                                     onClick={() =>
                                         setSelectedArticle(article)
                                     }
                                 />
-                            ))}
+                            );
+                        })}
                     </div>
 
                     {!articles.length && (
@@ -119,7 +125,7 @@ export default function ArticlesSection() {
                         className="mt-space-2xl flex justify-center gap-space-sm"
                         aria-label="Posisi carousel artikel"
                     >
-                        {Array.from({ length: maxStart + 1 }).map(
+                        {Array.from({ length: total }).map(
                             (_, index) => (
                                 <button
                                     key={index}

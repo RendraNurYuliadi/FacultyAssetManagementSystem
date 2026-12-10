@@ -9,6 +9,7 @@ import NextPage from '@/components/NextPage';
 
 const dashboardPaths = [
     '/dashboard',
+    '/dashboard/overview',
     '/dashboard/artikel',
     '/dashboard/aset',
     '/dashboard/aset/barang',
@@ -84,7 +85,7 @@ export default async function Page({ params, searchParams }: Props) {
         redirect('/dashboard/pemeliharaan');
     }
     if (!publicPaths.includes(pathname) && !dashboardPaths.includes(pathname)) {
-        notFound();
+        if (!/^\/aset\/[^/]+$/.test(pathname)) notFound();
     }
     const user = await getSessionUser();
 

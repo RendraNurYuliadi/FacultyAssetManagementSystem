@@ -4,6 +4,7 @@ import AssetManagementBanner from '../../../components/dashboard/AssetManagement
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
 import Icon from '../../../components/Icon';
+import Pagination from '../../../components/Pagination';
 import {
     managementErrorMessage,
     managementRequest,
@@ -330,24 +331,11 @@ export default function Notifications() {
                         <p className="text-xs text-neutral-500">
                             Halaman {page} dari {totalPages}
                         </p>
-                        <div className="flex gap-2">
-                            <button
-                                type="button"
-                                disabled={page <= 1 || loading}
-                                onClick={() => setPage((value) => value - 1)}
-                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 disabled:opacity-40"
-                            >
-                                Sebelumnya
-                            </button>
-                            <button
-                                type="button"
-                                disabled={page >= totalPages || loading}
-                                onClick={() => setPage((value) => value + 1)}
-                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 disabled:opacity-40"
-                            >
-                                Berikutnya
-                            </button>
-                        </div>
+                        <Pagination
+                            page={page}
+                            totalPages={totalPages}
+                            onChange={setPage}
+                        />
                     </div>
                 </section>
             </div>
@@ -404,14 +392,6 @@ export default function Notifications() {
                             <dd className="text-neutral-700">
                                 {formatTime(selected.createdAt)}
                             </dd>
-                            {selected.method && selected.path && (
-                                <>
-                                    <dt className="text-neutral-400">Aksi</dt>
-                                    <dd className="break-all text-neutral-700">
-                                        {selected.method} {selected.path}
-                                    </dd>
-                                </>
-                            )}
                             <dt className="text-neutral-400">Status baca</dt>
                             <dd>
                                 <span

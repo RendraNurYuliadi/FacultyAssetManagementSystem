@@ -105,8 +105,9 @@ export default function AssetDetailModal({ asset, onClose }: Props) {
                     <button
                         type="button"
                         onClick={onClose}
-                        className="mt-space-xl w-full rounded-pill bg-black px-5 py-space-md text-body font-medium text-white transition hover:bg-gray-700"
+                        className="mt-space-xl inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-5 py-2.5 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-100"
                     >
+                        <Icon name="close" size={15} />
                         Tutup Detail
                     </button>
                 </div>

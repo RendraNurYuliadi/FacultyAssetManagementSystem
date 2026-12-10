@@ -61,7 +61,7 @@ export default function ResetPassword({ email }: Props) {
                                 </span>
 
                                 <span className="block text-[9px] font-medium tracking-[0.16em] text-gray-500">
-                                    FACULTY ASSET MANAGEMENT
+                                    FACULTY ASSET MANAGEMENT SYSTEM
                                 </span>
                             </div>
                         </div>

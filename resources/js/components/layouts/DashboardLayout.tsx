@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { usePage } from '@/lib/next-compat';
 import Sidebar from '../dashboard/Sidebar';
@@ -26,8 +26,26 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
 function DashboardShell({ children }: DashboardLayoutProps) {
     const [collapsed, setCollapsed] = useState(false);
+    const [sidebarPreferenceLoaded, setSidebarPreferenceLoaded] =
+        useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const { url } = usePage();
+
+    useEffect(() => {
+        setCollapsed(
+            window.localStorage.getItem('fams-dashboard-sidebar-collapsed') ===
+                'true',
+        );
+        setSidebarPreferenceLoaded(true);
+    }, []);
+
+    useEffect(() => {
+        if (!sidebarPreferenceLoaded) return;
+        window.localStorage.setItem(
+            'fams-dashboard-sidebar-collapsed',
+            String(collapsed),
+        );
+    }, [collapsed, sidebarPreferenceLoaded]);
 
     return (
         <div className="dashboard-theme min-h-screen bg-surface-warm text-text-primary">

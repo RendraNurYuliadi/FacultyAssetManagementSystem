@@ -62,6 +62,7 @@ function mapLandingAsset(asset: CatalogResponseAsset, index: number): Asset {
 
     return {
         id: index + 1,
+        borrowingAssetId: asset.id,
         name: asset.name,
         category: asset.category,
         location: location?.name || source?.name || 'Lokasi belum diatur',
@@ -90,6 +91,43 @@ export default function Welcome() {
     }>().props;
     const [liveData, setLiveData] = useState<LandingDashboardData | null>(null);
     const [dataLoadError, setDataLoadError] = useState('');
+    const [scrollProgress, setScrollProgress] = useState(0);
+
+    useEffect(() => {
+        let frameId = 0;
+
+        const updateScrollProgress = () => {
+            window.cancelAnimationFrame(frameId);
+            frameId = window.requestAnimationFrame(() => {
+                const scrollableHeight =
+                    document.documentElement.scrollHeight -
+                    window.innerHeight;
+                const progress =
+                    scrollableHeight > 0
+                        ? Math.min(
+                              100,
+                              Math.max(
+                                  0,
+                                  (window.scrollY / scrollableHeight) * 100,
+                              ),
+                          )
+                        : 0;
+                setScrollProgress(progress);
+            });
+        };
+
+        updateScrollProgress();
+        window.addEventListener('scroll', updateScrollProgress, {
+            passive: true,
+        });
+        window.addEventListener('resize', updateScrollProgress);
+
+        return () => {
+            window.cancelAnimationFrame(frameId);
+            window.removeEventListener('scroll', updateScrollProgress);
+            window.removeEventListener('resize', updateScrollProgress);
+        };
+    }, []);
 
     useEffect(() => {
         const user = auth.user;
@@ -218,6 +256,16 @@ export default function Welcome() {
 
     return (
         <main className="landing-page min-h-screen overflow-x-clip bg-surface-primary text-text-primary">
+            <div
+                className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-1 bg-transparent"
+                aria-hidden="true"
+            >
+                <div
+                    className="h-full origin-left bg-primary-500 shadow-[0_0_12px_rgba(249,115,22,0.45)] transition-[width] duration-150 ease-out"
+                    style={{ width: `${scrollProgress}%` }}
+                />
+            </div>
+
             <Navbar />
 
             <HeroSection />

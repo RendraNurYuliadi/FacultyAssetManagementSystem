@@ -1,6 +1,7 @@
 
 export type Asset = {
     id: number;
+    borrowingAssetId?: string;
     name: string;
     category: string;
     location: string;

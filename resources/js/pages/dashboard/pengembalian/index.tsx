@@ -14,6 +14,7 @@ import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner'
 import FallbackImage from '@/components/FallbackImage';
 import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
 import StatusBadge from '@/components/dashboard/StatusBadge';
+import Pagination from '@/components/Pagination';
 import {
     managementErrorMessage,
     managementRequest,
@@ -411,7 +412,6 @@ export default function PengembalianPage() {
                                                 <input
                                                     required
                                                     type="date"
-                                                    max={today}
                                                     min={
                                                         selectedBorrowing?.borrowDate
                                                     }
@@ -718,27 +718,11 @@ export default function PengembalianPage() {
                             {Math.min(page, totalPages) * pageSize} dari{' '}
                             {filteredReturns.length} data
                         </p>
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                disabled={page <= 1}
-                                onClick={() => setPage((value) => value - 1)}
-                                className="rounded-lg border border-neutral-200 px-3 py-1.5 font-medium text-neutral-700 disabled:opacity-40"
-                            >
-                                Sebelumnya
-                            </button>
-                            <span>
-                                {Math.min(page, totalPages)} / {totalPages}
-                            </span>
-                            <button
-                                type="button"
-                                disabled={page >= totalPages}
-                                onClick={() => setPage((value) => value + 1)}
-                                className="rounded-lg border border-neutral-200 px-3 py-1.5 font-medium text-neutral-700 disabled:opacity-40"
-                            >
-                                Berikutnya
-                            </button>
-                        </div>
+                        <Pagination
+                            page={Math.min(page, totalPages)}
+                            totalPages={totalPages}
+                            onChange={setPage}
+                        />
                     </div>
                 </section>
             </div>

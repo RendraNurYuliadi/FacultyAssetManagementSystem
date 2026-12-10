@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import DashboardLayout from '@/components/layouts/DashboardLayout';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
 import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
@@ -83,7 +83,7 @@ export default function RfidManagementPage() {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
-    const [mode, setMode] = useState<'manual' | 'device'>('device');
+    const [mode, setMode] = useState<'manual' | 'rfid' | 'qr'>('rfid');
     const [search, setSearch] = useState('');
     const [resettingDevice, setResettingDevice] = useState(false);
     const [deviceStatus, setDeviceStatus] = useState<RfidDeviceStatus>({
@@ -97,6 +97,96 @@ export default function RfidManagementPage() {
     const [updatingAssetId, setUpdatingAssetId] = useState('');
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
+    const [qrPayload, setQrPayload] = useState('');
+    const [startingQrCamera, setStartingQrCamera] = useState(false);
+    const [qrCameraActive, setQrCameraActive] = useState(false);
+    const [qrScanInProgress, setQrScanInProgress] = useState(false);
+    const qrVideoRef = useRef<HTMLVideoElement>(null);
+    const qrScannerStopRef = useRef<(() => void) | null>(null);
+    const qrScanInProgressRef = useRef(false);
+    const qrCameraRequestIdRef = useRef(0);
+
+    function stopQrCamera() {
+        qrCameraRequestIdRef.current += 1;
+        qrScannerStopRef.current?.();
+        qrScannerStopRef.current = null;
+        setQrCameraActive(false);
+    }
+
+    async function scanBorrowingQr(value: string) {
+        const payload = value.trim();
+        if (!payload || qrScanInProgressRef.current) return;
+
+        qrScanInProgressRef.current = true;
+        setQrScanInProgress(true);
+        stopQrCamera();
+        setError('');
+        setNotice('');
+        try {
+            const result = await managementRequest<{ message: string }>(
+                '/api/rfid/qr-scan',
+                {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ payload }),
+                },
+            );
+            setNotice(result.message);
+            setQrPayload('');
+            setReloadKey((value) => value + 1);
+        } catch (cause) {
+            setError(managementErrorMessage(cause));
+        } finally {
+            qrScanInProgressRef.current = false;
+            setQrScanInProgress(false);
+        }
+    }
+
+    async function startQrCamera() {
+        if (!qrVideoRef.current) return;
+        const requestId = ++qrCameraRequestIdRef.current;
+        setError('');
+        setStartingQrCamera(true);
+        try {
+            const { BrowserQRCodeReader } = await import('@zxing/browser');
+            const video = qrVideoRef.current;
+            if (
+                !video ||
+                mode !== 'qr' ||
+                qrCameraRequestIdRef.current !== requestId
+            ) {
+                return;
+            }
+
+            const reader = new BrowserQRCodeReader();
+            const controls = await reader.decodeFromVideoDevice(
+                undefined,
+                video,
+                (result) => {
+                    if (!result || qrScanInProgressRef.current) return;
+                    void scanBorrowingQr(result.getText());
+                },
+            );
+            if (
+                qrScanInProgressRef.current ||
+                mode !== 'qr' ||
+                qrCameraRequestIdRef.current !== requestId
+            ) {
+                controls.stop();
+                return;
+            }
+            qrScannerStopRef.current = () => controls.stop();
+            setQrCameraActive(true);
+        } catch (cause) {
+            setError(
+                cause instanceof Error
+                    ? `Kamera QR tidak dapat digunakan: ${cause.message}`
+                    : 'Kamera QR tidak dapat digunakan. Periksa izin kamera browser.',
+            );
+        } finally {
+            setStartingQrCamera(false);
+        }
+    }
 
     useEffect(() => {
         let active = true;
@@ -127,7 +217,7 @@ export default function RfidManagementPage() {
     }, [reloadKey]);
 
     useEffect(() => {
-        if (mode !== 'device') return;
+        if (mode !== 'rfid') return;
 
         let active = true;
         let checking = false;
@@ -162,6 +252,15 @@ export default function RfidManagementPage() {
             window.clearInterval(interval);
         };
     }, [mode]);
+
+    useEffect(
+        () => () => {
+            qrCameraRequestIdRef.current += 1;
+            qrScannerStopRef.current?.();
+            qrScannerStopRef.current = null;
+        },
+        [],
+    );
 
     const manualAssets = useMemo(() => {
         const query = search.trim().toLowerCase();
@@ -203,7 +302,7 @@ export default function RfidManagementPage() {
             label: 'Total aset',
             value: assets.length,
             icon: 'package' as const,
-            description: 'Terdaftar di RFID & IoT',
+            description: 'Aset dalam daftar pemindaian',
         },
         {
             label: 'Menunggu diambil',
@@ -330,11 +429,11 @@ export default function RfidManagementPage() {
         <DashboardLayout>
             <div className="w-full min-w-0 space-y-6">
                 <AssetManagementBanner
-                    title="RFID & IoT."
-                    description="Kelola perubahan status aset melalui RFID atau aksi manual, serta kirim perintah restart ke ESP-12F yang tersambung ke Wi-Fi."
-                    contextLabel="Kontrol status aset"
-                    icon="rfid"
-                    statusLabel="Kontrol RFID & ESP-12F"
+                    title="Pemindaian Aset."
+                    description="Pilih RFID, QR peminjaman, atau ubah manual untuk memproses status aset."
+                    contextLabel="Proses aset"
+                    icon="qr-code"
+                    statusLabel="RFID, QR, dan manual"
                     metrics={[]}
                 />
                 <DashboardMetricGrid metrics={metrics} />
@@ -375,19 +474,40 @@ export default function RfidManagementPage() {
                     <div className="flex flex-wrap gap-2 border-b border-neutral-100 p-5">
                         <button
                             type="button"
-                            onClick={() => setMode('device')}
+                            onClick={() => {
+                                stopQrCamera();
+                                setMode('rfid');
+                            }}
                             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-                                mode === 'device'
+                                mode === 'rfid'
                                     ? 'bg-neutral-900 text-white'
                                     : 'border border-neutral-200 text-neutral-700 hover:bg-neutral-50'
                             }`}
                         >
-                            <Icon name="refresh-cw" size={16} />
-                            Perangkat RFID
+                            <Icon name="rfid" size={16} />
+                            Scan RFID
                         </button>
                         <button
                             type="button"
-                            onClick={() => setMode('manual')}
+                            onClick={() => {
+                                stopQrCamera();
+                                setMode('qr');
+                            }}
+                            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                                mode === 'qr'
+                                    ? 'bg-neutral-900 text-white'
+                                    : 'border border-neutral-200 text-neutral-700 hover:bg-neutral-50'
+                            }`}
+                        >
+                            <Icon name="qr-code" size={16} />
+                            QR Peminjaman
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                stopQrCamera();
+                                setMode('manual');
+                            }}
                             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
                                 mode === 'manual'
                                     ? 'bg-neutral-900 text-white'
@@ -395,22 +515,122 @@ export default function RfidManagementPage() {
                             }`}
                         >
                             <Icon name="mouse-pointer-click" size={16} />
-                            Ubah manual
+                            Ubah Manual
                         </button>
                     </div>
 
-                    {mode === 'device' ? (
+                    {mode === 'qr' ? (
                         <div className="space-y-5 p-5 sm:p-8">
                             <div>
                                 <h2 className="text-base font-semibold text-neutral-900">
-                                    Perangkat RFID ESP-12F
+                                    Scan QR Peminjaman
                                 </h2>
                                 <p className="mt-1 max-w-2xl text-sm leading-6 text-neutral-500">
-                                    Restart jarak jauh hanya bekerja saat ESP
-                                    menyala dan tersambung ke internet. Perangkat
-                                    memeriksa perintah setiap 10 detik. Ini
-                                    melakukan restart perangkat lunak, bukan
-                                    memutus daya.
+                                    Pindai QR pada data peminjaman. Untuk
+                                    penyerahan, pengajuan harus disetujui.
+                                    Untuk pengembalian, kirim form dan periksa
+                                    kondisi aset terlebih dahulu.
+                                </p>
+                            </div>
+                            <div className="mx-auto max-w-lg overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-950">
+                                <video
+                                    ref={qrVideoRef}
+                                    autoPlay
+                                    playsInline
+                                    muted
+                                    aria-label="Pratinjau kamera pemindai QR"
+                                    className={`aspect-video w-full object-cover ${
+                                        qrCameraActive ? '' : 'hidden'
+                                    }`}
+                                />
+                                {!qrCameraActive && (
+                                    <div className="flex aspect-video flex-col items-center justify-center gap-3 px-6 text-center text-neutral-300">
+                                        <Icon
+                                            name="qr-code"
+                                            size={34}
+                                            className="text-orange-300"
+                                        />
+                                        <p className="text-sm">
+                                            Kamera belum aktif. Izinkan akses
+                                            kamera untuk mulai memindai.
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
+                            <div className="flex justify-center">
+                                {qrCameraActive ? (
+                                    <button
+                                        type="button"
+                                        onClick={stopQrCamera}
+                                        className="rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50"
+                                    >
+                                        Hentikan kamera
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => void startQrCamera()}
+                                        disabled={startingQrCamera}
+                                        className="inline-flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        <Icon name="qr-code" size={16} />
+                                        {startingQrCamera
+                                            ? 'Membuka kamera...'
+                                            : 'Aktifkan kamera'}
+                                    </button>
+                                )}
+                            </div>
+                            <form
+                                className="mx-auto max-w-lg space-y-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-4"
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    void scanBorrowingQr(qrPayload);
+                                }}
+                            >
+                                <label
+                                    htmlFor="borrowing-qr-payload"
+                                    className="block text-sm font-semibold text-neutral-800"
+                                >
+                                    Input QR manual
+                                </label>
+                                <p className="text-xs leading-5 text-neutral-500">
+                                    Jika kamera tidak tersedia, tempelkan isi
+                                    QR peminjaman di sini.
+                                </p>
+                                <div className="flex flex-col gap-2 sm:flex-row">
+                                    <input
+                                        id="borrowing-qr-payload"
+                                        value={qrPayload}
+                                        onChange={(event) =>
+                                            setQrPayload(event.target.value)
+                                        }
+                                        placeholder="FAMS-BORROWING:..."
+                                        className={inputClass}
+                                    />
+                                    <button
+                                        type="submit"
+                                        disabled={
+                                            !qrPayload.trim() ||
+                                            qrScanInProgress
+                                        }
+                                        className="shrink-0 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        Proses QR
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    ) : mode === 'rfid' ? (
+                        <div className="space-y-5 p-5 sm:p-8">
+                            <div>
+                                <h2 className="text-base font-semibold text-neutral-900">
+                                    Pemindai RFID ESP-12F
+                                </h2>
+                                <p className="mt-1 max-w-2xl text-sm leading-6 text-neutral-500">
+                                    Tempelkan tag RFID aset ke alat. Setiap
+                                    pemindaian memproses satu aset. Status alat
+                                    ditampilkan di bawah; restart hanya
+                                    diperlukan jika alat bermasalah.
                                 </p>
                             </div>
                             <div
@@ -538,13 +758,13 @@ export default function RfidManagementPage() {
                         <div className="space-y-4 p-5">
                             <div>
                                 <h2 className="text-base font-semibold text-neutral-900">
-                                    Perubahan status manual
+                                    Ubah status satu aset
                                 </h2>
                                 <p className="mt-1 text-sm text-neutral-500">
-                                    Ubah Diproses Peminjam menjadi Dipinjam,
-                                    kembalikan Dipinjam ke Diproses Peminjam,
-                                    atau tandai Diproses Pengembalian menjadi
-                                    Tersedia setelah pemeriksaan kondisi.
+                                    Pilih satu aset lalu tekan tombolnya.
+                                    Pengembalian harus diajukan lewat form
+                                    terlebih dahulu. Aset baru bisa ditandai
+                                    tersedia setelah kondisinya diperiksa.
                                 </p>
                             </div>
                             <input

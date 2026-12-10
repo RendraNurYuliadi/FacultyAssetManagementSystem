@@ -1,8 +1,6 @@
 import { useEffect } from 'react';
 import { Head, router } from '@/lib/next-compat';
-import AuthLogo from '../../components/auth/AuthLogo';
 import Icon from '../../components/Icon';
-import famsHeroImage from '../../../images/fams-hero.jpg';
 
 export default function Splash() {
     useEffect(() => {
@@ -19,124 +17,132 @@ export default function Splash() {
         <>
             <Head title="FAMS — Faculty Asset Management System" />
 
-            <main className="auth-page-enter relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-surface-warm px-6 text-text-primary">
+            <main
+                className="auth-page-enter relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-surface-warm px-6 text-text-primary"
+                aria-label="Memuat autentikasi FAMS"
+                role="status"
+            >
                 <div className="pointer-events-none absolute inset-0">
-                    <img
-                        src={famsHeroImage.src}
-                        alt=""
-                        className="h-full w-full object-cover opacity-[0.08]"
+                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(255,255,255,0.98)_0%,rgba(255,247,237,0.8)_45%,rgba(249,115,22,0.08)_100%)]" />
+                    <div
+                        className="absolute inset-0 opacity-30"
+                        style={{
+                            backgroundImage:
+                                'linear-gradient(rgba(234,88,12,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(234,88,12,0.08) 1px, transparent 1px)',
+                            backgroundSize: '42px 42px',
+                            maskImage:
+                                'radial-gradient(ellipse at center, black 5%, transparent 76%)',
+                        }}
                     />
-                    <div className="absolute inset-0 bg-surface-warm/85" />
+                    <div className="absolute top-1/4 -left-36 h-80 w-80 rounded-full bg-orange-300/25 blur-3xl" />
+                    <div className="absolute -right-36 -bottom-20 h-96 w-96 rounded-full bg-[#F97316]/15 blur-3xl" />
+                    <div className="absolute top-1/2 left-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 animate-[pulse_3s_ease-in-out_infinite] rounded-full border border-orange-200/70" />
+                    <div className="absolute top-1/2 left-1/2 h-[320px] w-[320px] -translate-x-1/2 -translate-y-1/2 animate-[spin_25s_linear_infinite] rounded-full border border-dashed border-orange-300/70" />
+                    <div className="absolute top-1/2 left-1/2 h-[240px] w-[240px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white shadow-[0_0_80px_rgba(249,115,22,0.12)]" />
                 </div>
 
-                {/* Background */}
-                <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(249,115,22,0.14)_0%,transparent_55%)]" />
-
-                <div
-                    className="pointer-events-none absolute inset-0 opacity-[0.06]"
-                    style={{
-                        backgroundImage:
-                            'linear-gradient(rgba(154,52,18,0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(154,52,18,0.14) 1px, transparent 1px)',
-                        backgroundSize: '48px 48px',
-                    }}
-                />
-
-                {/* Soft orange accents */}
-                <div className="pointer-events-none absolute -top-40 -left-40 h-[420px] w-[420px] rounded-full bg-orange-500/[0.08] blur-[100px]" />
-                <div className="pointer-events-none absolute -right-40 -bottom-40 h-[420px] w-[420px] rounded-full bg-orange-600/[0.07] blur-[100px]" />
-
-                {/* Decorative circles */}
-                <div className="pointer-events-none absolute h-[420px] w-[420px] animate-[pulse_5s_ease-in-out_infinite] rounded-full border border-primary-500/20" />
-                <div className="pointer-events-none absolute h-[320px] w-[320px] animate-[spin_35s_linear_infinite] rounded-full border border-dashed border-primary-700/15" />
-
                 {/* Main content */}
-                <div className="relative z-10 flex flex-col items-center">
-                    {/* Animated icon */}
-                    <div className="relative mb-9 flex h-32 w-32 items-center justify-center">
-                        <div className="absolute inset-0 animate-[spin_12s_linear_infinite] rounded-[30px] border border-orange-400/20" />
-
-                        <div className="absolute inset-3 rounded-[24px] border border-primary-200/80" />
-
-                        <div className="relative flex h-24 w-24 items-center justify-center rounded-[24px] border border-primary-200 bg-white shadow-[0_0_65px_rgba(249,115,22,0.15)]">
+                <div className="relative z-10 flex flex-col items-center animate-[splash-enter_1s_cubic-bezier(0.16,1,0.3,1)_both]">
+                    <div className="relative flex h-28 w-28 items-center justify-center">
+                        <div className="absolute inset-0 animate-[spin_8s_linear_infinite] rounded-[2rem] border border-orange-400/70" />
+                        <div className="absolute -inset-3 animate-[spin_12s_linear_infinite_reverse] rounded-[2.5rem] border border-dashed border-orange-300" />
+                        <span className="absolute top-5 -right-2 h-3 w-3 animate-pulse rounded-full bg-[#F97316] shadow-[0_0_15px_rgba(249,115,22,0.5)]" />
+                        <span className="absolute -bottom-1 left-4 h-2 w-2 animate-pulse rounded-full bg-gray-400" />
+                        <div className="relative flex h-20 w-20 animate-[splash-logo_1.2s_ease-out_both] items-center justify-center rounded-2xl border border-white/20 bg-gradient-to-br from-charcoal-900 via-charcoal-800 to-charcoal-700 shadow-2xl shadow-orange-950/20">
                             <Icon
-                                name="building"
-                                size={42}
-                                className="text-primary-600"
+                                name="box"
+                                size={40}
+                                className="text-[#F97316]"
                             />
-
-                            {/* RFID icon */}
-                            <div className="absolute -top-3 -right-3 flex h-9 w-9 items-center justify-center rounded-input border border-primary-200 bg-white shadow-sm">
-                                <Icon
-                                    name="rfid"
-                                    size={17}
-                                    className="text-primary-600"
-                                />
-                            </div>
-
-                            {/* Package icon */}
-                            <div className="absolute -bottom-3 -left-3 flex h-9 w-9 items-center justify-center rounded-input border border-primary-200 bg-white shadow-sm">
-                                <Icon
-                                    name="package"
-                                    size={17}
-                                    className="text-gray-600"
-                                />
-                            </div>
                         </div>
-
-                        {/* Orbit dots */}
-                        <span className="absolute top-3 right-5 h-1.5 w-1.5 animate-pulse rounded-full bg-orange-400 shadow-[0_0_12px_rgba(249,115,22,0.8)]" />
-                        <span className="absolute bottom-5 left-3 h-1 w-1 animate-pulse rounded-full bg-gray-500" />
                     </div>
 
-                    {/* Logo */}
-                    <div className="animate-[fadeUp_0.8s_ease-out_both]">
-                        <AuthLogo variant="light" />
+                    <div className="mt-10 overflow-hidden text-center">
+                        <h1 className="animate-[splash-text_0.8s_0.4s_both] text-display-md font-bold tracking-[0.28em] text-[#171717]">
+                            FAMS
+                        </h1>
+                        <p className="mt-space-md animate-[splash-text_0.8s_0.6s_both] text-micro font-semibold tracking-[0.22em] text-[#EA580C] sm:text-caption">
+                            FACULTY ASSET MANAGEMENT SYSTEM
+                        </p>
                     </div>
 
-                    {/* Tagline */}
-                    <p className="mt-7 text-center text-sm font-light tracking-wide text-gray-600 sm:text-base">
-                        Mengelola aset, membangun keteraturan.
-                    </p>
-
-                    {/* Loading */}
-                    <div className="mt-12 flex flex-col items-center gap-4">
-                        <div className="h-[2px] w-36 overflow-hidden rounded-full bg-primary-200">
-                            <div className="h-full w-1/3 animate-[loading_1.4s_ease-in-out_infinite] rounded-full bg-primary-500" />
+                    <div
+                        className="mt-12 w-44 animate-[splash-text_0.8s_0.8s_both]"
+                        role="progressbar"
+                        aria-label="Memuat autentikasi FAMS"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                    >
+                        <div
+                            className="h-1.5 overflow-hidden rounded-full bg-orange-200/80"
+                        >
+                            <div className="h-full w-full origin-left animate-[splash-loading_2.8s_0.2s_ease-in-out_both] rounded-full bg-[#F97316]" />
                         </div>
-
-                        <span className="text-[10px] font-medium tracking-[0.3em] text-gray-500 uppercase">
-                            Preparing your workspace
-                        </span>
+                        <div className="mt-space-lg flex items-center justify-between">
+                            <p className="text-micro font-medium tracking-[0.2em] text-gray-500 uppercase">
+                                Initializing
+                            </p>
+                            <div className="flex gap-space-xs">
+                                <span className="h-1 w-1 animate-pulse rounded-full bg-[#171717]" />
+                                <span className="h-1 w-1 animate-pulse rounded-full bg-[#F97316] [animation-delay:150ms]" />
+                                <span className="h-1 w-1 animate-pulse rounded-full bg-orange-300 [animation-delay:300ms]" />
+                            </div>
+                        </div>
                     </div>
                 </div>
 
                 {/* Footer */}
-                <div className="absolute right-0 bottom-8 left-0 flex justify-center px-4">
-                    <div className="flex items-center gap-2 text-[10px] tracking-[0.2em] text-gray-600">
-                        <span className="h-1.5 w-1.5 rounded-full bg-primary-500" />
-                        FACULTY ASSET MANAGEMENT SYSTEM
-                    </div>
+                <div className="absolute bottom-8 flex w-full items-center justify-center animate-[splash-text_1s_1s_both]">
+                    <p className="text-micro font-medium tracking-[0.18em] text-gray-400">
+                        © {new Date().getFullYear()} FAMS
+                    </p>
                 </div>
 
                 {/* Animations */}
                 <style>{`
-                    @keyframes loading {
-                        0% {
-                            transform: translateX(-120%);
+                    @keyframes splash-enter {
+                        from {
+                            opacity: 0;
+                            transform: translateY(25px) scale(0.94);
                         }
-                        100% {
-                            transform: translateX(420%);
+                        to {
+                            opacity: 1;
+                            transform: translateY(0) scale(1);
                         }
                     }
 
-                    @keyframes fadeUp {
+                    @keyframes splash-logo {
+                        0% {
+                            opacity: 0;
+                            transform: scale(0.5) rotate(-15deg);
+                        }
+                        70% {
+                            opacity: 1;
+                            transform: scale(1.1) rotate(5deg);
+                        }
+                        100% {
+                            opacity: 1;
+                            transform: scale(1) rotate(0);
+                        }
+                    }
+
+                    @keyframes splash-text {
                         from {
                             opacity: 0;
-                            transform: translateY(14px);
+                            transform: translateY(15px);
                         }
                         to {
                             opacity: 1;
                             transform: translateY(0);
+                        }
+                    }
+
+                    @keyframes splash-loading {
+                        from {
+                            transform: scaleX(0);
+                        }
+                        to {
+                            transform: scaleX(1);
                         }
                     }
 

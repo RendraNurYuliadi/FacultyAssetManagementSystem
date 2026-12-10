@@ -10,12 +10,15 @@ import AssetManagementBanner from '../../../components/dashboard/AssetManagement
 import ClearManagementDataButton from '../../../components/dashboard/ClearManagementDataButton';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
 import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
+import AssetClassificationBadge from '../../../components/dashboard/AssetClassificationBadge';
+import MasterDataImportControls from '../../../components/dashboard/MasterDataImportControls';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
 import ModalImageGallery from '../../../components/ModalImageGallery';
 import ImageUrlInputList from '../../../components/dashboard/ImageUrlInputList';
+import Pagination from '../../../components/Pagination';
 import {
     managementErrorMessage,
     managementRequest,
@@ -68,13 +71,6 @@ type LocationForm = {
 
 const MAX_IMAGES = 10;
 const PER_PAGE = CARD_GRID_PAGE_SIZE;
-
-const locationTypeStyles: Record<LocationType, string> = {
-    Gedung: 'bg-neutral-100 text-neutral-800',
-    Area: 'bg-neutral-200 text-neutral-800',
-    Kompleks: 'bg-neutral-300 text-neutral-800',
-    Lainnya: 'bg-neutral-100 text-neutral-600',
-};
 
 const emptyForm: LocationForm = {
     code: '',
@@ -521,6 +517,10 @@ export default function DataLokasi() {
                                     onCleared={() => setLocations([])}
                                 />
                             )}
+                            <MasterDataImportControls
+                                entity="locations"
+                                onImported={loadLocations}
+                            />
                             <button
                                 type="button"
                                 onClick={openCreateModal}
@@ -605,7 +605,7 @@ export default function DataLokasi() {
                                     <div className="relative h-56 overflow-hidden bg-neutral-100">
                                         <FallbackImage src={location.images[0]} fallback="asset" alt={location.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                                         <div className="absolute left-3 top-3">
-                                            <span className="rounded-lg border border-white/60 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-neutral-800 backdrop-blur">{location.type}</span>
+                                            <AssetClassificationBadge value={location.type} />
                                         </div>
                                         {location.images.length > 1 && <div className="absolute bottom-3 right-3 rounded-lg bg-black/60 px-2.5 py-1.5 text-[11px] font-medium text-white backdrop-blur">+{location.images.length - 1} foto</div>}
                                     </div>
@@ -709,9 +709,7 @@ export default function DataLokasi() {
                                         </td>
 
                                         <td className="px-5 py-4">
-                                            <span className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ${locationTypeStyles[location.type]}`}>
-                                                {location.type}
-                                            </span>
+                                            <AssetClassificationBadge value={location.type} />
                                         </td>
 
                                         <td className="px-5 py-4 text-xs text-neutral-600">
@@ -850,37 +848,11 @@ export default function DataLokasi() {
                             dari {filteredLocations.length} lokasi
                         </p>
 
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                disabled={safeCurrentPage === 1}
-                                onClick={() =>
-                                    setCurrentPage((page) =>
-                                        Math.max(1, page - 1),
-                                    )
-                                }
-                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 disabled:opacity-40"
-                            >
-                                Sebelumnya
-                            </button>
-
-                            <span className="text-xs text-neutral-500">
-                                {safeCurrentPage} / {totalPages}
-                            </span>
-
-                            <button
-                                type="button"
-                                disabled={safeCurrentPage >= totalPages}
-                                onClick={() =>
-                                    setCurrentPage((page) =>
-                                        Math.min(totalPages, page + 1),
-                                    )
-                                }
-                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 disabled:opacity-40"
-                            >
-                                Berikutnya
-                            </button>
-                        </div>
+                        <Pagination
+                            page={safeCurrentPage}
+                            totalPages={totalPages}
+                            onChange={setCurrentPage}
+                        />
                     </div>
                 </section>
 
@@ -1248,16 +1220,18 @@ export default function DataLokasi() {
                             <button
                                 type="button"
                                 onClick={closeModal}
-                                className="rounded-xl border border-neutral-200 px-5 py-3 text-sm font-semibold text-neutral-600 hover:bg-neutral-50"
+                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 px-5 py-3 text-sm font-semibold text-neutral-600 hover:bg-neutral-50"
                             >
+                                <Icon name="x" size={16} />
                                 Batal
                             </button>
 
                             <button
                                 type="submit"
                                 disabled={saving}
-                                className="rounded-xl bg-neutral-950 px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
                             >
+                                <Icon name="save" size={16} />
                                 {saving
                                     ? 'Menyimpan...'
                                     : editingId !== null
@@ -1314,12 +1288,16 @@ export default function DataLokasi() {
                                 <h3 className="mt-1 text-xl font-bold text-neutral-950">
                                     {detailLocation.name}
                                 </h3>
+
+                                <AssetClassificationBadge
+                                    value={detailLocation.type}
+                                    className="mt-2"
+                                />
                             </div>
 
                             <div className="grid grid-cols-2 gap-3">
                                 {[
                                     ['Kode Lokasi', detailLocation.code],
-                                    ['Jenis Lokasi', detailLocation.type],
                                     ['Area / Wilayah', detailLocation.area],
                                     [
                                         'Penanggung Jawab',

@@ -7,6 +7,8 @@ type Props = {
     subtitle?: string;
     fields: { label: string; value: string }[];
     onClose: () => void;
+    featured?: ReactNode;
+    featuredPosition?: 'top' | 'left';
     children?: ReactNode;
 };
 
@@ -16,9 +18,29 @@ export default function CrudDetailDialog({
     subtitle,
     fields,
     onClose,
+    featured,
+    featuredPosition = 'top',
     children,
 }: Props) {
     if (!open) return null;
+
+    const fieldList =
+        fields.length > 0 ? (
+            <dl className="grid gap-3 sm:grid-cols-2">
+                {fields.map(({ label, value }) => (
+                    <div
+                        key={label}
+                        className="min-w-0 rounded-xl border border-neutral-200 bg-neutral-50 p-3"
+                    >
+                        <dt className="text-xs text-neutral-500">{label}</dt>
+                        <dd className="mt-1 whitespace-pre-wrap break-words text-sm font-medium text-neutral-900">
+                            {value || '-'}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+        ) : null;
+    const sideBySide = featured && featuredPosition === 'left';
 
     return (
         <div
@@ -31,7 +53,9 @@ export default function CrudDetailDialog({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="crud-detail-title"
-                className="max-h-[90vh] w-full max-w-2xl overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl"
+                className={`max-h-[90vh] w-full ${
+                    sideBySide ? 'max-w-5xl' : 'max-w-2xl'
+                } overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl`}
             >
                 <header className="flex items-start justify-between gap-4 border-b border-neutral-100 p-5 sm:px-6">
                     <div className="min-w-0">
@@ -57,19 +81,22 @@ export default function CrudDetailDialog({
                     </button>
                 </header>
                 <div className="max-h-[calc(90vh-76px)] space-y-5 overflow-y-auto p-5 sm:p-6">
-                    {fields.length > 0 && (
-                        <dl className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
-                            {fields.map(({ label, value }) => (
-                                <div key={label} className="min-w-0">
-                                    <dt className="text-xs text-neutral-500">
-                                        {label}
-                                    </dt>
-                                    <dd className="mt-1 whitespace-pre-wrap break-words text-sm font-medium text-neutral-900">
-                                        {value || '-'}
-                                    </dd>
+                    {sideBySide ? (
+                        <div className="grid items-start gap-5 lg:grid-cols-[18.5rem_minmax(0,1fr)]">
+                            <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
+                                {featured}
+                            </div>
+                            {fieldList}
+                        </div>
+                    ) : (
+                        <>
+                            {featured && (
+                                <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
+                                    {featured}
                                 </div>
-                            ))}
-                        </dl>
+                            )}
+                            {fieldList}
+                        </>
                     )}
                     {children}
                 </div>

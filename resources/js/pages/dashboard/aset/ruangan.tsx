@@ -10,12 +10,15 @@ import AssetManagementBanner from '../../../components/dashboard/AssetManagement
 import ClearManagementDataButton from '../../../components/dashboard/ClearManagementDataButton';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
 import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
+import AssetClassificationBadge from '../../../components/dashboard/AssetClassificationBadge';
+import MasterDataImportControls from '../../../components/dashboard/MasterDataImportControls';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
 import ModalImageGallery from '../../../components/ModalImageGallery';
 import ImageUrlInputList from '../../../components/dashboard/ImageUrlInputList';
+import Pagination from '../../../components/Pagination';
 import {
     managementErrorMessage,
     managementRequest,
@@ -102,15 +105,6 @@ type RoomForm = {
 
 const MAX_IMAGES = 10;
 const PER_PAGE = CARD_GRID_PAGE_SIZE;
-
-const roomTypeStyles: Record<RoomType, string> = {
-    'Ruang Kelas': 'bg-neutral-100 text-neutral-800',
-    Laboratorium: 'bg-neutral-200 text-neutral-800',
-    'Ruang Rapat': 'bg-neutral-300 text-neutral-800',
-    'Ruang Dosen': 'bg-neutral-100 text-neutral-700',
-    'Ruang Administrasi': 'bg-neutral-200 text-neutral-700',
-    Lainnya: 'bg-neutral-100 text-neutral-600',
-};
 
 const emptyForm: RoomForm = {
     code: '',
@@ -631,6 +625,10 @@ export default function DataRuangan() {
                                     onCleared={() => setRooms([])}
                                 />
                             )}
+                            <MasterDataImportControls
+                                entity="rooms"
+                                onImported={loadRooms}
+                            />
                             <button
                                 type="button"
                                 onClick={openCreateModal}
@@ -736,7 +734,7 @@ export default function DataRuangan() {
                                     <div className="relative h-56 overflow-hidden bg-neutral-100">
                                         <FallbackImage src={room.images[0]} fallback="asset" alt={room.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                                         <div className="absolute left-3 top-3">
-                                            <span className="rounded-lg border border-white/60 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-neutral-800 backdrop-blur">{room.type}</span>
+                                            <AssetClassificationBadge value={room.type} />
                                         </div>
                                         {room.images.length > 1 && <div className="absolute bottom-3 right-3 rounded-lg bg-black/60 px-2.5 py-1.5 text-[11px] font-medium text-white backdrop-blur">+{room.images.length - 1} foto</div>}
                                     </div>
@@ -852,9 +850,7 @@ export default function DataRuangan() {
                                         </td>
 
                                         <td className="px-5 py-4">
-                                            <span className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ${roomTypeStyles[room.type]}`}>
-                                                {room.type}
-                                            </span>
+                                            <AssetClassificationBadge value={room.type} />
                                         </td>
 
                                         <td className="max-w-[360px] whitespace-pre-wrap break-words px-5 py-4 text-xs leading-5 text-neutral-600">
@@ -1014,37 +1010,11 @@ export default function DataRuangan() {
                             dari {filteredRooms.length} ruangan
                         </p>
 
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                disabled={safeCurrentPage === 1}
-                                onClick={() =>
-                                    setCurrentPage((page) =>
-                                        Math.max(1, page - 1),
-                                    )
-                                }
-                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 disabled:opacity-40"
-                            >
-                                Sebelumnya
-                            </button>
-
-                            <span className="text-xs text-neutral-500">
-                                {safeCurrentPage} / {totalPages}
-                            </span>
-
-                            <button
-                                type="button"
-                                disabled={safeCurrentPage >= totalPages}
-                                onClick={() =>
-                                    setCurrentPage((page) =>
-                                        Math.min(totalPages, page + 1),
-                                    )
-                                }
-                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 disabled:opacity-40"
-                            >
-                                Berikutnya
-                            </button>
-                        </div>
+                        <Pagination
+                            page={safeCurrentPage}
+                            totalPages={totalPages}
+                            onChange={setCurrentPage}
+                        />
                     </div>
                 </section>
 
@@ -1550,16 +1520,18 @@ export default function DataRuangan() {
                             <button
                                 type="button"
                                 onClick={closeModal}
-                                className="rounded-xl border border-neutral-200 px-5 py-3 text-sm font-semibold text-neutral-600 hover:bg-neutral-50"
+                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 px-5 py-3 text-sm font-semibold text-neutral-600 hover:bg-neutral-50"
                             >
+                                <Icon name="x" size={16} />
                                 Batal
                             </button>
 
                             <button
                                 type="submit"
                                 disabled={saving}
-                                className="rounded-xl bg-neutral-950 px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:cursor-wait disabled:opacity-60"
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:cursor-wait disabled:opacity-60"
                             >
+                                <Icon name="save" size={16} />
                                 {saving
                                     ? 'Menyimpan...'
                                     : editingId !== null
@@ -1620,9 +1592,10 @@ export default function DataRuangan() {
                                     {detailRoom.name}
                                 </h3>
 
-                                <span className={`mt-2 inline-flex rounded-lg px-2.5 py-1.5 text-xs font-medium ${roomTypeStyles[detailRoom.type]}`}>
-                                    {detailRoom.type}
-                                </span>
+                                <AssetClassificationBadge
+                                    value={detailRoom.type}
+                                    className="mt-2"
+                                />
                             </div>
 
                             <div className="grid grid-cols-2 gap-3">

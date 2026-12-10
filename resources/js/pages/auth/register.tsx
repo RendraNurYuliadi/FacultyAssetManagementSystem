@@ -321,7 +321,7 @@ export default function Register() {
                                         </span>
                                     </span>
                                     <span className="block text-[8px] font-medium tracking-[0.15em] text-gray-500">
-                                        FACULTY ASSET MANAGEMENT
+                                        FACULTY ASSET MANAGEMENT SYSTEM
                                     </span>
                                 </div>
 

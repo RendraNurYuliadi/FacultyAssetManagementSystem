@@ -3,29 +3,56 @@ import type { DashboardMenuItem } from '../../types/dashboard';
 
 export const dashboardMenu: DashboardMenuItem[] = [
     {
+        title: 'Overview',
+        href: '/dashboard/overview',
+        icon: 'workflow',
+        section: 'main',
+    },
+    {
         title: 'Dashboard',
         href: '/dashboard',
         icon: 'chart',
+        section: 'main',
+    },
+    {
+        title: 'Laporan',
+        href: '/dashboard/laporan',
+        icon: 'file-check',
+        section: 'main',
+    },
+    {
+        title: 'Log Aktivitas',
+        href: '/dashboard/log-aktivitas',
+        icon: 'history',
+        section: 'main',
+    },
+    {
+        title: 'Notifikasi',
+        href: '/dashboard/notifikasi',
+        icon: 'bell',
+        section: 'main',
     },
     {
         title: 'Artikel',
         href: '/dashboard/artikel',
         icon: 'file-text',
+        section: 'settings',
     },
     {
-        title: 'Manajemen Aset',
+        title: 'Aset',
         href: '/dashboard/aset',
         icon: 'package',
+        section: 'operations',
         children: [
             {
                 title: 'Katalog Aset',
                 href: '/dashboard/aset/katalog',
-                icon: 'box',
+                icon: 'layers',
             },
             {
                 title: 'Data Aset',
                 href: '/dashboard/aset',
-                icon: 'package',
+                icon: 'tag',
             },
             {
                 title: 'Barang',
@@ -48,11 +75,12 @@ export const dashboardMenu: DashboardMenuItem[] = [
         title: 'Peminjaman',
         href: '/dashboard/peminjaman',
         icon: 'clipboard-list',
+        section: 'operations',
         children: [
             {
                 title: 'Data Peminjaman',
                 href: '/dashboard/peminjaman',
-                icon: 'clipboard-list',
+                icon: 'file-text',
             },
             {
                 title: 'Kalender Peminjaman',
@@ -70,16 +98,17 @@ export const dashboardMenu: DashboardMenuItem[] = [
         title: 'Pengembalian',
         href: '/dashboard/pengembalian',
         icon: 'package',
+        section: 'operations',
         children: [
             {
                 title: 'Data Pengembalian',
                 href: '/dashboard/pengembalian',
-                icon: 'package',
+                icon: 'file-check',
             },
             {
                 title: 'Pemeriksaan Aset',
                 href: '/dashboard/pengembalian/pemeriksaan',
-                icon: 'check-circle',
+                icon: 'clipboard-check',
             },
             {
                 title: 'Kirim Testimoni',
@@ -89,14 +118,33 @@ export const dashboardMenu: DashboardMenuItem[] = [
         ],
     },
     {
+        title: 'Pemindaian Aset',
+        href: '/dashboard/rfid',
+        icon: 'qr-code',
+        section: 'operations',
+        children: [
+            {
+                title: 'Proses Aset',
+                href: '/dashboard/rfid',
+                icon: 'rfid',
+            },
+            {
+                title: 'Riwayat Pemindaian',
+                href: '/dashboard/rfid/pemindaian',
+                icon: 'history',
+            },
+        ],
+    },
+    {
         title: 'Pengaduan Pemeliharaan',
         href: '/dashboard/pengaduan',
         icon: 'wrench',
+        section: 'operations',
         children: [
             {
                 title: 'Laporan Kerusakan',
                 href: '/dashboard/pengaduan',
-                icon: 'shield',
+                icon: 'alert-circle',
             },
             {
                 title: 'Riwayat Pengajuan',
@@ -111,46 +159,15 @@ export const dashboardMenu: DashboardMenuItem[] = [
         ],
     },
     {
-        title: 'RFID & IoT',
-        href: '/dashboard/rfid',
-        icon: 'rfid',
-        children: [
-            {
-                title: 'Perangkat RFID',
-                href: '/dashboard/rfid',
-                icon: 'rfid',
-            },
-            {
-                title: 'Riwayat Pemindaian',
-                href: '/dashboard/rfid/pemindaian',
-                icon: 'search',
-            },
-        ],
-    },
-    {
-        title: 'Laporan',
-        href: '/dashboard/laporan',
-        icon: 'chart',
-    },
-    {
-        title: 'Notifikasi',
-        href: '/dashboard/notifikasi',
-        icon: 'bell',
-    },
-    {
-        title: 'Log Aktivitas',
-        href: '/dashboard/log-aktivitas',
-        icon: 'history',
-    },
-    {
         title: 'Manajemen Pengguna',
         href: '/dashboard/pengguna',
         icon: 'users',
+        section: 'settings',
         children: [
             {
                 title: 'Data Pengguna',
                 href: '/dashboard/pengguna',
-                icon: 'users',
+                icon: 'user',
             },
             {
                 title: 'Data Organisasi',
@@ -160,7 +177,7 @@ export const dashboardMenu: DashboardMenuItem[] = [
             {
                 title: 'Kelola Fakultas',
                 href: '/dashboard/pengguna/fakultas',
-                icon: 'building',
+                icon: 'building-2',
             },
             {
                 title: 'Kelola Prodi',
@@ -173,9 +190,16 @@ export const dashboardMenu: DashboardMenuItem[] = [
 
 export const settingsMenu: DashboardMenuItem[] = [
     {
+        title: 'Landing Page',
+        href: '/',
+        icon: 'external',
+        section: 'settings',
+    },
+    {
         title: 'Panduan & Pengaturan',
         href: '/dashboard/pengaturan',
         icon: 'wrench',
+        section: 'settings',
         children: [
             {
                 title: 'Panduan Penggunaan',
@@ -205,7 +229,7 @@ export const settingsMenu: DashboardMenuItem[] = [
             {
                 title: 'Email Subscriber',
                 href: '/dashboard/pengaturan/subscriber',
-                icon: 'mail',
+                icon: 'send',
             },
         ],
     },
@@ -213,5 +237,36 @@ export const settingsMenu: DashboardMenuItem[] = [
         title: 'Profil Saya',
         href: '/dashboard/pengaturan/profil',
         icon: 'users',
+        section: 'settings',
     },
 ];
+
+export function dashboardMenuIconForPath(path: string) {
+    const items: {
+        href: string;
+        icon: DashboardMenuItem['icon'];
+        depth: number;
+    }[] = [];
+    const collect = (menuItems: DashboardMenuItem[], depth: number) => {
+        for (const item of menuItems) {
+            items.push({ href: item.href, icon: item.icon, depth });
+            if (item.children) collect(item.children, depth + 1);
+        }
+    };
+    collect([...dashboardMenu, ...settingsMenu], 0);
+
+    const currentPath = path.split('?')[0];
+    return items
+        .filter(
+            (item) =>
+                currentPath === item.href ||
+                (item.href !== '/' &&
+                    item.href !== '/dashboard' &&
+                    currentPath.startsWith(`${item.href}/`)),
+        )
+        .sort(
+            (left, right) =>
+                right.href.length - left.href.length ||
+                right.depth - left.depth,
+        )[0]?.icon;
+}

@@ -153,7 +153,7 @@ type RfidScan = {
     assetCode: string;
     assetName: string;
     rfidCode: string;
-    method: 'rfid' | 'manual';
+    method: 'rfid' | 'manual' | 'qr';
     previousStatus: string;
     newStatus: string;
     scannedAt: string;
@@ -253,7 +253,7 @@ const tabs: { key: ReportTab; label: string; icon: IconName }[] = [
     { key: 'damages', label: 'Kerusakan', icon: 'alert-circle' },
     { key: 'maintenance', label: 'Pemeliharaan', icon: 'wrench' },
     { key: 'rfidAssets', label: 'Perangkat RFID', icon: 'rfid' },
-    { key: 'rfidScans', label: 'Pemindaian RFID', icon: 'history' },
+    { key: 'rfidScans', label: 'Pemindaian RFID & QR', icon: 'history' },
     { key: 'users', label: 'Pengguna', icon: 'users' },
     { key: 'organizations', label: 'Organisasi', icon: 'building' },
     { key: 'locations', label: 'Lokasi', icon: 'map-pin' },
@@ -704,7 +704,7 @@ function MonthlyActivityChart({
         { key: 'borrowings', label: 'Peminjaman', color: 'bg-primary-500' },
         { key: 'returns', label: 'Pengembalian', color: 'bg-charcoal-900' },
         { key: 'complaints', label: 'Kerusakan', color: 'bg-primary-300' },
-        { key: 'scans', label: 'Pemindaian RFID', color: 'bg-primary-700' },
+        { key: 'scans', label: 'Pemindaian RFID & QR', color: 'bg-primary-700' },
     ];
 
     return (
@@ -1388,7 +1388,12 @@ export default function ReportDashboard({
                 assetCode: item.assetCode,
                 assetName: item.assetName,
                 rfidCode: item.rfidCode,
-                method: item.method === 'rfid' ? 'RFID' : 'Manual',
+                method:
+                    item.method === 'qr'
+                        ? 'QR'
+                        : item.method === 'rfid'
+                          ? 'RFID'
+                          : 'Manual',
                 previousStatus: item.previousStatus,
                 newStatus: item.newStatus,
                 scannedAt: formatDateTime(item.scannedAt),
@@ -1582,8 +1587,8 @@ export default function ReportDashboard({
                 rfidAssetRows,
             ),
             rfidScans: section(
-                'Laporan Pemindaian RFID',
-                'Riwayat perubahan status aset melalui pemindaian RFID maupun metode manual.',
+                'Laporan Pemindaian RFID & QR',
+                'Riwayat perubahan status aset melalui RFID, QR, dan metode manual.',
                 rfidScanColumns,
                 rfidScanRows,
             ),
@@ -1913,6 +1918,12 @@ export default function ReportDashboard({
                 scopedData.rfidScans.filter((item) => item.method === 'manual')
                     .length,
                 'search',
+            ),
+            stat(
+                'Melalui QR',
+                scopedData.rfidScans.filter((item) => item.method === 'qr')
+                    .length,
+                'qr-code',
             ),
             stat(
                 'Status berubah',

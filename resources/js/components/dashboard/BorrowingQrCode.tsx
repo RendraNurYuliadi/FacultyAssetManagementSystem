@@ -1,0 +1,122 @@
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import QRCode from 'qrcode';
+import Icon from '../Icon';
+import { borrowingQrPayload } from '../../lib/borrowing-qr';
+
+type Props = {
+    borrowingId: string;
+    borrowingCode: string;
+};
+
+export default function BorrowingQrCode({
+    borrowingId,
+    borrowingCode,
+}: Props) {
+    const [dataUrl, setDataUrl] = useState('');
+    const [error, setError] = useState('');
+    const [open, setOpen] = useState(false);
+
+    useEffect(() => {
+        let active = true;
+        setDataUrl('');
+        setError('');
+
+        QRCode.toDataURL(borrowingQrPayload(borrowingId), {
+            width: 320,
+            margin: 3,
+            errorCorrectionLevel: 'M',
+            color: { dark: '#171717', light: '#FFFFFF' },
+        })
+            .then((value) => {
+                if (active) setDataUrl(value);
+            })
+            .catch(() => {
+                if (active) setError('QR peminjaman tidak dapat dibuat.');
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [borrowingId]);
+
+    return (
+        <>
+            <button
+                type="button"
+                onClick={() => setOpen(true)}
+                disabled={!dataUrl}
+                aria-label={`Tampilkan QR peminjaman ${borrowingCode}`}
+                title={error || `Tampilkan QR ${borrowingCode}`}
+                className="inline-flex items-center gap-2 rounded-lg border border-primary-200 bg-primary-50 px-2 py-1.5 text-xs font-semibold text-primary-800 transition hover:border-primary-300 hover:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+                {dataUrl ? (
+                    <img
+                        src={dataUrl}
+                        alt=""
+                        className="size-10 rounded border border-neutral-200 bg-white p-0.5"
+                    />
+                ) : (
+                    <Icon name="qr-code" size={18} />
+                )}
+                <span>QR</span>
+            </button>
+
+            {open &&
+                dataUrl &&
+                createPortal(
+                    <div
+                        className="fixed inset-0 z-[160] flex items-center justify-center bg-neutral-950/55 p-4 backdrop-blur-sm"
+                        onMouseDown={(event) => {
+                            if (event.target === event.currentTarget) {
+                                setOpen(false);
+                            }
+                        }}
+                    >
+                        <section
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby={`borrowing-qr-title-${borrowingId}`}
+                            className="w-full max-w-sm overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl"
+                        >
+                            <div className="flex items-start justify-between gap-4 border-b border-neutral-100 p-5">
+                                <div>
+                                    <h2
+                                        id={`borrowing-qr-title-${borrowingId}`}
+                                        className="text-base font-bold text-neutral-900"
+                                    >
+                                        QR Peminjaman
+                                    </h2>
+                                    <p className="mt-1 text-xs text-neutral-500">
+                                        {borrowingCode}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setOpen(false)}
+                                    aria-label="Tutup QR peminjaman"
+                                    className="flex size-9 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900"
+                                >
+                                    <Icon name="close" size={17} />
+                                </button>
+                            </div>
+                            <div className="space-y-3 p-5 text-center">
+                                <img
+                                    src={dataUrl}
+                                    alt={`QR peminjaman ${borrowingCode}`}
+                                    className="mx-auto size-64 rounded-xl border border-neutral-200 bg-white p-3"
+                                />
+                                <p className="text-xs leading-5 text-neutral-600">
+                                    Tunjukkan QR ini di menu RFID &amp; IoT.
+                                    QR yang sama digunakan untuk penyerahan
+                                    setelah disetujui dan pengembalian setelah
+                                    diajukan serta diperiksa.
+                                </p>
+                            </div>
+                        </section>
+                    </div>,
+                    document.body,
+                )}
+        </>
+    );
+}

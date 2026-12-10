@@ -1,4 +1,5 @@
 import FallbackImage from '../FallbackImage';
+import Icon from '../Icon';
 import type { LandingArticle } from '../../types/landing-content';
 
 type Props = {
@@ -68,6 +69,9 @@ export default function LandingArticleCard({
                 )}
             </div>
             <div className="absolute bottom-0 left-0 h-1 w-0 bg-[#F97316] transition-all duration-500 group-hover:w-full" />
+            <span className="absolute right-6 bottom-6 flex size-9 items-center justify-center rounded-full bg-white text-[#EA580C] opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100">
+                <Icon name="arrow-right" size={16} />
+            </span>
         </button>
     );
 }

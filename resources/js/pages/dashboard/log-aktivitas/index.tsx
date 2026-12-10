@@ -4,6 +4,7 @@ import AssetManagementBanner from '../../../components/dashboard/AssetManagement
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import Icon from '../../../components/Icon';
+import Pagination from '../../../components/Pagination';
 import {
     managementErrorMessage,
     managementRequest,
@@ -473,24 +474,11 @@ export default function ActivityLogs() {
                         <p className="text-xs text-neutral-500">
                             {total.toLocaleString('id-ID')} log · Halaman {page} dari {totalPages}
                         </p>
-                        <div className="flex gap-2">
-                            <button
-                                type="button"
-                                disabled={page <= 1 || loading}
-                                onClick={() => setPage((value) => value - 1)}
-                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 disabled:opacity-40"
-                            >
-                                Sebelumnya
-                            </button>
-                            <button
-                                type="button"
-                                disabled={page >= totalPages || loading}
-                                onClick={() => setPage((value) => value + 1)}
-                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 disabled:opacity-40"
-                            >
-                                Berikutnya
-                            </button>
-                        </div>
+                        <Pagination
+                            page={page}
+                            totalPages={totalPages}
+                            onChange={setPage}
+                        />
                     </div>
                 </section>
             </div>

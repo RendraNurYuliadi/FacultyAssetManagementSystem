@@ -75,6 +75,7 @@ const emptyPasswordForm: PasswordForm = {
 
 const inputClass =
     'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-500 focus:ring-2 focus:ring-neutral-100 disabled:cursor-not-allowed disabled:bg-neutral-50 disabled:text-neutral-400';
+const photoActionTextClass = 'text-xs leading-4 font-semibold';
 
 function ProfileField({
     label,
@@ -452,9 +453,9 @@ export default function ProfilePage() {
                     </div>
                 ) : loadError ? null : (
                     <form onSubmit={saveProfile} className="space-y-6">
-                        <section className="grid gap-6 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-7 lg:grid-cols-[260px_minmax(0,1fr)]">
-                            <div className="flex flex-col items-center rounded-xl bg-neutral-50 p-5 text-center">
-                                <div className="flex size-28 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-primary-500 text-3xl font-semibold text-white shadow-sm">
+                        <section className="grid gap-6 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-7 lg:grid-cols-[18rem_minmax(0,1fr)]">
+                            <div className="flex w-full max-w-72 flex-col items-center justify-self-center rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-center">
+                                <div className="flex aspect-square w-full max-w-64 items-center justify-center overflow-hidden rounded-2xl border-2 border-neutral-300 bg-primary-500 text-3xl font-semibold text-white shadow-sm">
                                     <FallbackImage
                                         src={photoPreview}
                                         fallback="profile"
@@ -462,57 +463,52 @@ export default function ProfilePage() {
                                         className="h-full w-full object-cover"
                                     />
                                 </div>
-                                <h2 className="mt-4 max-w-full truncate text-base font-semibold text-neutral-900">
-                                    {form.name || 'Nama pengguna'}
-                                </h2>
-                                <p className="mt-1 max-w-full truncate text-xs text-neutral-500">
-                                    {form.email}
-                                </p>
-                                <span
-                                    className={`mt-3 rounded-full border px-3 py-1 text-[10px] font-semibold ${
-                                        profile.role === 'admin'
-                                            ? 'border-violet-200 bg-violet-50 text-violet-800'
-                                            : profile.role === 'pengelola'
-                                              ? 'border-sky-200 bg-sky-50 text-sky-800'
-                                              : 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                                    }`}
-                                >
-                                    {roleLabel}
-                                </span>
-                                <label className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-100">
-                                    <Icon name="image-plus" size={15} />
-                                    Ganti foto
-                                    <input
-                                        type="file"
-                                        accept="image/jpeg,image/png,image/webp"
-                                        className="sr-only"
-                                        onChange={(event) => {
-                                            const file =
-                                                event.target.files?.[0] ?? null;
-                                            event.target.value = '';
-                                            setCropCandidate(file);
-                                            setErrors((current) => ({
-                                                ...current,
-                                                photo: '',
-                                            }));
-                                        }}
-                                    />
-                                </label>
-                                {!removePhoto &&
-                                    ((form.avatar &&
-                                        !form.imageUrls.includes(form.avatar)) ||
-                                        photo) && (
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setPhoto(null);
-                                            setRemovePhoto(true);
-                                        }}
-                                        className="mt-2 text-[11px] font-medium text-red-600 hover:text-red-700"
-                                    >
-                                        Hapus foto
-                                    </button>
-                                )}
+                                <div className="mt-4 flex w-full max-w-64 flex-col gap-2 sm:flex-row">
+                                    <label className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-neutral-700 transition hover:bg-neutral-100">
+                                        <Icon name="image-plus" size={15} />
+                                        <span className={photoActionTextClass}>
+                                            Ganti foto
+                                        </span>
+                                        <input
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            className="sr-only"
+                                            onChange={(event) => {
+                                                const file =
+                                                    event.target.files?.[0] ??
+                                                    null;
+                                                event.target.value = '';
+                                                setCropCandidate(file);
+                                                setErrors((current) => ({
+                                                    ...current,
+                                                    photo: '',
+                                                }));
+                                            }}
+                                        />
+                                    </label>
+                                    {!removePhoto &&
+                                        ((form.avatar &&
+                                            !form.imageUrls.includes(
+                                                form.avatar,
+                                            )) ||
+                                            photo) && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setPhoto(null);
+                                                    setRemovePhoto(true);
+                                                }}
+                                                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-red-700 transition hover:bg-red-100"
+                                            >
+                                                <Icon name="trash-2" size={15} />
+                                                <span
+                                                    className={photoActionTextClass}
+                                                >
+                                                    Hapus foto
+                                                </span>
+                                            </button>
+                                        )}
+                                </div>
                                 {errors.photo && (
                                     <p className="mt-2 text-xs text-red-600">
                                         {errors.photo}
@@ -521,13 +517,6 @@ export default function ProfilePage() {
                                 <p className="mt-4 text-[10px] leading-5 text-neutral-400">
                                     JPG, PNG, atau WEBP. Maksimal 5 MB.
                                 </p>
-                                <ImageUrlInputList
-                                    value={form.imageUrls}
-                                    max={1}
-                                    onChange={(imageUrls) =>
-                                        update('imageUrls', imageUrls)
-                                    }
-                                />
                             </div>
 
                             <div className="space-y-6">
@@ -574,6 +563,15 @@ export default function ProfilePage() {
                                         disabled
                                         hint="Role dikelola oleh administrator."
                                     />
+                                    <div className="md:col-span-2">
+                                        <ImageUrlInputList
+                                            value={form.imageUrls}
+                                            max={1}
+                                            onChange={(imageUrls) =>
+                                                update('imageUrls', imageUrls)
+                                            }
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         </section>

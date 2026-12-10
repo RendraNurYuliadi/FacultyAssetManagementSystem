@@ -4,6 +4,7 @@ import Icon from '../Icon';
 import SidebarMenu from './SidebarMenu';
 import { dashboardMenu, settingsMenu } from '../config/dashboard-menu';
 import { filterDashboardMenu } from '../../lib/dashboard-access';
+import LogoutAction from './LogoutAction';
 import {
     managementErrorMessage,
     managementRequest,
@@ -99,6 +100,35 @@ export default function Sidebar({
         role ?? '',
     );
     const visibleSettingsMenu = filterDashboardMenu(settingsMenu, role ?? '');
+    const mainMenu = visibleDashboardMenu.filter(
+        (item) => item.section === 'main',
+    );
+    const operationsMenu = visibleDashboardMenu.filter(
+        (item) => item.section === 'operations',
+    );
+    const systemMenu = [
+        ...visibleDashboardMenu.filter(
+            (item) => item.section === 'settings',
+        ),
+        ...visibleSettingsMenu,
+    ];
+    const sections = [
+        {
+            label: 'MENU UTAMA',
+            collapsedLabel: 'UTAMA',
+            items: mainMenu,
+        },
+        {
+            label: 'OPERASIONAL',
+            collapsedLabel: 'OPERASI',
+            items: operationsMenu,
+        },
+        {
+            label: 'PENGATURAN & SISTEM',
+            collapsedLabel: 'SISTEM',
+            items: systemMenu,
+        },
+    ].filter((section) => section.items.length > 0);
     return (
         <>
             {/* Mobile overlay */}
@@ -138,7 +168,7 @@ export default function Sidebar({
                                     <span className="text-primary-400">.</span>
                                 </p>
                                 <p className="mt-1 truncate text-[9px] font-semibold tracking-[0.13em] text-white/55">
-                                    FACULTY ASSET MANAGEMENT
+                                    FACULTY ASSET MANAGEMENT SYSTEM
                                 </p>
                             </div>
                         )}
@@ -184,25 +214,37 @@ export default function Sidebar({
                         scrollbarColor: '#e6cbb2 transparent',
                     }}
                 >
-                    <p
-                        className={`mb-3 px-3 text-[10px] font-bold tracking-[0.16em] text-neutral-500 ${
-                            isCollapsed ? 'text-center' : ''
-                        }`}
-                    >
-                        {isCollapsed ? 'MENU' : 'MENU UTAMA'}
-                    </p>
-
-                    <nav className="sidebar-menu-enter space-y-1">
-                        {visibleDashboardMenu.map((item) => (
-                            <SidebarMenu
-                                key={item.href}
-                                item={item}
-                                badgeCounts={badgeCounts}
-                                collapsed={isCollapsed}
-                                onNavigate={onCloseMobile}
-                            />
-                        ))}
-                    </nav>
+                    {sections.map((section, sectionIndex) => (
+                        <div
+                            key={section.label}
+                            className={
+                                sectionIndex > 0
+                                    ? 'mt-5 border-t border-white/10 pt-5'
+                                    : ''
+                            }
+                        >
+                            <p
+                                className={`mb-3 px-3 text-[10px] font-bold tracking-[0.16em] text-neutral-500 ${
+                                    isCollapsed ? 'text-center' : ''
+                                }`}
+                            >
+                                {isCollapsed
+                                    ? section.collapsedLabel
+                                    : section.label}
+                            </p>
+                            <nav className="sidebar-menu-enter space-y-1">
+                                {section.items.map((item) => (
+                                    <SidebarMenu
+                                        key={item.href}
+                                        item={item}
+                                        badgeCounts={badgeCounts}
+                                        collapsed={isCollapsed}
+                                        onNavigate={onCloseMobile}
+                                    />
+                                ))}
+                            </nav>
+                        </div>
+                    ))}
                     {badgeError && (
                         <p
                             role="status"
@@ -214,32 +256,39 @@ export default function Sidebar({
                     )}
                 </div>
 
-                {/* Preferences: fixed at bottom */}
-                <div className="shrink-0 rounded-b-card border-t border-white/10 bg-charcoal-900 px-3 pt-4 pb-3">
-                    {visibleSettingsMenu.length > 0 && (
-                        <p
-                            className={`mb-3 px-3 text-[10px] font-bold tracking-[0.16em] text-neutral-500 ${
-                                isCollapsed ? 'text-center' : ''
-                            }`}
-                        >
-                            {isCollapsed ? 'LAIN' : 'PREFERENSI'}
-                        </p>
-                    )}
-
-                    {visibleSettingsMenu.length > 0 && (
-                        <nav className="sidebar-menu-enter space-y-1">
-                            {visibleSettingsMenu.map((item) => (
-                                <SidebarMenu
-                                    key={item.href}
-                                    item={item}
-                                    badgeCounts={badgeCounts}
-                                    collapsed={isCollapsed}
-                                    onNavigate={onCloseMobile}
+                <div className="shrink-0 rounded-b-card border-t border-white/10 p-3">
+                    <LogoutAction
+                        user={{
+                            name: auth.user?.name ?? 'Pengguna',
+                            role: auth.user?.role ?? '',
+                            avatar: auth.user?.avatar,
+                        }}
+                    >
+                        {(requestLogout) => (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    onCloseMobile();
+                                    requestLogout();
+                                }}
+                                title={
+                                    isCollapsed
+                                        ? 'Keluar dari akun'
+                                        : undefined
+                                }
+                                aria-label="Keluar dari akun"
+                                className={`flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-primary-300/25 bg-primary-500/10 text-sm font-semibold text-primary-200 transition hover:border-primary-300/50 hover:bg-primary-500/20 hover:text-white ${
+                                    isCollapsed ? 'px-0' : 'px-4'
+                                }`}
+                            >
+                                <Icon
+                                    name="arrow-right"
+                                    className="h-4 w-4 shrink-0"
                                 />
-                            ))}
-                        </nav>
-                    )}
-
+                                {!isCollapsed && <span>Keluar</span>}
+                            </button>
+                        )}
+                    </LogoutAction>
                 </div>
             </aside>
         </>

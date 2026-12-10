@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import Icon from '../Icon';
 import type { IconName } from '../Icon';
 import DashboardImageBanner from './DashboardImageBanner';
+import { usePage } from '@/lib/next-compat';
+import { dashboardMenuIconForPath } from '../config/dashboard-menu';
 
 type Props = {
     title: string;
@@ -24,9 +26,15 @@ export default function AssetManagementBanner({
     statusLabel,
     actions,
 }: Props) {
+    const { url } = usePage();
+    const sidebarIcon = dashboardMenuIconForPath(url) ?? icon;
+
     return (
-        <DashboardImageBanner className="min-h-[190px] rounded-xl">
-            <div className="relative flex min-h-[190px] flex-col justify-center p-5 sm:p-6">
+        <DashboardImageBanner
+            icon={sidebarIcon}
+            className="min-h-[190px] rounded-xl"
+        >
+            <div className="relative z-10 flex min-h-[190px] flex-col justify-center p-5 sm:p-6">
                 <div className="max-w-xl">
                     <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 backdrop-blur-sm">
                         <span className="size-1.5 rounded-full bg-primary-400" />
@@ -53,12 +61,12 @@ export default function AssetManagementBanner({
                         {description}
                     </p>
 
-                    <div className="mt-4 flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-2 rounded-lg bg-primary-500 px-3 py-2 text-[9px] font-semibold text-white shadow-lg">
-                            <Icon name={icon} size={14} />
+                    <div className="dashboard-banner-actions mt-4 flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-2 rounded-lg bg-primary-500 px-3 text-[10px] font-semibold text-white shadow-lg">
+                            <Icon name={sidebarIcon} size={14} />
                             {contextLabel}
                         </span>
-                        <span className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-[9px] font-medium text-white/90 backdrop-blur-sm">
+                        <span className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 text-[10px] font-medium text-white/90 backdrop-blur-sm">
                             <span className="size-1.5 rounded-full bg-primary-400" />
                             {statusLabel}
                         </span>

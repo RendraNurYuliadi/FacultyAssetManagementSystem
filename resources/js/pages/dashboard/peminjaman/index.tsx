@@ -14,8 +14,10 @@ import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
 import AccountScopeSelect from '@/components/dashboard/AccountScopeSelect';
 import ImageUrlInputList from '@/components/dashboard/ImageUrlInputList';
 import CrudActionButton from '@/components/dashboard/CrudActionButton';
+import BorrowingQrCode from '@/components/dashboard/BorrowingQrCode';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import StatusFilterSelect from '@/components/dashboard/StatusFilterSelect';
+import Pagination from '@/components/Pagination';
 import {
     managementErrorMessage,
     managementRequest,
@@ -256,6 +258,12 @@ type BorrowingForm = typeof emptyForm;
 
 const steps = [
     {
+        title: 'Pilih Aset',
+        description:
+            'Pilih aset dan jumlah yang dibutuhkan. Ketersediaan akan diperiksa lagi sesuai jadwal.',
+        icon: 'package' as IconName,
+    },
+    {
         title: 'Identitas Peminjam',
         description:
             'Isi identitas dan kontak orang yang bertanggung jawab atas peminjaman.',
@@ -266,12 +274,6 @@ const steps = [
         description:
             'Jelaskan kegiatan serta penanggung jawabnya agar pengelola memahami kebutuhan peminjaman.',
         icon: 'users' as IconName,
-    },
-    {
-        title: 'Pilih Aset',
-        description:
-            'Pilih aset dan jumlah yang dibutuhkan. Ketersediaan akan diperiksa lagi sesuai jadwal.',
-        icon: 'package' as IconName,
     },
     {
         title: 'Jadwal Peminjaman',
@@ -292,6 +294,8 @@ const steps = [
         icon: 'clipboard-check' as IconName,
     },
 ];
+
+const stepContentOrder = [2, 0, 1, 3, 4, 5] as const;
 
 function ApprovalStatusBadge({
     status,
@@ -616,6 +620,53 @@ export default function PeminjamanIndex() {
                     setBorrowings(response.borrowings);
                     setBorrowableAssetRecords(response.borrowableAssets);
                     setLoadError('');
+
+                    const assetId = new URLSearchParams(
+                        window.location.search,
+                    ).get('assetId');
+                    const selectedAsset = response.borrowableAssets.find(
+                        (asset) => asset.id === assetId,
+                    );
+
+                    if (selectedAsset) {
+                        setForm({
+                            ...emptyForm,
+                            borrower: response.profile.name ?? '',
+                            borrowerType:
+                                response.profile.borrowerType ??
+                                'Pihak Eksternal',
+                            identity: response.profile.identity ?? '',
+                            faculty: response.profile.faculty ?? '',
+                            studyProgram: response.profile.studyProgram ?? '',
+                            position: response.profile.position ?? '',
+                            phone: response.profile.phone ?? '',
+                            email: response.profile.email ?? '',
+                            address: response.profile.address ?? '',
+                            borrowingCategory:
+                                response.profile.borrowingContext ===
+                                'organisasi'
+                                    ? 'Organisasi'
+                                    : 'Individu',
+                            organization:
+                                response.profile.organizationName ?? '',
+                            responsiblePerson: response.profile.name ?? '',
+                            responsiblePhone: response.profile.phone ?? '',
+                            assetType: selectedAsset.type,
+                            selectedAssets: [
+                                {
+                                    ...selectedAsset,
+                                    quantity: 1,
+                                },
+                            ],
+                            asset: selectedAsset.name,
+                            quantity: 1,
+                        });
+                        setCurrentStep(0);
+                        setCompletedSteps([]);
+                        setFormError('');
+                        setCloseConfirmationOpen(false);
+                        setModalOpen(true);
+                    }
                 }
             })
             .catch((error: unknown) => {
@@ -939,8 +990,9 @@ export default function PeminjamanIndex() {
 
     const validateStep = (step: number) => {
         let message = '';
+        const validationStep = stepContentOrder[step];
 
-        if (step === 0) {
+        if (validationStep === 0) {
             const missingFields: string[] = [];
             if (
                 !profile?.avatar &&
@@ -982,7 +1034,7 @@ export default function PeminjamanIndex() {
             }
         }
 
-        if (step === 1) {
+        if (validationStep === 1) {
             const missingFields: string[] = [];
             if (
                 form.borrowingCategory !== 'Individu' &&
@@ -1001,7 +1053,7 @@ export default function PeminjamanIndex() {
             }
         }
 
-        if (step === 2) {
+        if (validationStep === 2) {
             const missingFields: string[] = [];
             if (form.selectedAssets.length === 0) {
                 missingFields.push('pilih minimal satu aset');
@@ -1015,7 +1067,7 @@ export default function PeminjamanIndex() {
             }
         }
 
-        if (step === 3) {
+        if (validationStep === 3) {
             const missingFields: string[] = [];
             if (!form.borrowDate) missingFields.push('Tanggal Mulai');
             if (!form.startTime) missingFields.push('Jam Mulai');
@@ -1034,7 +1086,7 @@ export default function PeminjamanIndex() {
             }
         }
 
-        if (step === 4) {
+        if (validationStep === 4) {
             const files = [
                 form.photo,
                 form.identityDocument,
@@ -1052,7 +1104,7 @@ export default function PeminjamanIndex() {
             }
         }
 
-        if (step === 5 && !form.agreement) {
+        if (validationStep === 5 && !form.agreement) {
             message =
                 'Sebelum mengirim pengajuan, setujui pernyataan tanggung jawab.';
         }
@@ -1254,7 +1306,7 @@ export default function PeminjamanIndex() {
     ];
 
     const renderStepContent = () => {
-        switch (currentStep) {
+        switch (stepContentOrder[currentStep]) {
             case 0:
                 return (
                     <div>
@@ -2167,7 +2219,7 @@ export default function PeminjamanIndex() {
                                     </h4>
                                     <button
                                         type="button"
-                                        onClick={() => setCurrentStep(0)}
+                                        onClick={() => setCurrentStep(1)}
                                         className="text-xs font-medium text-gray-500 hover:text-gray-900"
                                     >
                                         Ubah
@@ -2254,7 +2306,7 @@ export default function PeminjamanIndex() {
                                     </h4>
                                     <button
                                         type="button"
-                                        onClick={() => setCurrentStep(1)}
+                                        onClick={() => setCurrentStep(2)}
                                         className="text-xs font-medium text-gray-500 hover:text-gray-900"
                                     >
                                         Ubah
@@ -2301,7 +2353,7 @@ export default function PeminjamanIndex() {
                                     </h4>
                                     <button
                                         type="button"
-                                        onClick={() => setCurrentStep(2)}
+                                        onClick={() => setCurrentStep(0)}
                                         className="text-xs font-medium text-gray-500 hover:text-gray-900"
                                     >
                                         Ubah
@@ -2526,7 +2578,7 @@ export default function PeminjamanIndex() {
                                                         <button
                                                             type="button"
                                                             onClick={() => {
-                                                                setCurrentStep(2);
+                                                                setCurrentStep(0);
                                                                 setFormError('');
                                                             }}
                                                             className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
@@ -2689,8 +2741,9 @@ export default function PeminjamanIndex() {
                                 setLoadError('');
                                 setReloadKey((current) => current + 1);
                             }}
-                            className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium hover:bg-gray-50"
+                            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium hover:bg-gray-50"
                         >
+                            <Icon name="refresh-cw" size={14} />
                             Coba lagi
                         </button>
                     </div>
@@ -2797,7 +2850,7 @@ export default function PeminjamanIndex() {
                     </div>
 
                     <div className="overflow-x-auto">
-                        <table className="dashboard-table-sticky-actions w-full min-w-[900px] text-left">
+                        <table className="dashboard-table-sticky-actions w-full min-w-[1000px] text-left">
                             <thead className="bg-gray-50/80">
                                 <tr className="text-xs font-semibold uppercase tracking-wide text-gray-400">
                                     <th className="px-5 py-4">Nama Orang</th>
@@ -2809,6 +2862,9 @@ export default function PeminjamanIndex() {
                                     <th className="px-5 py-4">Jumlah</th>
                                     <th className="px-5 py-4">
                                         Status Persetujuan
+                                    </th>
+                                    <th className="px-5 py-4 text-center">
+                                        QR
                                     </th>
                                     <th className="dashboard-table-action-cell dashboard-table-action-header px-5 py-4 text-center">
                                         Aksi
@@ -2895,6 +2951,13 @@ export default function PeminjamanIndex() {
                                             />
                                         </td>
 
+                                        <td className="px-5 py-4 text-center">
+                                            <BorrowingQrCode
+                                                borrowingId={item.id}
+                                                borrowingCode={item.code}
+                                            />
+                                        </td>
+
                                         <td className="dashboard-table-action-cell px-5 py-4">
                                             <div className="flex flex-wrap items-center justify-center gap-2">
                                                 <CrudActionButton
@@ -2927,7 +2990,7 @@ export default function PeminjamanIndex() {
                                 {dataLoading ? (
                                     <tr>
                                         <td
-                                            colSpan={7}
+                                            colSpan={8}
                                             className="px-5 py-16 text-center text-sm text-gray-500"
                                         >
                                             Memuat data peminjaman...
@@ -2936,7 +2999,7 @@ export default function PeminjamanIndex() {
                                 ) : paginatedItems.length === 0 && (
                                     <tr>
                                         <td
-                                            colSpan={7}
+                                            colSpan={8}
                                             className="px-5 py-16 text-center"
                                         >
                                             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
@@ -2990,31 +3053,11 @@ export default function PeminjamanIndex() {
                             data
                         </p>
 
-                        <div className="flex items-center gap-2">
-                            <button
-                                disabled={currentPage === 1}
-                                onClick={() =>
-                                    setCurrentPage((page) => page - 1)
-                                }
-                                className="rounded-lg border border-gray-200 p-2 text-gray-500 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                                <Icon name="chevron-left" size={16} />
-                            </button>
-
-                            <span className="px-2 text-xs text-gray-500">
-                                Halaman {currentPage} dari {totalPages}
-                            </span>
-
-                            <button
-                                disabled={currentPage >= totalPages}
-                                onClick={() =>
-                                    setCurrentPage((page) => page + 1)
-                                }
-                                className="rounded-lg border border-gray-200 p-2 text-gray-500 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                                <Icon name="chevron-right" size={16} />
-                            </button>
-                        </div>
+                        <Pagination
+                            page={currentPage}
+                            totalPages={totalPages}
+                            onChange={setCurrentPage}
+                        />
                     </div>
                 </section>
 
@@ -3194,7 +3237,7 @@ export default function PeminjamanIndex() {
                                                         <button
                                                             type="button"
                                                             onClick={() => {
-                                                                setCurrentStep(2);
+                                                                setCurrentStep(0);
                                                                 setFormError('');
                                                             }}
                                                             className="underline underline-offset-2"
@@ -3234,7 +3277,10 @@ export default function PeminjamanIndex() {
                                         className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
                                     >
                                         {currentStep === 0 ? (
-                                            'Batal'
+                                            <>
+                                                <Icon name="x" size={16} />
+                                                Batal
+                                            </>
                                         ) : (
                                             <>
                                                 <Icon
@@ -3315,15 +3361,17 @@ export default function PeminjamanIndex() {
                                     onClick={() =>
                                         setCloseConfirmationOpen(false)
                                     }
-                                    className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
+                                    className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
                                 >
+                                    <Icon name="pencil" size={15} />
                                     Tidak, lanjut mengisi
                                 </button>
                                 <button
                                     type="button"
                                     onClick={closeModal}
-                                    className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
+                                    className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
                                 >
+                                    <Icon name="x-circle" size={15} />
                                     Ya, batalkan
                                 </button>
                             </div>
@@ -3656,8 +3704,9 @@ export default function PeminjamanIndex() {
                                                 cancelBorrowing(detailItem)
                                             }
                                             disabled={cancellingId === detailItem.id}
-                                            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+                                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
                                         >
+                                            <Icon name="x-circle" size={15} />
                                             Batalkan Pengajuan
                                         </button>
                                     </div>

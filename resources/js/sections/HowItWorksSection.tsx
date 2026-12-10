@@ -432,8 +432,9 @@ export default function HowItWorksSection() {
                                     <button
                                         type="button"
                                         onClick={() => setSelectedStep(null)}
-                                        className="rounded-lg bg-[#F97316] px-space-lg py-2.5 text-xs font-bold text-white transition hover:bg-orange-600"
+                                        className="inline-flex items-center gap-2 rounded-lg bg-[#F97316] px-space-lg py-2.5 text-xs font-bold text-white transition hover:bg-orange-600"
                                     >
+                                        <Icon name="check" size={15} />
                                         Selesai
                                     </button>
                                 )}

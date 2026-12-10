@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePage } from '@/lib/next-compat';
 import Icon from '../Icon';
+import FallbackImage from '../FallbackImage';
 
 const WELCOME_DURATION_SECONDS = 7;
 
@@ -13,6 +14,7 @@ export default function DashboardWelcomePopup() {
                 id: string;
                 name: string;
                 role: string;
+                avatar?: string;
             } | null;
         };
     }>().props;
@@ -88,11 +90,8 @@ export default function DashboardWelcomePopup() {
                 aria-modal="true"
                 aria-labelledby="dashboard-welcome-title"
                 aria-describedby="dashboard-welcome-description"
-                className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-orange-100 bg-white shadow-[0_30px_90px_rgba(15,23,42,0.24)]"
+                className="relative w-full max-w-md overflow-hidden rounded-2xl border border-primary-200 bg-white shadow-[0_24px_70px_rgba(23,23,23,0.18)]"
             >
-                <div className="pointer-events-none absolute -right-16 -top-20 size-48 rounded-full bg-primary-100/70 blur-3xl" />
-                <div className="pointer-events-none absolute -bottom-24 -left-20 size-48 rounded-full bg-emerald-100/70 blur-3xl" />
-
                 <button
                     type="button"
                     onClick={() => setOpen(false)}
@@ -102,15 +101,17 @@ export default function DashboardWelcomePopup() {
                     <Icon name="close" size={17} />
                 </button>
 
-                <div className="relative px-6 pb-6 pt-9 text-center sm:px-8 sm:pb-7">
-                    <div className="relative mx-auto flex size-[76px] items-center justify-center rounded-[24px] bg-gradient-to-br from-primary-500 to-orange-400 text-white shadow-lg shadow-primary-500/25">
-                        <Icon name="shield-check" size={34} />
-                        <span className="absolute -bottom-1 -right-1 flex size-7 items-center justify-center rounded-full border-[3px] border-white bg-emerald-500 text-white">
-                            <Icon name="check" size={13} />
-                        </span>
+                <div className="relative px-6 pb-6 pt-10 text-center sm:px-8 sm:pb-7">
+                    <div className="relative mx-auto flex size-[96px] items-center justify-center overflow-hidden rounded-full border-4 border-white bg-primary-50 shadow-[0_0_0_1px_rgba(234,88,12,0.22)]">
+                        <FallbackImage
+                            src={user.avatar}
+                            fallback="profile"
+                            alt={displayName}
+                            className="h-full w-full object-cover"
+                        />
                     </div>
 
-                    <span className="mt-5 inline-flex items-center gap-2 rounded-full border border-primary-200 bg-primary-soft px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-primary-700">
+                    <span className="mt-5 inline-flex items-center gap-2 rounded-full border border-primary-200 bg-primary-50 px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-primary-700">
                         <span className="size-1.5 rounded-full bg-emerald-500" />
                         AKSES BERHASIL
                     </span>
@@ -129,8 +130,8 @@ export default function DashboardWelcomePopup() {
                         digunakan untuk melanjutkan aktivitas.
                     </p>
 
-                    <div className="mt-6 flex items-center gap-3 rounded-2xl border border-neutral-100 bg-surface-warm/70 p-3 text-left">
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-primary-600 shadow-sm">
+                    <div className="mt-6 flex items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-left">
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary-200 bg-white text-primary-600">
                             <Icon name="user-round" size={19} />
                         </span>
                         <span className="min-w-0 flex-1">
@@ -148,7 +149,7 @@ export default function DashboardWelcomePopup() {
                     </div>
                 </div>
 
-                <div className="relative border-t border-orange-100 bg-white px-6 py-4 sm:px-8">
+                <div className="relative border-t border-neutral-200 bg-white px-6 py-4 sm:px-8">
                     <div className="flex items-center justify-between gap-3 text-xs">
                         <span className="inline-flex items-center gap-2 text-neutral-500">
                             <Icon name="clock" size={15} />
@@ -157,14 +158,14 @@ export default function DashboardWelcomePopup() {
                         <span
                             role="status"
                             aria-live="polite"
-                            className="rounded-full bg-white px-2.5 py-1 font-semibold text-neutral-700 shadow-sm"
+                            className="rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1 font-semibold text-neutral-700"
                         >
                             {countdown} detik
                         </span>
                     </div>
                     <div
                         aria-hidden="true"
-                        className="mt-3 h-1.5 overflow-hidden rounded-full bg-orange-100"
+                        className="mt-3 h-1.5 overflow-hidden rounded-full bg-primary-100"
                     >
                         <div
                             className="h-full rounded-full bg-primary-500 transition-[width] duration-1000 ease-linear"

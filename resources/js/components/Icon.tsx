@@ -34,6 +34,7 @@ export type IconName =
     | 'shield'
     | 'shield-check'
     | 'tag'
+    | 'qr-code'
     | 'wrench'
     | 'chart'
     | 'users'
@@ -65,6 +66,7 @@ export type IconName =
     | 'hard-drive'
     | 'upload'
     | 'upload-cloud'
+    | 'download'
     | 'user-round'
     | 'user'
     | 'inbox'
@@ -150,6 +152,12 @@ const paths: Record<IconName, ReactNode> = {
             <path d="m21 15-5-5L5 21" />
         </>
     ),
+    'qr-code': (
+        <>
+            <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" />
+            <path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM19 14v2m-5 5h2m3-4v4h2" />
+        </>
+    ),
     menu: (
         <>
             <path d="M4 7h16" />
@@ -219,6 +227,13 @@ const paths: Record<IconName, ReactNode> = {
         <>
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <path d="m17 8-5-5-5 5m5-5v12" />
+        </>
+    ),
+
+    download: (
+        <>
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <path d="m7 10 5 5 5-5M12 15V3" />
         </>
     ),
 

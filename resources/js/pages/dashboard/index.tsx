@@ -143,6 +143,23 @@ type DashboardData = {
     returns: ReturnRequest[];
     complaints: Complaint[];
 };
+type DashboardSummary = {
+    assets: number;
+    items: number;
+    rooms: number;
+    locations: number;
+    users: number;
+    organizations: number;
+    borrowings: number;
+    returns: number;
+    complaints: number;
+    unreadNotifications: number;
+    contactSubmissions?: number;
+    articles?: number;
+    faqs?: number;
+    testimonials?: number;
+    subscribers?: number;
+};
 export type Booking = {
     id: string;
     code: string;
@@ -1914,6 +1931,10 @@ function SummaryCard({
                 <span className="mt-1 block text-[10px] leading-5 text-neutral-500">
                     {value} {description}
                 </span>
+                <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold text-primary-700">
+                    Buka menu
+                    <Icon name="arrow-right" size={12} />
+                </span>
             </span>
             <Icon
                 name="arrow-up-right"
@@ -1936,6 +1957,18 @@ export default function DashboardIndex() {
         returns: [],
         complaints: [],
     });
+    const [summary, setSummary] = useState<DashboardSummary>({
+        assets: 0,
+        items: 0,
+        rooms: 0,
+        locations: 0,
+        users: 0,
+        organizations: 0,
+        borrowings: 0,
+        returns: 0,
+        complaints: 0,
+        unreadNotifications: 0,
+    });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [refreshKey, setRefreshKey] = useState(0);
@@ -1945,8 +1978,13 @@ export default function DashboardIndex() {
         setError('');
         const scope = role === 'peminjam' ? '' : '?scope=all';
         try {
-            const [assetResult, borrowingResult, returnResult, complaintResult] =
-                await Promise.all([
+            const [
+                assetResult,
+                borrowingResult,
+                returnResult,
+                complaintResult,
+                dashboardSummary,
+            ] = await Promise.all([
                     managementRequest<{ assets: Asset[] }>(
                         role === 'peminjam'
                             ? '/api/catalog/assets'
@@ -1961,6 +1999,9 @@ export default function DashboardIndex() {
                     managementRequest<{ complaints: Complaint[] }>(
                         '/api/complaints',
                     ),
+                    managementRequest<{ summary: DashboardSummary }>(
+                        '/api/dashboard/menu-counts',
+                    ),
                 ]);
             setData({
                 assets: assetResult.assets,
@@ -1968,6 +2009,7 @@ export default function DashboardIndex() {
                 returns: returnResult.returns,
                 complaints: complaintResult.complaints,
             });
+            setSummary(dashboardSummary.summary);
         } catch (requestError) {
             setError(managementErrorMessage(requestError));
         } finally {
@@ -1992,9 +2034,6 @@ export default function DashboardIndex() {
     ).length;
     const pendingBorrowings = data.borrowings.filter(
         (borrowing) => borrowing.approvalStatus === 'Menunggu Persetujuan',
-    ).length;
-    const damagedAssets = data.assets.filter((asset) =>
-        ['Rusak Ringan', 'Rusak Berat'].includes(asset.condition),
     ).length;
     const formattedDate = new Date().toLocaleDateString('id-ID', {
         weekday: 'long',
@@ -2121,32 +2160,123 @@ export default function DashboardIndex() {
         href: string;
     }[] = [
         {
-            title: manager ? 'Persetujuan Peminjaman' : 'Status Pengajuan',
-            description: manager
-                ? 'pengajuan menunggu tindak lanjut.'
-                : 'pengajuan menunggu keputusan.',
-            value: pendingBorrowings,
-            icon: 'clock',
-            href: manager
-                ? '/dashboard/peminjaman/persetujuan'
-                : '/dashboard/peminjaman',
+            title: 'Data Aset',
+            description: 'aset terdaftar dalam inventaris.',
+            value: summary.assets,
+            icon: 'package',
+            href: '/dashboard/aset',
         },
         {
-            title: 'Pemeriksaan Kerusakan',
-            description: 'aset dilaporkan rusak ringan atau berat.',
-            value: damagedAssets,
+            title: 'Data Barang',
+            description: 'barang tersedia sebagai master aset.',
+            value: summary.items,
+            icon: 'box',
+            href: '/dashboard/aset/barang',
+        },
+        {
+            title: 'Data Ruangan',
+            description: 'ruangan terdaftar pada sistem.',
+            value: summary.rooms,
+            icon: 'building',
+            href: '/dashboard/aset/ruangan',
+        },
+        {
+            title: 'Data Lokasi',
+            description: 'lokasi aset dan ruangan.',
+            value: summary.locations,
+            icon: 'map-pin',
+            href: '/dashboard/aset/lokasi',
+        },
+        {
+            title: 'Pengguna',
+            description: 'akun terdaftar di FAMS.',
+            value: summary.users,
+            icon: 'users',
+            href: '/dashboard/pengguna',
+        },
+        {
+            title: 'Organisasi',
+            description: 'organisasi dan unit terdaftar.',
+            value: summary.organizations,
+            icon: 'layers',
+            href: '/dashboard/pengguna/organisasi',
+        },
+        {
+            title: 'Peminjaman',
+            description: 'pengajuan peminjaman tercatat.',
+            value: summary.borrowings,
+            icon: 'clipboard-list',
+            href: '/dashboard/peminjaman',
+        },
+        {
+            title: 'Pengembalian',
+            description: 'pengembalian aset tercatat.',
+            value: summary.returns,
+            icon: 'rotate-ccw',
+            href: '/dashboard/pengembalian',
+        },
+        {
+            title: 'Pengaduan',
+            description: 'laporan kerusakan tercatat.',
+            value: summary.complaints,
             icon: 'shield',
             href: '/dashboard/pengaduan',
         },
         {
-            title: 'Aset Maintenance',
-            description: 'aset sedang dalam pemeliharaan.',
-            value: maintenanceAssets,
-            icon: 'wrench',
-            href: manager ? '/dashboard/pemeliharaan' : '/dashboard/pengaduan',
+            title: 'Notifikasi Belum Dibaca',
+            description: 'notifikasi menunggu dibaca.',
+            value: summary.unreadNotifications,
+            icon: 'bell',
+            href: '/dashboard/notifikasi',
+        },
+        {
+            title: 'Pesan Kontak',
+            description: 'pesan masuk dari landing page.',
+            value: summary.contactSubmissions ?? 0,
+            icon: 'mail',
+            href: '/dashboard/pengaturan/pesan-kontak',
+        },
+        {
+            title: 'Konten Landing',
+            description: 'artikel, FAQ, testimoni, dan subscriber.',
+            value:
+                (summary.articles ?? 0) +
+                (summary.faqs ?? 0) +
+                (summary.testimonials ?? 0) +
+                (summary.subscribers ?? 0),
+            icon: 'file-text',
+            href: '/dashboard/pengaturan/artikel',
         },
     ];
     const managerCards = [
+        {
+            title: 'Data Aset',
+            description: 'aset terdaftar dalam inventaris.',
+            value: summary.assets,
+            icon: 'package' as const,
+            href: '/dashboard/aset',
+        },
+        {
+            title: 'Data Barang',
+            description: 'barang tersedia sebagai master aset.',
+            value: summary.items,
+            icon: 'box' as const,
+            href: '/dashboard/aset/barang',
+        },
+        {
+            title: 'Data Ruangan',
+            description: 'ruangan terdaftar pada sistem.',
+            value: summary.rooms,
+            icon: 'building' as const,
+            href: '/dashboard/aset/ruangan',
+        },
+        {
+            title: 'Data Lokasi',
+            description: 'lokasi aset dan ruangan.',
+            value: summary.locations,
+            icon: 'map-pin' as const,
+            href: '/dashboard/aset/lokasi',
+        },
         {
             title: 'Persetujuan Peminjaman',
             description: 'pengajuan menunggu tindak lanjut.',
@@ -2179,6 +2309,13 @@ export default function DashboardIndex() {
             icon: 'wrench' as const,
             href: '/dashboard/pemeliharaan',
         },
+        {
+            title: 'Notifikasi Belum Dibaca',
+            description: 'notifikasi menunggu dibaca.',
+            value: summary.unreadNotifications,
+            icon: 'bell' as const,
+            href: '/dashboard/notifikasi',
+        },
     ];
     const borrowerCards = [
         {
@@ -2208,6 +2345,13 @@ export default function DashboardIndex() {
             value: data.complaints.length,
             icon: 'wrench' as const,
             href: '/dashboard/pengaduan/riwayat',
+        },
+        {
+            title: 'Notifikasi Belum Dibaca',
+            description: 'notifikasi menunggu dibaca.',
+            value: summary.unreadNotifications,
+            icon: 'bell' as const,
+            href: '/dashboard/notifikasi',
         },
     ];
     const dashboardCards =
@@ -2356,7 +2500,7 @@ export default function DashboardIndex() {
 
                 <RecentActivities activities={activities} />
 
-                <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                     {dashboardCards.map((card) => (
                         <SummaryCard key={card.title} {...card} />
                     ))}

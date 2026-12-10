@@ -6,6 +6,7 @@ import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner'
 import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import FallbackImage from '@/components/FallbackImage';
+import Pagination from '@/components/Pagination';
 import {
     managementErrorMessage,
     managementRequest,
@@ -251,7 +252,7 @@ export default function PemeriksaanPengembalian() {
             );
             setSelectedAsset(null);
             setNotice(
-                'Kondisi tersimpan. Status tetap Diproses Pengembalian; tandai Tersedia nanti melalui RFID & IoT > Ubah manual.',
+                'Pemeriksaan tersimpan. Aset masih Diproses Pengembalian. Lanjutkan lewat menu Pemindaian Aset.',
             );
             setReloadKey((value) => value + 1);
         } catch (error) {
@@ -266,7 +267,7 @@ export default function PemeriksaanPengembalian() {
             <div className="w-full min-w-0 space-y-6">
                 <AssetManagementBanner
                     title="Pemeriksaan Aset."
-                    description="Catat kondisi aset yang dikembalikan. Setelah disimpan, status tetap Diproses Pengembalian; perubahan menjadi Tersedia dilakukan melalui RFID & IoT > Ubah manual."
+                    description="Periksa aset dulu. Jika kondisinya Baik, buka Pemindaian Aset lalu pilih RFID, QR Peminjaman, atau Ubah Manual."
                     contextLabel="Pemeriksaan pengembalian"
                     icon="clipboard-check"
                     statusLabel="Data berasal dari pengembalian"
@@ -457,27 +458,11 @@ export default function PemeriksaanPengembalian() {
                             {Math.min(page, totalPages) * pageSize} dari{' '}
                             {filteredReturns.length} data
                         </p>
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                disabled={page <= 1}
-                                onClick={() => setPage((value) => value - 1)}
-                                className="rounded-lg border border-neutral-200 px-3 py-1.5 font-medium text-neutral-700 disabled:opacity-40"
-                            >
-                                Sebelumnya
-                            </button>
-                            <span>
-                                {Math.min(page, totalPages)} / {totalPages}
-                            </span>
-                            <button
-                                type="button"
-                                disabled={page >= totalPages}
-                                onClick={() => setPage((value) => value + 1)}
-                                className="rounded-lg border border-neutral-200 px-3 py-1.5 font-medium text-neutral-700 disabled:opacity-40"
-                            >
-                                Berikutnya
-                            </button>
-                        </div>
+                        <Pagination
+                            page={Math.min(page, totalPages)}
+                            totalPages={totalPages}
+                            onChange={setPage}
+                        />
                     </div>
                 </section>
             </div>
@@ -519,9 +504,9 @@ export default function PemeriksaanPengembalian() {
                                         aset untuk mencatat kondisinya.
                                     </p>
                                     <p className="text-xs text-neutral-500">
-                                        Setelah kondisi disimpan, status tetap
-                                        Diproses Pengembalian. Tandai Tersedia
-                                        melalui RFID & IoT &gt; Ubah manual.
+                                        Setelah diperiksa, pilih RFID, QR
+                                        Peminjaman, atau Ubah Manual di menu
+                                        Pemindaian Aset untuk menyelesaikan.
                                     </p>
                                 </div>
                                 <div className="space-y-3">
@@ -699,10 +684,9 @@ export default function PemeriksaanPengembalian() {
                                     />
                                 </label>
                                 <p className="text-xs leading-5 text-neutral-500">
-                                    Menyimpan kondisi tidak mengubah status
-                                    ketersediaan. Jika kondisi Baik, ubah status
-                                    menjadi Tersedia nanti melalui menu RFID &
-                                    IoT pada tab Ubah manual.
+                                    Menyimpan pemeriksaan belum mengubah
+                                    status aset. Jika kondisinya Baik, lanjutkan
+                                    melalui menu Pemindaian Aset.
                                 </p>
                                 {formError && (
                                     <p

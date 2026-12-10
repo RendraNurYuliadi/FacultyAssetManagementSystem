@@ -1,3 +1,5 @@
+import famsHeroImage from '../../images/fams-hero.jpg';
+
 export default function AssetFlowSection() {
     return (
         <section className="landing-section landing-section--dark relative overflow-hidden bg-charcoal-900 py-space-section text-white md:py-space-section-xl">
@@ -41,9 +43,9 @@ export default function AssetFlowSection() {
                     <div className="relative aspect-square overflow-hidden rounded-2xl border border-white/10 bg-charcoal-800 sm:rounded-3xl">
                         {/* Main Image */}
                         <img
-                            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTxswbrO0G0uxCHIYkF-Ef03waC0Zv_x5GZMUJzy5zEW0GQ5uKCW_e0XolI&s=10"
+                            src={famsHeroImage.src}
                             alt="Ilustrasi pengelolaan aset dan fasilitas FAMS"
-                            className="absolute inset-0 h-full w-full object-cover"
+                            className="absolute inset-0 h-full w-full object-cover object-center"
                         />
 
                         {/* Image Overlay */}
@@ -66,7 +68,7 @@ export default function AssetFlowSection() {
                         {/* Bottom Image Label */}
                         <div className="absolute right-0 bottom-0 left-0 z-10 p-6 sm:p-8">
                             <span className="text-micro font-semibold tracking-[0.22em] text-[#FB923C]">
-                                FACULTY ASSET MANAGEMENT
+                                FACULTY ASSET MANAGEMENT SYSTEM
                             </span>
 
                             <h3 className="mt-3 max-w-md text-heading leading-tight font-semibold text-white sm:text-display-sm">

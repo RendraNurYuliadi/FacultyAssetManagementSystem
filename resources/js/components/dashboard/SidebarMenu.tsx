@@ -153,12 +153,20 @@ export default function SidebarMenu({
                                 key={child.href}
                                 href={child.href}
                                 onClick={onNavigate}
-                                className={`flex min-h-9 items-center gap-2 rounded-lg px-3 py-2 text-[13px] transition-colors ${
+                                className={`group flex min-h-9 items-center gap-2 rounded-lg px-3 py-2 text-[13px] transition-colors ${
                                     childActive
                                         ? 'bg-primary-500 font-semibold text-white shadow-sm'
                                         : 'text-neutral-400 hover:bg-white/10 hover:text-white'
                                 }`}
                             >
+                                <Icon
+                                    name={child.icon}
+                                    className={`h-4 w-4 shrink-0 ${
+                                        childActive
+                                            ? 'text-white'
+                                            : 'text-neutral-500 group-hover:text-neutral-200'
+                                    }`}
+                                />
                                 <span className="min-w-0 flex-1 truncate">
                                     {child.title}
                                 </span>

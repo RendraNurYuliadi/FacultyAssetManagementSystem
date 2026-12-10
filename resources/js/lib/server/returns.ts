@@ -11,7 +11,7 @@ export type ReturnAssetSnapshot = BorrowingAssetSnapshot & {
     inspectedBy?: ObjectId;
     availableAt?: Date | string;
     availableBy?: ObjectId;
-    availabilityMethod?: 'rfid' | 'manual';
+    availabilityMethod?: 'rfid' | 'manual' | 'qr';
 };
 
 export type ReturnDocument = {

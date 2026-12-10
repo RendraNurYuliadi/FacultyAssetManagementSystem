@@ -261,13 +261,6 @@ async function POSTHandler(request: Request) {
             );
         }
 
-        const today = new Date().toISOString().slice(0, 10);
-        if (returnDate > today) {
-            return errorResponse(
-                'Tanggal pengembalian tidak boleh di masa depan.',
-            );
-        }
-
         const db = await getDb();
         await ensureAssetDataModel(db);
         await ensureReturnDataModel(db);

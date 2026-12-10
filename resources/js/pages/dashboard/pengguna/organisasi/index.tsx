@@ -10,12 +10,14 @@ import ConfirmDeleteDialog from '../../../../components/dashboard/ConfirmDeleteD
 import CrudActionButton from '../../../../components/dashboard/CrudActionButton';
 import DashboardMetricCard from '../../../../components/dashboard/DashboardMetricCard';
 import DashboardMetricVisibility from '../../../../components/dashboard/DashboardMetricVisibility';
+import MasterDataImportControls from '../../../../components/dashboard/MasterDataImportControls';
 import StatusBadge from '../../../../components/dashboard/StatusBadge';
 import StatusFilterSelect from '../../../../components/dashboard/StatusFilterSelect';
 import StatusSelect from '../../../../components/dashboard/StatusSelect';
 import ImagePreviewModal from '../../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../../components/dashboard/ImagePreviewModal';
 import ImageUrlInputList from '../../../../components/dashboard/ImageUrlInputList';
+import Pagination from '../../../../components/Pagination';
 import {
     managementErrorMessage,
     managementRequest,
@@ -464,14 +466,20 @@ export default function DataOrganisasi() {
                 {/* STATISTICS */}
                 <DashboardMetricVisibility
                     actions={
-                        <button
-                            type="button"
-                            onClick={openCreateModal}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
-                        >
-                            <Icon name="plus" size={17} />
-                            Tambah Organisasi
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <MasterDataImportControls
+                                entity="organizations"
+                                onImported={loadOrganizations}
+                            />
+                            <button
+                                type="button"
+                                onClick={openCreateModal}
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                            >
+                                <Icon name="plus" size={17} />
+                                Tambah Organisasi
+                            </button>
+                        </div>
                     }
                 >
                     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -714,29 +722,11 @@ export default function DataOrganisasi() {
                             dari {filteredOrganizations.length} organisasi
                         </p>
 
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                disabled={safeCurrentPage === 1}
-                                onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
-                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 disabled:opacity-40"
-                            >
-                                Sebelumnya
-                            </button>
-
-                            <span className="text-xs text-neutral-500">
-                                {safeCurrentPage} / {totalPages}
-                            </span>
-
-                            <button
-                                type="button"
-                                disabled={safeCurrentPage >= totalPages}
-                                onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
-                                className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 disabled:opacity-40"
-                            >
-                                Berikutnya
-                            </button>
-                        </div>
+                        <Pagination
+                            page={safeCurrentPage}
+                            totalPages={totalPages}
+                            onChange={setCurrentPage}
+                        />
                     </div>
                 </section>
 
@@ -1168,7 +1158,7 @@ function DetailBox({
     value: ReactNode;
 }) {
     return (
-        <div className="rounded-xl bg-neutral-50 p-3">
+        <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3">
             <p className="text-[11px] text-neutral-500">{label}</p>
             <p className="mt-1 break-words text-sm font-semibold text-neutral-800">
                 {value}

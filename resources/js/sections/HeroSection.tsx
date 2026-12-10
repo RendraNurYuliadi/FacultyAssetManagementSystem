@@ -168,7 +168,7 @@ export default function HeroSection() {
                                 <div className="absolute right-5 bottom-5 left-5 flex items-end justify-between gap-space-md sm:right-6 sm:bottom-6 sm:left-6">
                                     <div className="text-white">
                                         <p className="text-micro font-medium tracking-[0.2em] text-orange-200">
-                                            FACULTY ASSET MANAGEMENT
+                                            FACULTY ASSET MANAGEMENT SYSTEM
                                         </p>
 
                                         <h2 className="mt-space-sm text-card-title font-semibold tracking-tight sm:text-heading">
@@ -208,9 +208,9 @@ export default function HeroSection() {
                     </div>
 
                     {/* Floating Card - Asset Management */}
-                    <div className="absolute top-10 -left-3 hidden rounded-xl border border-orange-100 bg-white p-3 shadow-[0_8px_25px_rgba(23,23,23,0.10)] sm:block lg:-left-8">
+                    <div className="group absolute top-10 -left-3 hidden rounded-xl border border-orange-100 bg-white p-3 shadow-[0_8px_25px_rgba(23,23,23,0.10)] transition duration-300 hover:-translate-y-1 hover:border-orange-300 hover:shadow-[0_12px_30px_rgba(234,88,12,0.16)] sm:block lg:-left-8">
                         <div className="flex items-center gap-3">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F97316] text-lg text-white">
+                            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F97316] text-lg text-white transition duration-300 group-hover:scale-105 group-hover:bg-[#EA580C]">
                                 ◈
                             </div>
 
@@ -227,11 +227,11 @@ export default function HeroSection() {
                     </div>
 
                     {/* Floating Card - RFID */}
-                    <div className="group absolute right-3 -bottom-5 hidden overflow-hidden rounded-xl border border-white/10 bg-charcoal-900 p-3 text-white shadow-[0_12px_30px_rgba(0,0,0,0.25)] transition duration-300 hover:-translate-y-1 sm:block lg:-right-6">
+                    <div className="group absolute right-3 -bottom-5 hidden overflow-hidden rounded-xl border border-white/10 bg-charcoal-900 p-3 text-white shadow-[0_12px_30px_rgba(0,0,0,0.25)] transition duration-300 hover:-translate-y-1 hover:border-orange-500/50 hover:shadow-[0_16px_34px_rgba(234,88,12,0.22)] sm:block lg:-right-6">
                         <div className="pointer-events-none absolute -top-9 -right-7 size-24 rounded-full border border-orange-500/40" />
 
                         <div className="flex items-center gap-3">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F97316] text-lg text-white">
+                            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F97316] text-lg text-white transition duration-300 group-hover:scale-105 group-hover:bg-[#EA580C]">
                                 ⌁
                             </div>
 

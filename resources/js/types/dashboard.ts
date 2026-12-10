@@ -15,6 +15,7 @@ export type DashboardMenuItem = {
     title: string;
     href: string;
     icon: IconName;
+    section?: 'main' | 'operations' | 'settings';
     children?: DashboardMenuItem[];
 };
 
