@@ -23,7 +23,7 @@ export default function DashboardMetricGrid({
     const layoutClass =
         metrics.length === 1
             ? 'max-w-md grid-cols-1'
-            : `sm:grid-cols-2 ${
+            : `grid-cols-2 sm:grid-cols-2 ${
                   metrics.length === 2
                       ? 'xl:grid-cols-2'
                       : metrics.length === 3
@@ -35,7 +35,7 @@ export default function DashboardMetricGrid({
         <DashboardMetricVisibility actions={actions}>
             <section
                 aria-label="Statistik menu"
-                className={`grid grid-cols-1 gap-4 ${layoutClass}`}
+                className={`grid gap-3 sm:gap-4 ${layoutClass}`}
             >
                 {metrics.map((metric, index) => (
                     <DashboardMetricCard

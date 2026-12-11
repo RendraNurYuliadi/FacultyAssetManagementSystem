@@ -34,9 +34,9 @@ export default function AssetManagementBanner({
     return (
         <DashboardImageBanner
             icon={sidebarIcon}
-            className="min-h-[190px] rounded-xl"
+            className="min-h-[160px] rounded-xl sm:min-h-[190px]"
         >
-            <div className="relative z-10 flex min-h-[190px] flex-col justify-center p-4 sm:p-6">
+            <div className="relative z-10 flex min-h-[160px] flex-col justify-center p-3 sm:min-h-[190px] sm:p-6">
                 <div className="max-w-xl">
                     <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 backdrop-blur-sm">
                         <span className="size-1.5 rounded-full bg-primary-400" />

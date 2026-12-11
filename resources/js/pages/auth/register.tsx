@@ -285,7 +285,7 @@ export default function Register() {
         <>
             <Head title="Daftar Akun — FAMS" />
 
-            <main className="auth-page-enter relative flex min-h-screen items-center justify-center overflow-x-hidden bg-surface-warm px-3 py-3 font-sans text-text-primary sm:px-5 sm:py-5">
+            <main className="auth-page-shell auth-page-enter relative bg-surface-warm font-sans text-text-primary">
                 {/* Background */}
                 <div className="pointer-events-none fixed inset-0">
                     <div className="absolute top-1/2 left-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange-200/40 blur-[110px]" />
@@ -303,11 +303,11 @@ export default function Register() {
                 </div>
 
                 {/* Main Container */}
-                <section className="relative z-10 flex min-h-[calc(100vh-24px)] w-full max-w-[1440px] animate-[fadeIn_0.6s_ease-out] flex-col overflow-hidden rounded-[24px] border border-orange-100 bg-white shadow-[0_16px_60px_rgba(23,23,23,0.08)] lg:h-[min(920px,calc(100vh-40px))] lg:min-h-[700px] lg:flex-row">
+                <section className="auth-form-card auth-form-card-register relative z-10 animate-[fadeIn_0.6s_ease-out] overflow-hidden rounded-[28px] border border-orange-100 bg-white shadow-[0_20px_70px_rgba(23,23,23,0.08)]">
                     {/* LEFT - Register Form */}
-                    <div className="flex min-h-0 w-full flex-col bg-white lg:w-[45%]">
+                    <div className="auth-form-panel flex min-h-0 w-full flex-col bg-white">
                         {/* Header */}
-                        <div className="shrink-0 px-6 pt-7 pb-5 sm:px-9 sm:pt-8">
+                        <div className="auth-form-header shrink-0 px-4 pt-4 pb-4 sm:px-9 sm:pt-8">
                             <div className="flex items-center gap-3">
                                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-500 text-lg font-bold text-white shadow-sm">
                                     <span className="text-orange-400">F</span>
@@ -330,8 +330,8 @@ export default function Register() {
                                 </span>
                             </div>
 
-                            <div className="mt-6">
-                                <h1 className="text-[25px] font-semibold tracking-tight text-text-primary">
+                            <div className="mt-4">
+                                <h1 className="text-2xl font-semibold tracking-tight text-text-primary">
                                     Buat akun baru
                                 </h1>
                                 <p className="mt-1.5 text-[12px] leading-5 text-gray-500">
@@ -342,11 +342,11 @@ export default function Register() {
                         </div>
 
                         {/* Scrollable Form Area */}
-                        <div className="min-h-0 flex-1 border-y border-orange-100 px-6 py-6 sm:px-9 lg:overflow-y-auto lg:overscroll-contain">
+                        <div className="auth-form-inputs min-h-0 flex-1 border-y border-orange-100 px-4 py-4 sm:px-9 sm:py-6">
                             <form
                                 id="register-form"
                                 onSubmit={submit}
-                                className="space-y-7"
+                                className="space-y-5 sm:space-y-7"
                             >
                                 {catalogNotice && (
                                     <div
@@ -1077,10 +1077,27 @@ export default function Register() {
                                     </div>
                                 </div>
                             </form>
+
+                            <div className="mt-6 flex items-center justify-center gap-1.5 text-[12px] text-gray-500">
+                                Sudah memiliki akun?
+                                <Link
+                                    href="/login"
+                                    className="font-semibold text-primary-600 transition hover:text-primary-500 hover:underline"
+                                >
+                                    Masuk sekarang
+                                </Link>
+                            </div>
+
+                            <div className="mt-4 flex items-center justify-center gap-2 border-t border-orange-100 pt-4 text-[10px] text-gray-400">
+                                <Icon name="shield" size={13} />
+                                <span>Secure Access</span>
+                                <span className="text-orange-300">•</span>
+                                <span>© {new Date().getFullYear()} FAMS</span>
+                            </div>
                         </div>
 
                         {/* Fixed Footer */}
-                        <div className="shrink-0 px-6 py-5 sm:px-9">
+                        <div className="auth-form-actions shrink-0 px-4 py-3 sm:px-9 sm:py-4">
                             <button
                                 type="submit"
                                 form="register-form"
@@ -1101,31 +1118,11 @@ export default function Register() {
                                     )}
                                 </span>
                             </button>
-
-                            <div className="mt-4 flex items-center justify-center gap-1.5 text-[12px] text-gray-500">
-                                Sudah memiliki akun?
-                                <Link
-                                    href="/login"
-                                    className="font-semibold text-primary-600 transition hover:text-primary-500 hover:underline"
-                                >
-                                    Masuk sekarang
-                                </Link>
-                            </div>
-
-                            <div className="mt-4 flex items-center justify-center gap-2 border-t border-orange-100 pt-4 text-[10px] text-gray-400">
-                                <Icon name="shield" size={13} />
-                                <span>Secure Access</span>
-                                <span className="text-orange-300">•</span>
-                                <span>© {new Date().getFullYear()} FAMS</span>
-                            </div>
                         </div>
                     </div>
 
                     {/* RIGHT - Visual Panel */}
-                    <AuthVisualPanel
-                        badgeLabel="SMART FACILITY MANAGEMENT"
-                        className="lg:flex lg:w-[55%] lg:flex-col lg:justify-between lg:p-9"
-                    />
+                    <AuthVisualPanel badgeLabel="SMART FACILITY MANAGEMENT" />
                 </section>
 
                 {/* Photo Preview Modal */}

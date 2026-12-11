@@ -69,7 +69,7 @@ export default function DashboardMetricCard({
 
     return (
         <article
-            className={`group relative isolate overflow-hidden rounded-2xl border bg-gradient-to-br ${tone.surface} ${tone.border} p-4 shadow-[0_10px_28px_rgba(0,0,0,0.07)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(0,0,0,0.14)] sm:p-5`}
+            className={`group relative isolate overflow-hidden rounded-2xl border bg-gradient-to-br ${tone.surface} ${tone.border} p-3 shadow-[0_10px_28px_rgba(0,0,0,0.07)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(0,0,0,0.14)] sm:p-5`}
         >
             <div
                 className={`pointer-events-none absolute inset-0 -z-10 opacity-[0.1] transition-opacity group-hover:opacity-[0.16] ${tone.motif}`}
@@ -85,12 +85,12 @@ export default function DashboardMetricCard({
                 <p className={`text-xs font-medium sm:text-sm ${tone.label}`}>
                     {label}
                 </p>
-                <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${tone.icon}`}>
+                <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg sm:size-9 sm:rounded-xl ${tone.icon}`}>
                     <Icon name={icon} size={17} />
                 </span>
             </div>
 
-            <p className={`mt-3 text-2xl font-bold tracking-tight sm:text-3xl ${tone.value}`}>
+            <p className={`mt-2 text-xl font-bold tracking-tight sm:mt-3 sm:text-3xl ${tone.value}`}>
                 {typeof value === 'number' ? value.toLocaleString('id-ID') : value}
             </p>
 
@@ -100,7 +100,7 @@ export default function DashboardMetricCard({
                 </p>
             )}
 
-            <div className="mt-4 flex items-center justify-between gap-2">
+            <div className="mt-3 flex items-center justify-between gap-2 sm:mt-4">
                 <span className={`rounded-full border px-2.5 py-1 text-[9px] font-semibold tracking-wide ${tone.badge}`}>
                     FAMS
                 </span>

@@ -27,7 +27,7 @@ export default function ResetPassword({ email }: Props) {
         <>
             <Head title="Reset Password — FAMS" />
 
-            <main className="auth-page-enter relative flex min-h-screen items-center justify-center overflow-hidden bg-surface-warm px-4 py-6 font-sans text-text-primary sm:px-6">
+            <main className="auth-page-shell auth-page-enter relative bg-surface-warm font-sans text-text-primary">
                 {/* Background */}
                 <div className="pointer-events-none absolute inset-0">
                     <div className="absolute top-1/2 left-1/4 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange-200/40 blur-[110px]" />
@@ -45,9 +45,10 @@ export default function ResetPassword({ email }: Props) {
                 </div>
 
                 {/* Main Container */}
-                <section className="relative z-10 grid w-full max-w-[1100px] animate-[fadeIn_0.6s_ease-out] overflow-hidden rounded-[28px] border border-orange-100 bg-white shadow-[0_20px_70px_rgba(23,23,23,0.08)] lg:min-h-[680px] lg:grid-cols-[0.9fr_1.1fr]">
+                <section className="auth-form-card relative z-10 animate-[fadeIn_0.6s_ease-out] overflow-hidden rounded-[28px] border border-orange-100 bg-white shadow-[0_20px_70px_rgba(23,23,23,0.08)]">
                     {/* LEFT: Reset Password Form */}
-                    <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-14 lg:py-12">
+                    <div className="auth-form-panel flex flex-col">
+                        <div className="auth-form-header px-4 pt-4 sm:px-12 sm:pt-8 lg:px-14 lg:pt-12">
                         {/* Brand */}
                         <div className="flex items-center gap-3">
                             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-500 text-lg font-bold text-white shadow-sm">
@@ -67,12 +68,12 @@ export default function ResetPassword({ email }: Props) {
                         </div>
 
                         {/* Heading */}
-                        <div className="mt-12 mb-8">
+                        <div className="mt-5 mb-0">
                             <span className="inline-flex rounded-full border border-primary-200 bg-primary-soft px-3 py-1.5 text-[9px] font-semibold tracking-[0.18em] text-primary-600">
                                 ACCOUNT RECOVERY
                             </span>
 
-                            <h1 className="mt-5 text-[28px] font-semibold tracking-tight text-text-primary sm:text-[32px]">
+                            <h1 className="mt-3 text-2xl font-semibold tracking-tight text-text-primary sm:text-[32px]">
                                 Buat password baru
                             </h1>
 
@@ -81,9 +82,15 @@ export default function ResetPassword({ email }: Props) {
                                 akun FAMS Anda.
                             </p>
                         </div>
+                        </div>
 
+                        <div className="auth-form-inputs px-4 py-3 sm:px-12 sm:py-4 lg:px-14">
                         {/* Reset Form */}
-                        <form onSubmit={submit} className="space-y-5">
+                        <form
+                            id="reset-password-form"
+                            onSubmit={submit}
+                            className="space-y-4 sm:space-y-5"
+                        >
                             <AuthInput
                                 label="EMAIL"
                                 name="email"
@@ -127,9 +134,39 @@ export default function ResetPassword({ email }: Props) {
                                 required
                             />
 
-                            {/* Submit Button */}
+                        </form>
+
+                        {/* Back to Login */}
+                        <div className="mt-6 border-t border-orange-100 pt-4">
+                            <Link
+                                href="/login"
+                                className="group mx-auto flex h-11 w-full items-center justify-center gap-2 rounded-input border border-primary-200 bg-white text-sm font-semibold text-gray-700 transition-all duration-300 hover:border-primary-500 hover:bg-surface-warm hover:text-primary-600"
+                            >
+                                <Icon name="arrow-left" size={15} />
+                                <span>Kembali ke login</span>
+                            </Link>
+                        </div>
+
+                        {/* Footer */}
+                        <div className="auth-form-mobile-footer mt-5 flex flex-col items-center gap-2">
+                            <div className="flex items-center gap-2 text-[10px] text-gray-400">
+                                <Icon name="shield" size={13} />
+                                <span>Secure Access</span>
+                                <span className="text-orange-300">•</span>
+                                <span>FAMS</span>
+                            </div>
+
+                            <p className="text-center text-[10px] text-gray-400">
+                                © {new Date().getFullYear()} Faculty Asset
+                                Management System
+                            </p>
+                        </div>
+                        </div>
+
+                        <div className="auth-form-actions px-4 py-3 sm:px-12 sm:py-4 lg:px-14">
                             <button
                                 type="submit"
+                                form="reset-password-form"
                                 disabled={processing}
                                 className="group flex h-[50px] w-full items-center justify-between rounded-input bg-primary-500 px-5 text-sm font-semibold text-white transition-all duration-300 hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
                             >
@@ -147,32 +184,6 @@ export default function ResetPassword({ email }: Props) {
                                     )}
                                 </span>
                             </button>
-                        </form>
-
-                        {/* Back to Login */}
-                        <div className="mt-7 border-t border-orange-100 pt-6">
-                            <Link
-                                href="/login"
-                                className="group mx-auto flex h-11 w-full items-center justify-center gap-2 rounded-input border border-primary-200 bg-white text-sm font-semibold text-gray-700 transition-all duration-300 hover:border-primary-500 hover:bg-surface-warm hover:text-primary-600"
-                            >
-                                <Icon name="arrow-left" size={15} />
-                                <span>Kembali ke login</span>
-                            </Link>
-                        </div>
-
-                        {/* Footer */}
-                        <div className="mt-8 flex flex-col items-center gap-2">
-                            <div className="flex items-center gap-2 text-[10px] text-gray-400">
-                                <Icon name="shield" size={13} />
-                                <span>Secure Access</span>
-                                <span className="text-orange-300">•</span>
-                                <span>FAMS</span>
-                            </div>
-
-                            <p className="text-center text-[10px] text-gray-400">
-                                © {new Date().getFullYear()} Faculty Asset
-                                Management System
-                            </p>
                         </div>
                     </div>
 
