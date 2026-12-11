@@ -54,7 +54,7 @@ export default function Login({ status }: Props) {
                 </div>
 
                 {/* Main Container */}
-                <section className="auth-form-card relative z-10 animate-[fadeIn_0.6s_ease-out] overflow-hidden rounded-[28px] border border-orange-200/80 bg-white shadow-[0_20px_70px_rgba(23,23,23,0.09)]">
+                <section className="auth-form-card auth-form-card-login relative z-10 animate-[fadeIn_0.6s_ease-out] overflow-hidden rounded-[28px] border border-orange-200/80 bg-white shadow-[0_20px_70px_rgba(23,23,23,0.09)]">
                     {/* LEFT: Login Form */}
                     <div className="auth-form-panel flex flex-col">
                         <div className="auth-form-header px-4 pt-4 sm:px-12 sm:pt-8 lg:px-14 lg:pt-12">

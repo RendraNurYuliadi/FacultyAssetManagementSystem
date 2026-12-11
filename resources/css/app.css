@@ -125,6 +125,10 @@ body {
     margin-block: auto;
 }
 
+.auth-form-card-login {
+    min-height: 0;
+}
+
 .auth-form-panel {
     display: flex;
     min-width: 0;
@@ -172,6 +176,10 @@ body {
         min-height: min(51.25rem, calc(100vh - 3rem));
         min-height: min(51.25rem, calc(100svh - 3rem));
         grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    }
+
+    .auth-form-card-login {
+        min-height: 0;
     }
 
     .auth-form-card-register {
@@ -340,6 +348,10 @@ body {
     .auth-form-card {
         min-height: calc(100vh - 1rem);
         min-height: calc(100svh - 1rem);
+    }
+
+    .auth-form-card-login {
+        min-height: 0;
     }
 
     .auth-form-card-register {
