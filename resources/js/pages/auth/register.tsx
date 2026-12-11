@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Head, Link, useForm } from '@/lib/next-compat';
 import AuthInput from '../../components/auth/AuthInput';
 import PasswordInput from '../../components/auth/PasswordInput';
+import AuthBrand from '../../components/auth/AuthBrand';
+import AuthFooter from '../../components/auth/AuthFooter';
 import Icon from '../../components/Icon';
 import type { IconName } from '../../components/Icon';
 import AuthVisualPanel from '../../components/auth/AuthVisualPanel';
@@ -308,33 +310,16 @@ export default function Register() {
                     <div className="auth-form-panel flex min-h-0 w-full flex-col bg-white">
                         {/* Header */}
                         <div className="auth-form-header shrink-0 px-4 pt-4 pb-4 sm:px-9 sm:pt-8">
-                            <div className="flex items-center gap-3">
-                                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-500 text-lg font-bold text-white shadow-sm">
-                                    <span className="text-orange-400">F</span>
-                                </div>
+                            <AuthBrand />
 
-                                <div>
-                                    <span className="block text-lg font-semibold tracking-tight text-text-primary">
-                                        FAMS
-                                        <span className="text-primary-500">
-                                            .
-                                        </span>
-                                    </span>
-                                    <span className="block text-[8px] font-medium tracking-[0.15em] text-gray-500">
-                                        FACULTY ASSET MANAGEMENT SYSTEM
-                                    </span>
-                                </div>
-
-                                <span className="ml-auto rounded-full border border-primary-200 bg-primary-soft px-3 py-1.5 text-[9px] font-semibold tracking-[0.15em] text-primary-600">
+                            <div className="mt-5">
+                                <span className="inline-flex rounded-full border border-primary-200 bg-primary-soft px-3 py-1.5 text-[9px] font-semibold tracking-[0.18em] text-primary-600">
                                     REGISTER
                                 </span>
-                            </div>
-
-                            <div className="mt-4">
-                                <h1 className="text-2xl font-semibold tracking-tight text-text-primary">
+                                <h1 className="mt-3 text-2xl font-semibold tracking-tight text-text-primary">
                                     Buat akun baru
                                 </h1>
-                                <p className="mt-1.5 text-[12px] leading-5 text-gray-500">
+                                <p className="mt-2 max-w-[350px] text-[13px] leading-6 text-gray-500">
                                     Lengkapi informasi berikut untuk mulai
                                     menggunakan layanan FAMS.
                                 </p>
@@ -1088,12 +1073,7 @@ export default function Register() {
                                 </Link>
                             </div>
 
-                            <div className="mt-4 flex items-center justify-center gap-2 border-t border-orange-100 pt-4 text-[10px] text-gray-400">
-                                <Icon name="shield" size={13} />
-                                <span>Secure Access</span>
-                                <span className="text-orange-300">•</span>
-                                <span>© {new Date().getFullYear()} FAMS</span>
-                            </div>
+                            <AuthFooter />
                         </div>
 
                         {/* Fixed Footer */}

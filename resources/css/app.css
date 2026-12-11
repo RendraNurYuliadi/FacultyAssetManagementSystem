@@ -119,8 +119,7 @@ body {
     width: 100%;
     max-width: 68.75rem;
     height: auto;
-    min-height: calc(100vh - 3rem);
-    min-height: calc(100svh - 3rem);
+    min-height: 0;
     flex-direction: column;
     margin-block: auto;
 }
@@ -167,6 +166,12 @@ body {
     overscroll-behavior-y: contain;
     scrollbar-width: thin;
     scrollbar-color: #b49b83 #fff3e8;
+}
+
+@media (max-width: 1023px) {
+    .auth-page-shell {
+        align-items: flex-start;
+    }
 }
 
 @media (min-width: 1024px) {
@@ -342,21 +347,13 @@ body {
 
 @media (max-width: 639px) {
     .auth-page-shell {
-        padding: 0.5rem 0.75rem;
-    }
-
-    .auth-form-card {
-        min-height: calc(100vh - 1rem);
-        min-height: calc(100svh - 1rem);
-    }
-
-    .auth-form-card-login {
-        min-height: 0;
+        min-height: 100dvh;
+        align-items: flex-start;
+        padding: 0.75rem;
     }
 
     .auth-form-card-register {
-        height: calc(100vh - 1.5rem);
-        height: calc(100svh - 1.5rem);
+        height: calc(100dvh - 1.5rem);
     }
 
     .auth-form-card:not(.auth-form-card-register) .auth-form-inputs,

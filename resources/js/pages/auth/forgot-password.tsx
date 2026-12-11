@@ -1,5 +1,7 @@
 import { Head, Link, useForm } from '@/lib/next-compat';
 import AuthInput from '../../components/auth/AuthInput';
+import AuthBrand from '../../components/auth/AuthBrand';
+import AuthFooter from '../../components/auth/AuthFooter';
 import Icon from '../../components/Icon';
 import AuthVisualPanel from '../../components/auth/AuthVisualPanel';
 
@@ -43,23 +45,7 @@ export default function ForgotPassword({ status }: Props) {
                     {/* LEFT: Forgot Password Form */}
                     <div className="auth-form-panel flex flex-col">
                         <div className="auth-form-header px-4 pt-4 sm:px-12 sm:pt-8 lg:px-14 lg:pt-12">
-                        {/* Brand */}
-                        <div className="flex items-center gap-3">
-                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-500 text-lg font-bold text-white shadow-sm">
-                                F
-                            </div>
-
-                            <div>
-                                <span className="block text-xl font-semibold tracking-tight text-text-primary">
-                                    FAMS
-                                    <span className="text-primary-500">.</span>
-                                </span>
-
-                                <span className="block text-[9px] font-medium tracking-[0.16em] text-gray-500">
-                                    FACULTY ASSET MANAGEMENT SYSTEM
-                                </span>
-                            </div>
-                        </div>
+                        <AuthBrand />
 
                         {/* Heading */}
                         <div className="mt-5 mb-0">
@@ -126,20 +112,7 @@ export default function ForgotPassword({ status }: Props) {
                             </Link>
                         </div>
 
-                        {/* Footer */}
-                        <div className="auth-form-mobile-footer mt-5 flex flex-col items-center gap-2">
-                            <div className="flex items-center gap-2 text-[10px] text-gray-400">
-                                <Icon name="shield" size={13} />
-                                <span>Secure Access</span>
-                                <span className="text-orange-200">•</span>
-                                <span>FAMS</span>
-                            </div>
-
-                            <p className="text-center text-[10px] text-gray-400">
-                                © {new Date().getFullYear()} Faculty Asset
-                                Management System
-                            </p>
-                        </div>
+                        <AuthFooter />
                         </div>
 
                         <div className="auth-form-actions px-4 py-3 sm:px-12 sm:py-4 lg:px-14">
