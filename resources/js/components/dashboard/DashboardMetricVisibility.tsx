@@ -20,7 +20,7 @@ export default function DashboardMetricVisibility({
                     type="button"
                     aria-expanded={visible}
                     onClick={() => setVisible((current) => !current)}
-                    className="inline-flex items-center gap-2 self-start rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:border-neutral-300 hover:bg-neutral-50 sm:self-center"
+                    className="mobile-standard-action-button inline-flex items-center gap-2 self-start rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:border-neutral-300 hover:bg-neutral-50 sm:self-center"
                 >
                     <Icon name={visible ? 'eye-off' : 'eye'} size={15} />
                     {visible ? 'Sembunyikan hitungan' : 'Tampilkan hitungan'}

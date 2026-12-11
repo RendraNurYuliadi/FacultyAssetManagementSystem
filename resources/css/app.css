@@ -387,7 +387,7 @@ body {
         font-size: 0.6875rem;
     }
 
-    [role='dialog'] {
+    [role='dialog']:not(.fixed.inset-0) {
         width: calc(100vw - 2rem);
         max-width: calc(100vw - 2rem);
         max-height: calc(100dvh - 2rem);
@@ -404,6 +404,7 @@ body {
 
     :is(
         [role='dialog'],
+        [role='alertdialog'],
         [class~='max-h-[90vh]'],
         [class~='max-h-[92vh]'],
         [class~='max-h-[94vh]']
@@ -413,6 +414,7 @@ body {
 
     :is(
         [role='dialog'],
+        [role='alertdialog'],
         [class~='max-h-[90vh]'],
         [class~='max-h-[92vh]'],
         [class~='max-h-[94vh]']
@@ -548,11 +550,521 @@ body {
     }
 }
 
+@media (max-width: 767px) {
+    .dashboard-theme table :is(
+        thead th:first-child,
+        tbody td:first-child,
+        .dashboard-table-action-cell,
+        .dashboard-table-action-header
+    ) {
+        position: static !important;
+        left: auto !important;
+        right: auto !important;
+        z-index: auto !important;
+        box-shadow: none !important;
+    }
+
+    .mobile-two-column-card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .mobile-two-column-card-grid > * {
+        min-width: 0;
+    }
+
+    .dashboard-theme main :is(button, [role='button']),
+    .dashboard-theme main a[class~='inline-flex'] {
+        min-height: 2.25rem;
+        height: auto;
+        padding-block: 0.5rem;
+        font-size: 0.625rem;
+        line-height: 1rem;
+    }
+
+    .dashboard-theme main :is(
+        input:not([type='checkbox']):not([type='radio']),
+        select,
+        textarea
+    ) {
+        min-height: 2.5rem;
+        height: auto;
+        padding-block: 0.5rem;
+        font-size: 0.625rem;
+        line-height: 1rem;
+    }
+
+    .dashboard-theme main select option,
+    :is(
+        [role='dialog'],
+        [role='alertdialog'],
+        [class~='max-h-[90vh]'],
+        [class~='max-h-[92vh]'],
+        [class~='max-h-[94vh]']
+    ) select option {
+        font-size: 0.625rem !important;
+    }
+
+    .mobile-confirmation-dialog {
+        width: calc(100vw - 2rem);
+        max-width: 28rem;
+        padding: 1rem;
+    }
+
+    .mobile-confirmation-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    .mobile-confirmation-actions button {
+        width: 100%;
+        min-width: 0;
+        justify-content: center;
+        padding-inline: 0.5rem;
+        text-align: center;
+    }
+
+    :is(
+        [role='dialog'],
+        [role='alertdialog'],
+        [class~='max-h-[90vh]'],
+        [class~='max-h-[92vh]'],
+        [class~='max-h-[94vh]']
+    ) :is(button, a) {
+        min-height: 2.25rem;
+        height: auto;
+        min-width: 0;
+        padding-block: 0.5rem;
+        font-size: 0.625rem;
+        line-height: 1rem;
+    }
+
+    .mobile-roomy-dialog button.mobile-stepper-button {
+        min-height: 0;
+        padding-block: 0;
+    }
+
+    :is(
+        [role='dialog'],
+        [role='alertdialog'],
+        [class~='max-h-[90vh]'],
+        [class~='max-h-[92vh]'],
+        [class~='max-h-[94vh]']
+    ) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+        min-height: 2.5rem;
+        height: auto;
+        padding-block: 0.5rem;
+        font-size: 0.625rem;
+        line-height: 1rem;
+    }
+
+    .dashboard-theme .dashboard-metric-card {
+        padding: 0.625rem;
+    }
+
+    .dashboard-theme .dashboard-metric-card-label {
+        font-size: 0.625rem;
+        line-height: 0.875rem;
+    }
+
+    .dashboard-theme .dashboard-metric-card-value {
+        margin-top: 0.375rem;
+        font-size: 1.125rem;
+        line-height: 1.5rem;
+    }
+
+    .dashboard-theme .dashboard-metric-card-description {
+        font-size: 0.625rem;
+        line-height: 0.875rem;
+    }
+
+    .dashboard-theme .dashboard-metric-card-footer {
+        margin-top: 0.5rem;
+    }
+
+    .dashboard-theme .dashboard-metric-card-badge {
+        padding: 0.125rem 0.375rem;
+        font-size: 0.5rem;
+        line-height: 0.75rem;
+    }
+
+    .dashboard-theme .dashboard-metric-card-icon {
+        width: 1.75rem;
+        height: 1.75rem;
+    }
+
+    .dashboard-theme .dashboard-metric-card-icon svg {
+        width: 0.875rem;
+        height: 0.875rem;
+    }
+
+    .mobile-compact-card {
+        padding: 0.625rem;
+    }
+
+    .mobile-compact-card :is(h3, h4, h5) {
+        font-size: 0.75rem;
+        line-height: 1rem;
+    }
+
+    .mobile-compact-card :is(p, span) {
+        font-size: 0.625rem;
+        line-height: 0.875rem;
+    }
+
+    .mobile-compact-card-image {
+        height: 7rem;
+    }
+
+    .mobile-compact-card-content {
+        padding: 0.75rem;
+    }
+
+    .mobile-compact-card-content :is(h3, h4, h5) {
+        font-size: 0.75rem;
+        line-height: 1rem;
+    }
+
+    .mobile-compact-card-content :is(p, span) {
+        font-size: 0.625rem;
+        line-height: 0.875rem;
+    }
+
+    .mobile-compact-card-content .mobile-card-value {
+        font-size: 0.75rem;
+        line-height: 1rem;
+    }
+
+    .mobile-roomy-dialog {
+        width: calc(100vw - 1rem);
+        max-width: calc(100vw - 1rem);
+        max-height: calc(100dvh - 1rem);
+    }
+
+    :is(
+        [role='dialog'],
+        [role='alertdialog'],
+        [class~='max-h-[90vh]'],
+        [class~='max-h-[92vh]'],
+        [class~='max-h-[94vh]']
+    ) .mobile-two-column-card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
 button,
 input,
 select,
 textarea {
     font: inherit;
+}
+
+@media (max-width: 767px) {
+    .mobile-standard-action-button {
+        width: 8.5rem !important;
+        height: 2.25rem !important;
+        min-height: 2.25rem !important;
+        justify-content: center;
+        gap: 0.375rem;
+        padding: 0 0.5rem !important;
+        font-size: 0.625rem !important;
+        line-height: 1rem;
+        white-space: nowrap;
+    }
+
+    .asset-catalog-filter-control,
+    .asset-catalog-filter-control option {
+        font-size: 0.625rem !important;
+        line-height: 1rem;
+    }
+
+    .asset-catalog-count-pill {
+        font-size: 0.625rem;
+        line-height: 1rem;
+    }
+
+    .asset-catalog-reset-button {
+        align-self: flex-start;
+    }
+
+    .dashboard-header-bar,
+    .dashboard-header-bar > div {
+        align-items: center;
+    }
+
+    .dashboard-header-control {
+        align-self: center;
+    }
+
+    .dashboard-header-control > svg {
+        display: block;
+        flex: 0 0 auto;
+    }
+
+    .fixed.inset-0.flex:has(
+        > :is(
+                [role='dialog']:not(.mobile-popup-dialog):not(.fixed.inset-0),
+                [role='alertdialog'],
+                .mobile-standard-detail-dialog,
+                .mobile-roomy-dialog,
+                [class~='max-h-[90vh]'],
+                [class~='max-h-[92vh]'],
+                [class~='max-h-[94vh]']
+            )
+    ) {
+        align-items: center;
+        justify-content: center;
+        padding: 1rem !important;
+    }
+
+    :is(
+        [role='dialog']:not(.fixed.inset-0):not(.mobile-popup-dialog),
+        [role='alertdialog'],
+        .mobile-standard-detail-dialog,
+        .mobile-roomy-dialog,
+        [class~='max-h-[90vh]'],
+        [class~='max-h-[92vh]'],
+        [class~='max-h-[94vh]']
+    ) {
+        box-sizing: border-box;
+        width: calc(100vw - 2rem) !important;
+        max-width: calc(100vw - 2rem) !important;
+        max-height: calc(100dvh - 2rem) !important;
+        margin: auto;
+        overscroll-behavior: contain;
+    }
+
+    :is(
+        [role='dialog']:not(.fixed.inset-0):not(.mobile-popup-dialog),
+        [role='alertdialog'],
+        .mobile-standard-detail-dialog,
+        .mobile-roomy-dialog,
+        [class~='max-h-[90vh]'],
+        [class~='max-h-[92vh]'],
+        [class~='max-h-[94vh]']
+    ) button[aria-label*='Tutup'],
+    :is(
+        [role='dialog']:not(.fixed.inset-0):not(.mobile-popup-dialog),
+        [role='alertdialog'],
+        .mobile-standard-detail-dialog,
+        .mobile-roomy-dialog,
+        [class~='max-h-[90vh]'],
+        [class~='max-h-[92vh]'],
+        [class~='max-h-[94vh]']
+    ) button[aria-label='Batalkan pemotongan foto'] {
+        display: inline-flex;
+        width: 2.5rem !important;
+        height: 2.5rem !important;
+        min-width: 2.5rem !important;
+        min-height: 2.5rem !important;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        padding: 0 !important;
+        border: 1px solid rgb(255 255 255 / 40%);
+        border-radius: 0.75rem;
+        background: rgb(255 255 255 / 95%);
+        color: #1f2937;
+        box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%);
+        backdrop-filter: blur(12px);
+        transition: all 300ms;
+    }
+
+    :is(
+        [role='dialog']:not(.fixed.inset-0):not(.mobile-popup-dialog),
+        [role='alertdialog'],
+        .mobile-standard-detail-dialog,
+        .mobile-roomy-dialog,
+        [class~='max-h-[90vh]'],
+        [class~='max-h-[92vh]'],
+        [class~='max-h-[94vh]']
+    ) button[aria-label*='Tutup']:hover,
+    :is(
+        [role='dialog']:not(.fixed.inset-0):not(.mobile-popup-dialog),
+        [role='alertdialog'],
+        .mobile-standard-detail-dialog,
+        .mobile-roomy-dialog,
+        [class~='max-h-[90vh]'],
+        [class~='max-h-[92vh]'],
+        [class~='max-h-[94vh]']
+    ) button[aria-label='Batalkan pemotongan foto']:hover {
+        transform: rotate(90deg);
+        background: #f97316;
+        color: #fff;
+    }
+
+    :is(
+        [role='dialog']:not(.fixed.inset-0):not(.mobile-popup-dialog),
+        [role='alertdialog'],
+        .mobile-standard-detail-dialog,
+        .mobile-roomy-dialog,
+        [class~='max-h-[90vh]'],
+        [class~='max-h-[92vh]'],
+        [class~='max-h-[94vh]']
+    ) button[aria-label*='Tutup'] svg,
+    :is(
+        [role='dialog']:not(.fixed.inset-0):not(.mobile-popup-dialog),
+        [role='alertdialog'],
+        .mobile-standard-detail-dialog,
+        .mobile-roomy-dialog,
+        [class~='max-h-[90vh]'],
+        [class~='max-h-[92vh]'],
+        [class~='max-h-[94vh]']
+    ) button[aria-label='Batalkan pemotongan foto'] svg {
+        width: 1.125rem;
+        height: 1.125rem;
+    }
+
+    .mobile-standard-detail-dialog {
+        width: calc(100vw - 2rem) !important;
+        max-width: calc(100vw - 2rem) !important;
+        max-height: calc(100dvh - 2rem) !important;
+    }
+
+    .dashboard-mobile-sidebar {
+        width: min(82vw, 250px);
+    }
+
+    .dashboard-mobile-sidebar .dashboard-sidebar-header {
+        height: 4.25rem;
+        padding-inline: 1rem;
+    }
+
+    .dashboard-mobile-sidebar .dashboard-sidebar-scroll {
+        padding: 1rem 0.625rem;
+    }
+
+    .dashboard-mobile-sidebar .dashboard-sidebar-section:not(:first-child) {
+        margin-top: 1rem;
+        padding-top: 1rem;
+    }
+
+    .dashboard-mobile-sidebar .dashboard-sidebar-section-title {
+        margin-bottom: 0.5rem;
+        padding-inline: 0.625rem;
+        font-size: 0.5625rem;
+    }
+
+    .dashboard-mobile-sidebar .dashboard-sidebar-menu-item {
+        min-height: 2.25rem;
+        gap: 0.625rem;
+        padding: 0.375rem 0.625rem;
+        font-size: 0.8125rem;
+        line-height: 1rem;
+    }
+
+    .dashboard-mobile-sidebar .dashboard-sidebar-menu-label {
+        font-size: 0.8125rem;
+        line-height: 1rem;
+    }
+
+    .dashboard-mobile-sidebar .dashboard-sidebar-submenu {
+        margin-left: 1.125rem;
+        padding-left: 0.5rem;
+    }
+
+    .dashboard-mobile-sidebar .dashboard-sidebar-submenu-item {
+        min-height: 2rem;
+        gap: 0.375rem;
+        padding: 0.375rem 0.5rem;
+    }
+
+    .dashboard-mobile-sidebar .dashboard-sidebar-submenu-label {
+        font-size: 0.75rem;
+        line-height: 1rem;
+    }
+
+    .dashboard-mobile-sidebar .dashboard-sidebar-footer {
+        padding: 0.625rem;
+    }
+
+    .dashboard-mobile-sidebar .dashboard-sidebar-logout {
+        height: 2.5rem;
+        gap: 0.5rem;
+        font-size: 0.8125rem;
+    }
+
+    .borrowing-asset-type-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.5rem;
+    }
+
+    .borrowing-asset-type-option {
+        min-height: 3rem;
+        justify-content: center;
+        gap: 0;
+        padding: 0.5rem;
+    }
+
+    .borrowing-asset-type-icon {
+        height: 2.25rem;
+        width: 2.25rem;
+    }
+
+    .borrowing-asset-type-copy {
+        display: none;
+    }
+
+    .borrowing-add-asset-button {
+        width: 2.5rem !important;
+        height: 2.5rem;
+        min-height: 2.5rem !important;
+        margin-inline: auto;
+        padding: 0 !important;
+        gap: 0;
+    }
+
+    .borrowing-add-asset-label {
+        display: none;
+    }
+
+    .borrowing-asset-search-input {
+        -webkit-appearance: none;
+        appearance: none;
+        padding-left: 2.75rem !important;
+    }
+
+    .borrowing-asset-search-input::-webkit-search-decoration,
+    .borrowing-asset-search-input::-webkit-search-cancel-button,
+    .borrowing-asset-search-input::-webkit-search-results-button,
+    .borrowing-asset-search-input::-webkit-search-results-decoration {
+        display: none;
+    }
+
+    .borrowing-asset-search-icon {
+        left: 0.875rem;
+        pointer-events: none;
+    }
+}
+
+.mobile-standard-detail-dialog button[aria-label*='Tutup'] {
+    display: inline-flex;
+    width: 2.5rem;
+    height: 2.5rem;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid rgb(255 255 255 / 40%);
+    border-radius: 0.75rem;
+    background: rgb(255 255 255 / 95%);
+    color: #1f2937;
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%);
+    backdrop-filter: blur(12px);
+    transition: all 300ms;
+}
+
+.mobile-standard-detail-dialog button[aria-label*='Tutup']:hover {
+    transform: rotate(90deg);
+    background: #f97316;
+    color: #fff;
+}
+
+.mobile-standard-detail-dialog button[aria-label*='Tutup'] svg {
+    width: 1.125rem;
+    height: 1.125rem;
 }
 
 button,

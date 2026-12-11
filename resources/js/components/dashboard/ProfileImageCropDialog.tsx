@@ -265,7 +265,7 @@ export default function ProfileImageCropDialog({
                         type="button"
                         onClick={onCancel}
                         disabled={cropping}
-                        aria-label="Batalkan pemotongan foto"
+                        aria-label="Tutup pemotongan foto"
                         className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-neutral-500 transition hover:bg-neutral-100 disabled:opacity-50"
                     >
                         <Icon name="close" size={17} />

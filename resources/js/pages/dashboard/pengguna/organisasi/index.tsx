@@ -761,6 +761,7 @@ export default function DataOrganisasi() {
                             <button
                                 type="button"
                                 onClick={closeModal}
+                                aria-label="Tutup formulir organisasi"
                                 className="rounded-xl p-2 text-neutral-500 hover:bg-neutral-100"
                             >
                                 <Icon name="x" size={20} />
@@ -1032,7 +1033,7 @@ export default function DataOrganisasi() {
                         }
                     }}
                 >
-                    <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                    <div className="mobile-standard-detail-dialog flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                         <div className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-5 py-4 sm:px-6">
                             <div>
                                 <h2 className="font-bold text-neutral-950">
@@ -1046,6 +1047,7 @@ export default function DataOrganisasi() {
                             <button
                                 type="button"
                                 onClick={() => setDetailOrganization(null)}
+                                aria-label="Tutup detail organisasi"
                                 className="rounded-xl p-2 text-neutral-500 hover:bg-neutral-100"
                             >
                                 <Icon name="x" size={19} />
@@ -1093,7 +1095,7 @@ export default function DataOrganisasi() {
                                     Informasi Umum
                                 </h4>
 
-                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div className="grid grid-cols-2 gap-3">
                                     <DetailBox label="Kode Organisasi" value={detailOrganization.code || '-'} />
                                     <DetailBox label="Nama Organisasi" value={detailOrganization.name} />
                                     <DetailBox label="Jenis Organisasi" value={detailOrganization.type} />

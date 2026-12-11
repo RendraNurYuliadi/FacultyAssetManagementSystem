@@ -353,7 +353,7 @@ export default function Notifications() {
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="notification-detail-title"
-                        className="w-full max-w-lg rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xl"
+                        className="mobile-standard-detail-dialog w-full max-w-lg rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xl"
                     >
                         <div className="flex items-start justify-between gap-3">
                             <div>

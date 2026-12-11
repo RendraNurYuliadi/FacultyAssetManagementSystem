@@ -210,7 +210,7 @@ export default function EmailSubscribers() {
                             </div>
                             {viewMode === 'card' ? (
                                 <div
-                                    className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+                                    className="grid grid-cols-2 gap-4 p-5 lg:grid-cols-3 2xl:grid-cols-4"
                                 >
                                     {paginatedSubscribers.map((subscriber) => (
                                         <button

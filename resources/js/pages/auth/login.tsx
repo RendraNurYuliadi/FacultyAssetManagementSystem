@@ -149,6 +149,27 @@ export default function Login({ status }: Props) {
                             </div>
                         </form>
 
+                        <div className="auth-form-actions mt-4">
+                            <button
+                                type="submit"
+                                form="login-form"
+                                disabled={processing}
+                                className="group flex h-[50px] w-full items-center justify-between rounded-input bg-primary-500 px-5 text-sm font-semibold text-white transition-all duration-300 hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <span>
+                                    {processing ? 'Memproses...' : 'Masuk'}
+                                </span>
+
+                                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 transition-all duration-300 group-hover:translate-x-1 group-hover:bg-white/20">
+                                    {processing ? (
+                                        <Icon name="clock" size={16} />
+                                    ) : (
+                                        <Icon name="arrow-right" size={16} />
+                                    )}
+                                </span>
+                            </button>
+                        </div>
+
                         {/* Register */}
                         <div className="auth-form-login-register mt-6 border-t border-orange-100 pt-4">
                             <p className="text-center text-[13px] text-gray-500">
@@ -168,27 +189,6 @@ export default function Login({ status }: Props) {
                         </div>
 
                         <AuthFooter />
-                        </div>
-
-                        <div className="auth-form-actions px-4 py-3 sm:px-12 sm:py-4 lg:px-14">
-                            <button
-                                type="submit"
-                                form="login-form"
-                                disabled={processing}
-                                className="group flex h-[50px] w-full items-center justify-between rounded-input bg-primary-500 px-5 text-sm font-semibold text-white transition-all duration-300 hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                <span>
-                                    {processing ? 'Memproses...' : 'Masuk'}
-                                </span>
-
-                                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 transition-all duration-300 group-hover:translate-x-1 group-hover:bg-white/20">
-                                    {processing ? (
-                                        <Icon name="clock" size={16} />
-                                    ) : (
-                                        <Icon name="arrow-right" size={16} />
-                                    )}
-                                </span>
-                            </button>
                         </div>
                     </div>
 

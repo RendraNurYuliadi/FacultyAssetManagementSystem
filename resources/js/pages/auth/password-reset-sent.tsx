@@ -208,21 +208,7 @@ export default function PasswordResetSent({ email, status }: Props) {
                             </div>
                         </form>
 
-                        {/* Back to Email */}
-                        <div className="mt-6 border-t border-orange-100 pt-4">
-                            <Link
-                                href="/forgot-password"
-                                className="group mx-auto flex h-11 w-full items-center justify-center gap-2 rounded-input border border-primary-200 bg-white text-sm font-semibold text-gray-700 transition-all duration-300 hover:border-primary-500 hover:bg-surface-warm hover:text-primary-600"
-                            >
-                                <Icon name="arrow-left" size={15} />
-                                <span>Ganti alamat email</span>
-                            </Link>
-                        </div>
-
-                        <AuthFooter />
-                        </div>
-
-                        <div className="auth-form-actions px-4 py-3 sm:px-12 sm:py-4 lg:px-14">
+                        <div className="auth-form-actions mt-4">
                             <button
                                 type="submit"
                                 form="verification-code-form"
@@ -239,6 +225,20 @@ export default function PasswordResetSent({ email, status }: Props) {
                                     <Icon name="arrow-right" size={16} />
                                 </span>
                             </button>
+                        </div>
+
+                        {/* Back to Email */}
+                        <div className="mt-6 border-t border-orange-100 pt-4">
+                            <Link
+                                href="/forgot-password"
+                                className="group mx-auto flex h-11 w-full items-center justify-center gap-2 rounded-input border border-primary-200 bg-white text-sm font-semibold text-gray-700 transition-all duration-300 hover:border-primary-500 hover:bg-surface-warm hover:text-primary-600"
+                            >
+                                <Icon name="arrow-left" size={15} />
+                                <span>Ganti alamat email</span>
+                            </Link>
+                        </div>
+
+                        <AuthFooter />
                         </div>
                     </div>
 

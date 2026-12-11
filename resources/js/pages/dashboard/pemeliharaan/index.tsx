@@ -282,7 +282,7 @@ export default function DataPemeliharaan() {
                             Memuat pekerjaan pemeliharaan...
                         </p>
                     ) : canManage && activeCases.length ? (
-                        <div className="mt-5 grid gap-4 xl:grid-cols-2">
+                        <div className="mobile-two-column-card-grid mt-5 grid gap-4 xl:grid-cols-2">
                             {activeCases.map((item) => (
                                 <article
                                     key={item.id}
@@ -294,8 +294,7 @@ export default function DataPemeliharaan() {
                                                 {item.assetName}
                                             </h3>
                                             <p className="mt-1 text-xs text-neutral-500">
-                                                {item.assetCode} · {item.code} ·{' '}
-                                                {item.location || 'Lokasi belum ada'}
+                                                {item.assetCode} · {item.code}
                                             </p>
                                         </div>
                                         <div className="flex flex-wrap gap-2">
@@ -309,7 +308,7 @@ export default function DataPemeliharaan() {
                                     <p className="mt-1 line-clamp-2 text-sm text-neutral-600">
                                         {item.description}
                                     </p>
-                                    <div className="mt-4 grid gap-2 rounded-lg bg-neutral-50 p-3 text-sm sm:grid-cols-2">
+                                    <div className="mt-4 grid gap-1 rounded-lg bg-neutral-50 p-2 text-[10px] sm:gap-2 sm:p-3 sm:text-sm sm:grid-cols-2">
                                         <p className="text-neutral-600">
                                             Kondisi awal:{' '}
                                             <span className="font-semibold text-neutral-800">
@@ -320,12 +319,6 @@ export default function DataPemeliharaan() {
                                             Dilaporkan:{' '}
                                             <span className="font-semibold text-neutral-800">
                                                 {formatDate(item.reportedAt)}
-                                            </span>
-                                        </p>
-                                        <p className="text-neutral-600">
-                                            Pelapor:{' '}
-                                            <span className="font-semibold text-neutral-800">
-                                                {item.reporter}
                                             </span>
                                         </p>
                                         <p className="text-neutral-600">
@@ -344,11 +337,6 @@ export default function DataPemeliharaan() {
                                             </span>
                                         </p>
                                     </div>
-                                    {item.followUp && (
-                                        <p className="mt-3 text-sm text-neutral-600">
-                                            Progres terakhir: {item.followUp}
-                                        </p>
-                                    )}
                                     <div className="mt-4 flex flex-wrap justify-end gap-2">
                                         <button
                                             type="button"

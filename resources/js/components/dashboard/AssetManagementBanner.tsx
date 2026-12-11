@@ -38,9 +38,9 @@ export default function AssetManagementBanner({
         >
             <div className="relative z-10 flex min-h-[160px] flex-col justify-center p-3 sm:min-h-[190px] sm:p-6">
                 <div className="max-w-xl">
-                    <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 backdrop-blur-sm">
+                    <div className="mb-3 inline-flex max-w-[calc(100%-3rem)] items-center gap-2 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 backdrop-blur-sm md:max-w-none">
                         <span className="size-1.5 rounded-full bg-primary-400" />
-                        <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/80">
+                        <span className="min-w-0 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/80">
                             Faculty Asset Management System
                         </span>
                     </div>

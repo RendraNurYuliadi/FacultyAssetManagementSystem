@@ -76,7 +76,7 @@ function InfoGrid({ rows }: { rows: [string, string | undefined][] }) {
     if (!visibleRows.length) return null;
 
     return (
-        <dl className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+        <dl className="grid gap-x-4 gap-y-3 md:grid-cols-2">
             {visibleRows.map(([label, value]) => (
                 <div key={label} className="min-w-0">
                     <dt className="text-[11px] text-neutral-500">{label}</dt>
@@ -119,7 +119,7 @@ export default function BookingDetailsModal({
 
     return createPortal(
         <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-neutral-950/65 p-3 backdrop-blur-sm sm:p-6"
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-neutral-950/65 p-3 backdrop-blur-sm md:p-6"
             onMouseDown={(event) => {
                 if (event.target === event.currentTarget) onClose();
             }}
@@ -128,9 +128,9 @@ export default function BookingDetailsModal({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="booking-detail-title"
-                className="max-h-[92vh] w-full max-w-7xl overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-2xl"
+                className="mobile-standard-detail-dialog max-h-[92vh] w-full max-w-7xl overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-2xl"
             >
-                <header className="flex items-start justify-between gap-4 border-b border-orange-100 bg-[#FFFAF5] p-4 sm:p-6">
+                <header className="flex items-start justify-between gap-4 border-b border-orange-100 bg-[#FFFAF5] p-4 md:p-6">
                     <div className="min-w-0">
                         <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-orange-800">
                             Detail peminjaman
@@ -163,7 +163,7 @@ export default function BookingDetailsModal({
                     </div>
                 </header>
 
-                <div className="max-h-[calc(92vh-86px)] overflow-y-auto p-4 sm:p-6">
+                <div className="max-h-[calc(92vh-86px)] overflow-y-auto p-4 md:p-6">
                     <div className="grid gap-5 lg:grid-cols-[minmax(280px,0.42fr)_minmax(0,0.58fr)]">
                         <section className="space-y-4 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
                             {booking.assets.map((asset, index) => {
@@ -212,7 +212,7 @@ export default function BookingDetailsModal({
                                     </StatusBadge>
                                 </div>
 
-                                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                                <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
                                     {booking.assets.map((asset, index) => (
                                         <div key={asset.id ?? `${asset.name}-${index}`} className="rounded-lg bg-neutral-50 p-3">
                                             <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
@@ -290,13 +290,13 @@ export default function BookingDetailsModal({
                                     <Icon name={showAssetDetails ? 'arrow-up' : 'arrow-down'} size={16} />
                                 </button>
                                 {showAssetDetails && (
-                                    <div className="space-y-4 border-t border-neutral-100 p-4">
+                                    <div className="grid grid-cols-1 gap-4 border-t border-neutral-100 p-4">
                                         {booking.assets.map((asset, index) => (
                                             <article key={asset.id ?? `${asset.name}-${index}`} className="rounded-lg bg-neutral-50 p-3">
                                                 <h4 className="text-sm font-bold text-neutral-900">{asset.name}</h4>
                                                 {asset.summary && <p className="mt-2 text-xs leading-5 text-neutral-600">{asset.summary}</p>}
                                                 {asset.details && asset.details.length > 0 && (
-                                                    <dl className="mt-3 grid gap-x-4 gap-y-3 sm:grid-cols-2">
+                                                    <dl className="mt-3 grid gap-x-4 gap-y-3 md:grid-cols-2">
                                                         {asset.details.map(([label, value]) => (
                                                             <div key={label}>
                                                                 <dt className="text-[10px] text-neutral-400">{label}</dt>

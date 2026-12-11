@@ -157,6 +157,8 @@ export default function Navbar() {
     const [scrolled, setScrolled] = useState(false);
     const [activeSection, setActiveSection] = useState('#beranda');
     const [accountOpen, setAccountOpen] = useState(false);
+    const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+    const mobileNavigationRef = useRef<HTMLElement>(null);
     const { auth } = usePage<{
         auth: {
             user: {
@@ -207,9 +209,65 @@ export default function Navbar() {
         return () => observer.disconnect();
     }, []);
 
+    useEffect(() => {
+        if (!open) return;
+
+        if (window.matchMedia('(min-width: 768px)').matches) {
+            setOpen(false);
+            return;
+        }
+
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
+        const closeOnOutsidePointer = (event: PointerEvent) => {
+            const target = event.target;
+
+            if (
+                !(target instanceof Node) ||
+                mobileNavigationRef.current?.contains(target) ||
+                mobileMenuButtonRef.current?.contains(target)
+            ) {
+                return;
+            }
+
+            setOpen(false);
+        };
+
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setOpen(false);
+        };
+
+        const closeOnDesktopResize = () => {
+            if (window.matchMedia('(min-width: 768px)').matches) {
+                setOpen(false);
+            }
+        };
+
+        document.addEventListener('pointerdown', closeOnOutsidePointer);
+        document.addEventListener('keydown', closeOnEscape);
+        window.addEventListener('resize', closeOnDesktopResize);
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            document.removeEventListener('pointerdown', closeOnOutsidePointer);
+            document.removeEventListener('keydown', closeOnEscape);
+            window.removeEventListener('resize', closeOnDesktopResize);
+        };
+    }, [open]);
+
     return (
         <LogoutAction user={user} redirectTo="/">
             {(requestLogout) => (
+                <>
+                    {open && (
+                        <button
+                            type="button"
+                            aria-label="Tutup navigasi"
+                            onClick={() => setOpen(false)}
+                            className="fixed inset-0 z-[49] bg-charcoal-900/55 md:hidden"
+                        />
+                    )}
                 <header
             className={`landing-navbar sticky top-0 z-50 transition-all duration-300 ${
                 scrolled
@@ -388,10 +446,12 @@ export default function Navbar() {
 
                     {/* MOBILE MENU BUTTON */}
                     <button
+                        ref={mobileMenuButtonRef}
                         type="button"
                         aria-label={open ? 'Tutup navigasi' : 'Buka navigasi'}
                         aria-expanded={open}
-                        onClick={() => setOpen(!open)}
+                        aria-controls="mobile-navigation"
+                        onClick={() => setOpen((isOpen) => !isOpen)}
                         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-pill border transition md:hidden ${
                             scrolled
                                 ? 'border-white/15 bg-white/5 text-white hover:border-primary-500/50 hover:bg-primary-500/15'
@@ -420,8 +480,11 @@ export default function Navbar() {
 
                 {/* MOBILE NAVIGATION */}
                 {open && (
-                    <div
-                        className={`border-t px-5 py-5 md:hidden ${
+                    <nav
+                        id="mobile-navigation"
+                        ref={mobileNavigationRef}
+                        aria-label="Navigasi seluler"
+                        className={`rounded-b-xl border-t px-5 py-5 md:hidden ${
                             scrolled
                                 ? 'border-white/10 bg-charcoal-800'
                                 : 'border-primary-200/60 bg-surface-warm'
@@ -507,7 +570,7 @@ export default function Navbar() {
                                     <Button
                                         href="/splash-login"
                                         onClick={() => setOpen(false)}
-                                        className="w-full"
+                                        className="w-full !rounded-xl"
                                     >
                                         Masuk ke Sistem{' '}
                                         <Icon
@@ -518,10 +581,11 @@ export default function Navbar() {
                                 )}
                             </div>
                         </div>
-                    </div>
+                    </nav>
                 )}
             </div>
                 </header>
+                </>
             )}
         </LogoutAction>
     );

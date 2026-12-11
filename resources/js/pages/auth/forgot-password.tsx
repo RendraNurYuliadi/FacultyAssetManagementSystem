@@ -97,25 +97,7 @@ export default function ForgotPassword({ status }: Props) {
                             />
                         </form>
 
-                        {/* Back to Login */}
-                        <div className="mt-6 border-t border-orange-100 pt-4">
-                            <p className="text-center text-[13px] text-gray-500">
-                                Ingat password Anda?
-                            </p>
-
-                            <Link
-                                href="/login"
-                                className="group mx-auto mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-input border border-primary-200 bg-white text-sm font-semibold text-gray-800 transition-all duration-300 hover:border-primary-500 hover:bg-surface-warm hover:text-primary-600"
-                            >
-                                <Icon name="arrow-left" size={15} />
-                                <span>Kembali ke halaman login</span>
-                            </Link>
-                        </div>
-
-                        <AuthFooter />
-                        </div>
-
-                        <div className="auth-form-actions px-4 py-3 sm:px-12 sm:py-4 lg:px-14">
+                        <div className="auth-form-actions mt-4">
                             <button
                                 type="submit"
                                 form="forgot-password-form"
@@ -136,6 +118,24 @@ export default function ForgotPassword({ status }: Props) {
                                     )}
                                 </span>
                             </button>
+                        </div>
+
+                        {/* Back to Login */}
+                        <div className="mt-6 border-t border-orange-100 pt-4">
+                            <p className="text-center text-[13px] text-gray-500">
+                                Ingat password Anda?
+                            </p>
+
+                            <Link
+                                href="/login"
+                                className="group mx-auto mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-input border border-primary-200 bg-white text-sm font-semibold text-gray-800 transition-all duration-300 hover:border-primary-500 hover:bg-surface-warm hover:text-primary-600"
+                            >
+                                <Icon name="arrow-left" size={15} />
+                                <span>Kembali ke halaman login</span>
+                            </Link>
+                        </div>
+
+                        <AuthFooter />
                         </div>
                     </div>
 

@@ -1062,21 +1062,8 @@ export default function Register() {
                                     </div>
                                 </div>
                             </form>
-
-                            <div className="mt-6 flex items-center justify-center gap-1.5 text-[12px] text-gray-500">
-                                Sudah memiliki akun?
-                                <Link
-                                    href="/login"
-                                    className="font-semibold text-primary-600 transition hover:text-primary-500 hover:underline"
-                                >
-                                    Masuk sekarang
-                                </Link>
-                            </div>
-
-                            <AuthFooter />
                         </div>
 
-                        {/* Fixed Footer */}
                         <div className="auth-form-actions shrink-0 px-4 py-3 sm:px-9 sm:py-4">
                             <button
                                 type="submit"
@@ -1098,6 +1085,20 @@ export default function Register() {
                                     )}
                                 </span>
                             </button>
+                        </div>
+
+                        <div className="shrink-0 px-4 pb-4 sm:px-9">
+                            <div className="mt-4 flex items-center justify-center gap-1.5 text-[12px] text-gray-500">
+                                Sudah memiliki akun?
+                                <Link
+                                    href="/login"
+                                    className="font-semibold text-primary-600 transition hover:text-primary-500 hover:underline"
+                                >
+                                    Masuk sekarang
+                                </Link>
+                            </div>
+
+                            <AuthFooter />
                         </div>
                     </div>
 

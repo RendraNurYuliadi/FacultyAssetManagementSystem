@@ -315,7 +315,7 @@ export default function ContactSubmissions() {
                     ) : filteredSubmissions.length ? (
                         viewMode === 'card' ? (
                             <div
-                                className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 2xl:grid-cols-3"
+                                className="grid grid-cols-2 gap-4 p-5 2xl:grid-cols-3"
                             >
                                 {filteredSubmissions.map((submission) => (
                                     <button
@@ -442,7 +442,7 @@ export default function ContactSubmissions() {
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="contact-message-title"
-                        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+                        className="mobile-standard-detail-dialog max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
                     >
                         <div className="flex items-start justify-between gap-4 border-b border-neutral-100 p-5 sm:p-7">
                             <div className="min-w-0">

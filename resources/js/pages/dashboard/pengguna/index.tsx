@@ -978,6 +978,7 @@ export default function ManageUser() {
                             <button
                                 type="button"
                                 onClick={closeModal}
+                                aria-label="Tutup formulir pengguna"
                                 className="rounded-xl p-2 text-neutral-500 hover:bg-neutral-100"
                             >
                                 <Icon name="x" size={20} />
@@ -1138,7 +1139,7 @@ export default function ManageUser() {
                                             pengguna.
                                         </p>
                                     </div>
-                                    <div className="grid gap-3 sm:grid-cols-2">
+                                    <div className="grid grid-cols-2 gap-3">
                                         {borrowerOptions.map((option) => (
                                             <button
                                                 key={option.value}
@@ -1421,7 +1422,7 @@ export default function ManageUser() {
                                             Pilih tujuan peminjaman aset.
                                         </p>
                                     </div>
-                                    <div className="grid gap-3 sm:grid-cols-2">
+                                    <div className="grid grid-cols-2 gap-3">
                                         {[
                                             {
                                                 value: 'pribadi',

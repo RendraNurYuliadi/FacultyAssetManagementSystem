@@ -707,15 +707,18 @@ export default function DataRuangan() {
                     {viewMode === 'card' ? (
                         <div className={`grid gap-5 p-5 ${getAdaptiveAssetGridClass(paginatedRooms.length)}`}>
                             {paginatedRooms.map((room) => (
-                                <button key={room.id} type="button" onClick={() => setDetailRoom(room)} className={`group overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left transition duration-200 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${getAdaptiveAssetCardClass(paginatedRooms.length)}`}>
-                                    <div className="relative h-56 overflow-hidden bg-neutral-100">
+                                <button key={room.id} type="button" onClick={() => setDetailRoom(room)} className={`mobile-compact-card group overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left transition duration-200 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${getAdaptiveAssetCardClass(paginatedRooms.length)}`}>
+                                    <div className="mobile-compact-card-image relative h-56 overflow-hidden bg-neutral-100">
                                         <FallbackImage src={room.images[0]} fallback="asset" alt={room.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                                         <div className="absolute left-3 top-3">
-                                            <AssetClassificationBadge value={room.type} />
+                                            <AssetClassificationBadge
+                                                value={room.type}
+                                                iconOnlyOnMobile
+                                            />
                                         </div>
                                         {room.images.length > 1 && <div className="absolute bottom-3 right-3 rounded-lg bg-black/60 px-2.5 py-1.5 text-[11px] font-medium text-white backdrop-blur">+{room.images.length - 1} foto</div>}
                                     </div>
-                                    <div className="space-y-4 p-5">
+                                    <div className="mobile-compact-card-content space-y-3 p-5">
                                         <div>
                                             <p className="text-[11px] font-medium tracking-wide text-neutral-400">{room.code}</p>
                                             <h3 className="mt-1 line-clamp-1 text-base font-bold text-neutral-900">{room.name}</h3>
@@ -1024,6 +1027,7 @@ export default function DataRuangan() {
                             <button
                                 type="button"
                                 onClick={closeModal}
+                                aria-label="Tutup formulir ruangan"
                                 className="rounded-xl p-2 text-neutral-500 hover:bg-neutral-100"
                             >
                                 <Icon name="x" size={20} />
@@ -1508,7 +1512,7 @@ export default function DataRuangan() {
                         }
                     }}
                 >
-                    <div className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                    <div className="mobile-standard-detail-dialog flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                         <div className="flex items-center justify-between border-b border-neutral-100 px-6 py-5">
                             <div>
                                 <h2 className="font-bold text-neutral-950">
@@ -1523,6 +1527,7 @@ export default function DataRuangan() {
                             <button
                                 type="button"
                                 onClick={() => setDetailRoom(null)}
+                                aria-label="Tutup detail ruangan"
                                 className="rounded-xl p-2 hover:bg-neutral-100"
                             >
                                 <Icon name="x" size={19} />

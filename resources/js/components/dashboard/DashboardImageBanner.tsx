@@ -49,12 +49,9 @@ export default function DashboardImageBanner({
             {icon && (
                 <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-5 right-5 z-0 flex size-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-primary-300/50 sm:top-7 sm:right-7 sm:size-16"
+                    className="pointer-events-none absolute top-3 right-3 z-0 flex size-10 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-primary-300/50 md:top-7 md:right-7 md:size-16"
                 >
-                    <Icon
-                        name={icon}
-                        className="h-7 w-7 sm:h-8 sm:w-8"
-                    />
+                    <Icon name={icon} className="h-5 w-5 md:h-8 md:w-8" />
                 </div>
             )}
             {children}

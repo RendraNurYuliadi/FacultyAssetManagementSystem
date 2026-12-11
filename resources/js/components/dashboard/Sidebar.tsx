@@ -142,11 +142,11 @@ export default function Sidebar({
             )}
 
             <aside
-                className={`fixed inset-y-3 left-3 z-50 flex h-[calc(100dvh-1.5rem)] w-[min(86vw,270px)] flex-col rounded-card border border-charcoal-700 bg-charcoal-900 text-white shadow-[0_20px_60px_rgba(36,36,36,0.22)] transition-[width,transform] duration-300 ease-in-out lg:sticky lg:inset-y-auto lg:top-4 lg:left-auto lg:z-50 lg:my-4 lg:mr-0 lg:ml-4 lg:h-[calc(100dvh-2rem)] lg:translate-x-0 ${isCollapsed ? 'lg:w-[82px]' : 'lg:w-[270px]'} ${mobileOpen ? 'translate-x-0' : '-translate-x-[calc(100%_+_0.75rem)] lg:translate-x-0'} `}
+                className={`dashboard-mobile-sidebar fixed inset-y-3 left-3 z-50 flex h-[calc(100dvh-1.5rem)] w-[min(86vw,270px)] flex-col rounded-card border border-charcoal-700 bg-charcoal-900 text-white shadow-[0_20px_60px_rgba(36,36,36,0.22)] transition-[width,transform] duration-300 ease-in-out lg:sticky lg:inset-y-auto lg:top-4 lg:left-auto lg:z-50 lg:my-4 lg:mr-0 lg:ml-4 lg:h-[calc(100dvh-2rem)] lg:translate-x-0 ${isCollapsed ? 'lg:w-[82px]' : 'lg:w-[270px]'} ${mobileOpen ? 'translate-x-0' : '-translate-x-[calc(100%_+_0.75rem)] lg:translate-x-0'} `}
             >
                 {/* Logo: fixed at top */}
                 <div
-                    className={`flex h-[76px] shrink-0 items-center rounded-t-card border-b border-white/10 ${
+                    className={`dashboard-sidebar-header flex h-[76px] shrink-0 items-center rounded-t-card border-b border-white/10 ${
                         isCollapsed
                             ? 'justify-center px-3'
                             : 'justify-between px-5'
@@ -208,7 +208,7 @@ export default function Sidebar({
 
                 {/* Scrollable menu area only */}
                 <div
-                    className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-5"
+                    className="dashboard-sidebar-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-5"
                     style={{
                         scrollbarWidth: 'thin',
                         scrollbarColor: '#e6cbb2 transparent',
@@ -217,14 +217,14 @@ export default function Sidebar({
                     {sections.map((section, sectionIndex) => (
                         <div
                             key={section.label}
-                            className={
+                            className={`dashboard-sidebar-section ${
                                 sectionIndex > 0
                                     ? 'mt-5 border-t border-white/10 pt-5'
                                     : ''
-                            }
+                            }`}
                         >
                             <p
-                                className={`mb-3 px-3 text-[10px] font-bold tracking-[0.16em] text-neutral-500 ${
+                                className={`dashboard-sidebar-section-title mb-3 px-3 text-[10px] font-bold tracking-[0.16em] text-neutral-500 ${
                                     isCollapsed ? 'text-center' : ''
                                 }`}
                             >
@@ -256,7 +256,7 @@ export default function Sidebar({
                     )}
                 </div>
 
-                <div className="shrink-0 rounded-b-card border-t border-white/10 p-3">
+                <div className="dashboard-sidebar-footer shrink-0 rounded-b-card border-t border-white/10 p-3">
                     <LogoutAction
                         user={{
                             name: auth.user?.name ?? 'Pengguna',
@@ -277,7 +277,7 @@ export default function Sidebar({
                                         : undefined
                                 }
                                 aria-label="Keluar dari akun"
-                                className={`flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-white/10 text-sm font-semibold text-neutral-300 transition hover:border-red-400/40 hover:bg-red-500/10 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 active:border-red-500/50 active:bg-red-500/15 active:text-red-300 ${
+                                className={`dashboard-sidebar-logout flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-white/10 text-sm font-semibold text-neutral-300 transition hover:border-red-400/40 hover:bg-red-500/10 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 active:border-red-500/50 active:bg-red-500/15 active:text-red-300 ${
                                     isCollapsed ? 'px-0' : 'px-4'
                                 }`}
                             >

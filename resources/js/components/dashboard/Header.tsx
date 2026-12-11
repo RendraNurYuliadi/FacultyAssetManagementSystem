@@ -20,22 +20,22 @@ export default function Header({ onOpenSidebar }: Props) {
 
     return (
         <header className="sticky top-0 z-30 bg-white px-3 pt-3 sm:px-6 sm:pt-4 lg:px-8">
-            <div className="flex h-14 w-full shrink-0 items-center justify-between gap-2 rounded-card border border-white/10 bg-charcoal-900 px-2.5 text-white shadow-xl shadow-black/15 sm:h-[76px] sm:gap-4 sm:px-6 lg:px-8">
-                <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="dashboard-header-bar flex h-14 w-full shrink-0 items-center justify-between gap-2 rounded-card border border-white/10 bg-charcoal-900 px-2.5 text-white shadow-xl shadow-black/15 sm:h-[76px] sm:gap-4 sm:px-6 lg:px-8">
+                <div className="flex h-full min-w-0 flex-1 items-center gap-3">
                     <button
                         type="button"
                         onClick={onOpenSidebar}
                         aria-label="Buka menu navigasi"
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-500 text-white transition hover:bg-primary-600 sm:h-12 sm:w-12 lg:hidden"
+                        className="dashboard-header-control flex h-11 w-11 shrink-0 items-center justify-center self-center rounded-xl bg-primary-500 text-white transition hover:bg-primary-600 sm:h-12 sm:w-12 lg:hidden"
                     >
                         <Icon name="menu" size={20} />
                     </button>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 self-center">
                         <Breadcrumb />
                     </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                <div className="flex h-full shrink-0 items-center gap-1 sm:gap-2">
                     <form
                         role="search"
                         action="/dashboard/aset/katalog"
@@ -94,7 +94,7 @@ export default function Header({ onOpenSidebar }: Props) {
                             }
                             aria-expanded={mobileSearchOpen}
                             onClick={() => setMobileSearchOpen((open) => !open)}
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white/80 transition hover:bg-white/10 hover:text-white sm:h-12 sm:w-12"
+                            className="dashboard-header-control flex h-11 w-11 shrink-0 items-center justify-center self-center rounded-xl border border-white/10 bg-white/5 text-white/80 transition hover:bg-white/10 hover:text-white sm:h-12 sm:w-12"
                         >
                             {mobileSearchOpen ? (
                                 <Icon

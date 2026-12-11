@@ -69,7 +69,7 @@ export default function DashboardMetricCard({
 
     return (
         <article
-            className={`group relative isolate overflow-hidden rounded-2xl border bg-gradient-to-br ${tone.surface} ${tone.border} p-3 shadow-[0_10px_28px_rgba(0,0,0,0.07)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(0,0,0,0.14)] sm:p-5`}
+            className={`dashboard-metric-card group relative isolate overflow-hidden rounded-2xl border bg-gradient-to-br ${tone.surface} ${tone.border} p-3 shadow-[0_10px_28px_rgba(0,0,0,0.07)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(0,0,0,0.14)] sm:p-5`}
         >
             <div
                 className={`pointer-events-none absolute inset-0 -z-10 opacity-[0.1] transition-opacity group-hover:opacity-[0.16] ${tone.motif}`}
@@ -82,30 +82,30 @@ export default function DashboardMetricCard({
             <div className="pointer-events-none absolute -right-8 -top-10 -z-10 size-28 rounded-full border border-current opacity-10 transition-transform duration-500 group-hover:scale-125" />
 
             <div className="flex items-center justify-between gap-2">
-                <p className={`text-xs font-medium sm:text-sm ${tone.label}`}>
+                <p className={`dashboard-metric-card-label text-xs font-medium sm:text-sm ${tone.label}`}>
                     {label}
                 </p>
-                <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg sm:size-9 sm:rounded-xl ${tone.icon}`}>
+                <span className={`dashboard-metric-card-icon flex size-8 shrink-0 items-center justify-center rounded-lg sm:size-9 sm:rounded-xl ${tone.icon}`}>
                     <Icon name={icon} size={17} />
                 </span>
             </div>
 
-            <p className={`mt-2 text-xl font-bold tracking-tight sm:mt-3 sm:text-3xl ${tone.value}`}>
+            <p className={`dashboard-metric-card-value mt-2 text-xl font-bold tracking-tight sm:mt-3 sm:text-3xl ${tone.value}`}>
                 {typeof value === 'number' ? value.toLocaleString('id-ID') : value}
             </p>
 
             {description && (
-                <p className={`mt-1 text-xs ${tone.description}`}>
+                <p className={`dashboard-metric-card-description mt-1 text-xs ${tone.description}`}>
                     {description}
                 </p>
             )}
 
-            <div className="mt-3 flex items-center justify-between gap-2 sm:mt-4">
-                <span className={`rounded-full border px-2.5 py-1 text-[9px] font-semibold tracking-wide ${tone.badge}`}>
+            <div className="dashboard-metric-card-footer mt-3 flex items-center justify-between gap-2 sm:mt-4">
+                <span className={`dashboard-metric-card-badge rounded-full border px-2.5 py-1 text-[9px] font-semibold tracking-wide ${tone.badge}`}>
                     FAMS
                 </span>
                 {trend && (
-                    <span className={`truncate rounded-full border px-2.5 py-1 text-[9px] font-medium ${tone.trend}`}>
+                    <span className={`dashboard-metric-card-badge truncate rounded-full border px-2.5 py-1 text-[9px] font-medium ${tone.trend}`}>
                         {trend}
                     </span>
                 )}

@@ -50,7 +50,7 @@ export default function LandingArticleModal({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="article-modal-title"
-                className="relative grid h-[min(92vh,900px)] w-full max-w-7xl grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-3xl border border-orange-100 bg-white shadow-[0_30px_100px_rgba(0,0,0,0.25)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:grid-rows-1"
+                className="mobile-standard-detail-dialog relative grid h-[min(92vh,900px)] w-full max-w-7xl grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-3xl border border-orange-100 bg-white shadow-[0_30px_100px_rgba(0,0,0,0.25)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:grid-rows-1"
             >
                 <button
                     type="button"

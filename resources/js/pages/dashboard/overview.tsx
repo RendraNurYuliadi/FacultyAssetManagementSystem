@@ -226,7 +226,6 @@ export default function DashboardOverview() {
         <DashboardLayout>
             <div className="space-y-6">
                 <DashboardPageBanner
-                    eyebrow="Peta Penggunaan FAMS"
                     title="Overview Sistem"
                     description="Pelajari alur kerja setiap role dan lanjutkan langsung ke menu yang sesuai."
                     icon="workflow"
@@ -279,7 +278,7 @@ export default function DashboardOverview() {
                             </div>
                         </div>
 
-                        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-3">
                             {flow.steps.map((step, index) => {
                                 const featured = index === 2;
                                 const dark = index === 3;

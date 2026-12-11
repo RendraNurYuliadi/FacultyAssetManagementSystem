@@ -366,7 +366,7 @@ export default function PengembalianPage() {
                     {formOpen &&
                         createPortal(
                             <div
-                                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-6"
+                                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-2 backdrop-blur-sm sm:p-6"
                                 onMouseDown={(event) => {
                                     if (
                                         event.target === event.currentTarget &&
@@ -378,7 +378,7 @@ export default function PengembalianPage() {
                             >
                                 <form
                                     onSubmit={submitReturn}
-                                    className="flex max-h-[94vh] w-full max-w-[1600px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+                                    className="mobile-roomy-dialog flex max-h-[94vh] w-full max-w-[1600px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
                                 >
                                     <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-4 sm:px-7">
                                         <div>
@@ -413,7 +413,7 @@ export default function PengembalianPage() {
                                                 </p>
                                             </div>
                                             <div className="max-h-[280px] overflow-y-auto overscroll-contain pr-2 2xl:max-h-[250px]">
-                                                <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+                                                <div className="mobile-two-column-card-grid grid grid-cols-2 gap-3 2xl:grid-cols-3">
                                                     {borrowings.map((borrowing) => {
                                                         const selected =
                                                             borrowing.id ===
@@ -436,7 +436,7 @@ export default function PengembalianPage() {
                                                                         false,
                                                                     );
                                                                 }}
-                                                                className={`rounded-2xl border p-4 text-left transition ${
+                                                                className={`mobile-compact-card rounded-2xl border p-4 text-left transition ${
                                                                     selected
                                                                         ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-500'
                                                                         : 'border-neutral-200 bg-white hover:border-primary-300 hover:bg-primary-50/40'
@@ -542,7 +542,7 @@ export default function PengembalianPage() {
 
                                                     {assetListExpanded ? (
                                                         <div className="mt-4 max-h-[440px] overflow-y-auto overscroll-contain pr-2">
-                                                            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                                            <div className="mobile-two-column-card-grid grid grid-cols-2 gap-3 lg:grid-cols-3">
                                                                 {selectedBorrowing.assets.map(
                                                                     (asset) => (
                                                                     <article
@@ -551,7 +551,7 @@ export default function PengembalianPage() {
                                                                         }
                                                                         className="overflow-hidden rounded-2xl border border-gray-200 bg-white"
                                                                     >
-                                                                        <div className="relative h-40 overflow-hidden bg-gray-100">
+                                                                        <div className="mobile-compact-card-image relative h-28 overflow-hidden bg-gray-100 sm:h-40">
                                                                             <FallbackImage
                                                                                 src={
                                                                                     asset.image
@@ -564,14 +564,16 @@ export default function PengembalianPage() {
                                                                             />
                                                                             <AssetClassificationBadge
                                                                                 value={asset.type}
+                                                                                iconOnlyOnMobile
                                                                                 className="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold shadow-sm"
                                                                             />
                                                                             <StatusBadge
                                                                                 status="Dipinjam"
+                                                                                iconOnlyOnMobile
                                                                                 className="absolute top-3 right-3 rounded-full px-2.5 py-1 text-[10px] font-semibold shadow-sm"
                                                                             />
                                                                         </div>
-                                                                        <div className="space-y-3 p-4">
+                                                                        <div className="mobile-compact-card-content space-y-2 p-2.5 sm:space-y-3 sm:p-4">
                                                                             <div>
                                                                                 <p className="text-[10px] font-medium tracking-wide text-gray-400">
                                                                                     {
@@ -1112,7 +1114,7 @@ export default function PengembalianPage() {
                             }
                         }}
                     >
-                        <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                        <div className="mobile-standard-detail-dialog flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                             <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-4 sm:px-7">
                                 <div>
                                     <h2 className="text-lg font-bold text-neutral-900">
@@ -1126,9 +1128,9 @@ export default function PengembalianPage() {
                                 <button
                                     type="button"
                                     onClick={() => setSelectedReturn(null)}
-                                    className="rounded-lg px-3 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100"
+                                    aria-label="Tutup detail pengembalian"
                                 >
-                                    Tutup
+                                    <Icon name="close" size={18} />
                                 </button>
                             </div>
                             <div className="space-y-5 overflow-y-auto p-5 sm:p-7">

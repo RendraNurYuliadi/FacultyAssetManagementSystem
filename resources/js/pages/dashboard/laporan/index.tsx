@@ -589,7 +589,7 @@ function ReportBarChart({
     ];
 
     return (
-        <section className="rounded-2xl border border-primary-200 bg-white p-5 shadow-sm">
+        <section className="w-full min-w-0 rounded-2xl border border-primary-200 bg-white p-5 shadow-sm">
             <h3 className="text-sm font-bold text-text-primary">{title}</h3>
             <p className="mt-1 text-xs text-text-secondary">{description}</p>
             {items.length ? (
@@ -658,14 +658,14 @@ function MonthlyActivityChart({
     ];
 
     return (
-        <section className="rounded-2xl border border-primary-200 bg-white p-5 shadow-sm">
+        <section className="w-full min-w-0 rounded-2xl border border-primary-200 bg-white p-5 shadow-sm">
             <h3 className="text-sm font-bold text-text-primary">
                 Aktivitas 6 Bulan Terakhir
             </h3>
             <p className="mt-1 text-xs text-text-secondary">
                 Jumlah transaksi dan penanganan berdasarkan tanggal data.
             </p>
-            <div className="mt-5 grid grid-cols-6 items-end gap-3" role="img">
+            <div className="mt-5 grid min-w-0 grid-cols-6 items-end gap-2 sm:gap-3" role="img">
                 {months.map((month) => {
                     const total =
                         month.borrowings +
@@ -674,7 +674,7 @@ function MonthlyActivityChart({
                     return (
                         <div
                             key={month.label}
-                            className="flex flex-col items-center gap-2"
+                            className="flex min-w-0 flex-col items-center gap-2"
                         >
                             <span className="text-[10px] font-semibold text-text-secondary">
                                 {total}
@@ -2083,7 +2083,7 @@ export default function ReportDashboard({
                     </div>
 
                     {activeTab === 'overview' ? (
-                        <div className="grid gap-5 p-5 xl:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-5 p-5 xl:grid-cols-2">
                             <ReportBarChart
                                 title="Status Aset"
                                 description="Jumlah aset per status ketersediaan."
@@ -2139,7 +2139,7 @@ export default function ReportDashboard({
                         <EmptyReport loading noRows={false} />
                     ) : (
                         <div className="space-y-5 p-5">
-                            <div className="grid gap-5 xl:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
                                 {(activeTab === 'activity'
                                     ? sectionCharts.activity ?? []
                                     : sectionCharts[activeTab] ?? []

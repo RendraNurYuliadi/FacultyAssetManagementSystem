@@ -753,17 +753,21 @@ export default function DataBarang() {
                                     key={item.id}
                                     type="button"
                                     onClick={() => setDetailItem(item)}
-                                    className={`group overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left transition duration-200 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${getAdaptiveAssetCardClass(paginatedItems.length)}`}
+                                    className={`mobile-compact-card group overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left transition duration-200 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${getAdaptiveAssetCardClass(paginatedItems.length)}`}
                                 >
-                                    <div className="relative h-56 overflow-hidden bg-neutral-100">
+                                    <div className="mobile-compact-card-image relative h-56 overflow-hidden bg-neutral-100">
                                         <FallbackImage src={item.images[0]} fallback="asset" alt={item.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                                         <div className="absolute left-3 top-3">
                                             <AssetClassificationBadge
                                                 value={item.category}
+                                                iconOnlyOnMobile
                                             />
                                         </div>
                                         <div className="absolute right-3 top-3">
-                                            <StatusBadge status={item.status} />
+                                            <StatusBadge
+                                                status={item.status}
+                                                iconOnlyOnMobile
+                                            />
                                         </div>
                                         {item.images.length > 1 && (
                                             <div className="absolute bottom-3 right-3 rounded-lg bg-black/60 px-2.5 py-1.5 text-[11px] font-medium text-white backdrop-blur">
@@ -771,7 +775,7 @@ export default function DataBarang() {
                                             </div>
                                         )}
                                     </div>
-                                    <div className="space-y-4 p-5">
+                                    <div className="mobile-compact-card-content space-y-3 p-5">
                                         <div>
                                             <p className="text-[11px] font-medium tracking-wide text-neutral-400">{item.code}</p>
                                             <h3 className="mt-1 line-clamp-1 text-base font-bold text-neutral-900">{item.name}</h3>
@@ -1056,6 +1060,7 @@ export default function DataBarang() {
                             <button
                                 type="button"
                                 onClick={closeModal}
+                                aria-label="Tutup formulir barang"
                                 className="rounded-xl p-2 text-neutral-500 hover:bg-neutral-100"
                             >
                                 <Icon name="x" size={20} />
@@ -1511,7 +1516,7 @@ export default function DataBarang() {
                         }
                     }}
                 >
-                    <div className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                    <div className="mobile-standard-detail-dialog flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                         <div className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-5 py-4 sm:px-6">
                             <div>
                                 <h2 className="font-bold text-neutral-950">
@@ -1525,6 +1530,7 @@ export default function DataBarang() {
                             <button
                                 type="button"
                                 onClick={() => setDetailItem(null)}
+                                aria-label="Tutup detail barang"
                                 className="rounded-xl p-2 text-neutral-500 hover:bg-neutral-100"
                             >
                                 <Icon name="x" size={19} />
@@ -1565,7 +1571,7 @@ export default function DataBarang() {
                                     Informasi Umum
                                 </h4>
 
-                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div className="grid grid-cols-2 gap-3">
                                     <DetailBox label="Kode Barang" value={detailItem.code} />
                                     <DetailBox label="Nama Barang" value={detailItem.name} />
                                     <DetailBox

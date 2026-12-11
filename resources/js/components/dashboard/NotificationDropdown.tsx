@@ -122,14 +122,14 @@ export default function NotificationDropdown() {
     }
 
     return (
-        <div className="relative">
+        <div className="relative flex h-full items-center">
             <button
                 type="button"
                 onClick={() => setOpen(!open)}
                 aria-label={`Notifikasi${unreadCount ? `, ${unreadCount} belum dibaca` : ''}`}
                 aria-expanded={open}
                 aria-haspopup="dialog"
-                className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/10 hover:text-white sm:h-12 sm:w-12"
+                className="dashboard-header-control relative flex h-11 w-11 items-center justify-center self-center rounded-xl border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/10 hover:text-white sm:h-12 sm:w-12"
             >
                 <Icon name="bell" size={20} />
                 {unreadCount > 0 && (
@@ -154,7 +154,7 @@ export default function NotificationDropdown() {
                             role="dialog"
                             aria-modal="true"
                             aria-labelledby="notification-modal-title"
-                            className="w-full max-w-lg overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl"
+                            className="mobile-popup-dialog w-full max-w-lg overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl"
                         >
                             <div className="flex items-center justify-between gap-2 border-b border-neutral-100 px-4 py-4 sm:px-5">
                                 <div>
@@ -280,7 +280,7 @@ export default function NotificationDropdown() {
                                     role="dialog"
                                     aria-modal="true"
                                     aria-labelledby="notification-detail-title"
-                                    className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xl"
+                                    className="mobile-standard-detail-dialog w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xl"
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <div>

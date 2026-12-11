@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Icon from '../Icon';
 import {
     managementErrorMessage,
     managementRequest,
@@ -57,8 +58,9 @@ export default function ClearManagementDataButton({
                     setConfirmation('');
                     setIsOpen(true);
                 }}
-                className="inline-flex items-center justify-center rounded-xl border border-red-200 bg-white px-4 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-50"
+                className="mobile-standard-action-button inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-50"
             >
+                <Icon name="trash-2" size={14} />
                 Hapus Semua
             </button>
 

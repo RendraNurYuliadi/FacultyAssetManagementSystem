@@ -1635,20 +1635,21 @@ export default function PeminjamanIndex() {
 
                         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.9fr)]">
                             <div className="min-w-0">
-                        <div className="mb-5 grid grid-cols-2 gap-3">
+                        <div className="borrowing-asset-type-grid mb-5 grid grid-cols-2 gap-3">
                             {(['Barang', 'Ruangan'] as AssetType[]).map(
                                 (type) => (
                                     <button
                                         type="button"
                                         key={type}
+                                        aria-label={type}
                                         onClick={() => changeAssetType(type)}
-                                        className={`flex items-center gap-3 rounded-xl border p-4 text-left transition ${
+                                        className={`borrowing-asset-type-option flex items-center gap-3 rounded-xl border p-4 text-left transition ${
                                             form.assetType === type
                                                 ? 'border-gray-900 bg-gray-50 ring-1 ring-gray-900'
                                                 : 'border-gray-200 hover:bg-gray-50'
                                         }`}
                                     >
-                                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-gray-600 shadow-sm">
+                                        <div className="borrowing-asset-type-icon flex h-10 w-10 items-center justify-center rounded-xl bg-white text-gray-600 shadow-sm">
                                             <Icon
                                                 name={
                                                     type === 'Barang'
@@ -1658,7 +1659,7 @@ export default function PeminjamanIndex() {
                                                 size={20}
                                             />
                                         </div>
-                                        <div>
+                                        <div className="borrowing-asset-type-copy">
                                             <p className="text-sm font-semibold text-gray-800">
                                                 {type}
                                             </p>
@@ -1690,7 +1691,7 @@ export default function PeminjamanIndex() {
                                 <Icon
                                     name="search"
                                     size={16}
-                                    className="absolute top-1/2 left-3.5 -translate-y-1/2 text-gray-400"
+                                    className="borrowing-asset-search-icon absolute top-1/2 left-3.5 -translate-y-1/2 text-gray-400"
                                 />
                                 <input
                                     type="search"
@@ -1699,7 +1700,7 @@ export default function PeminjamanIndex() {
                                         setAssetSearch(event.target.value)
                                     }
                                     placeholder={`Cari ${form.assetType.toLowerCase()}...`}
-                                    className="h-10 w-full rounded-xl border border-gray-200 bg-white pr-3 pl-10 text-xs text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-gray-400 focus:ring-2 focus:ring-gray-200"
+                                    className="borrowing-asset-search-input h-10 w-full rounded-xl border border-gray-200 bg-white pr-3 pl-10 text-xs text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-gray-400 focus:ring-2 focus:ring-gray-200"
                                 />
                             </label>
                         </div>
@@ -1714,7 +1715,7 @@ export default function PeminjamanIndex() {
                             </div>
                         ) : (
                         <div className="max-h-[440px] overflow-y-auto overscroll-contain pr-2">
-                            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            <div className="mobile-two-column-card-grid grid grid-cols-2 gap-3 lg:grid-cols-3">
                                 {filteredBorrowableAssets.map((asset) => {
                                     const selectedAsset =
                                         form.selectedAssets.find(
@@ -1725,13 +1726,13 @@ export default function PeminjamanIndex() {
                                     return (
                                     <article
                                         key={asset.id}
-                                        className={`overflow-hidden rounded-2xl border bg-white transition ${
+                                        className={`mobile-compact-card overflow-hidden rounded-2xl border bg-white transition ${
                                             selectedAsset
                                                 ? 'border-gray-900 ring-1 ring-gray-900 shadow-md'
                                                 : 'border-gray-200 hover:border-gray-400 hover:shadow-md'
                                         }`}
                                     >
-                                        <div className="relative h-40 overflow-hidden bg-gray-100">
+                                        <div className="mobile-compact-card-image relative h-28 overflow-hidden bg-gray-100 sm:h-40">
                                             <FallbackImage
                                                 src={asset.image}
                                                 fallback="asset"
@@ -1740,15 +1741,17 @@ export default function PeminjamanIndex() {
                                             />
                                             <AssetClassificationBadge
                                                 value={asset.type}
+                                                iconOnlyOnMobile
                                                 className="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold shadow-sm"
                                             />
                                             <StatusBadge
                                                 status="Tersedia"
+                                                iconOnlyOnMobile
                                                 className="absolute top-3 right-3 rounded-full px-2.5 py-1 text-[10px] font-semibold shadow-sm"
                                             />
                                         </div>
 
-                                        <div className="space-y-3 p-4">
+                                        <div className="mobile-compact-card-content space-y-2 p-2.5 sm:space-y-3 sm:p-4">
                                             <div>
                                                 <p className="text-[10px] font-medium tracking-wide text-gray-400">
                                                     {asset.code}
@@ -1864,18 +1867,21 @@ export default function PeminjamanIndex() {
                                             ) : (
                                                 <button
                                                     type="button"
+                                                    aria-label="Pinjam aset"
                                                     onClick={() =>
                                                         addBorrowableAsset(
                                                             asset,
                                                         )
                                                     }
-                                                    className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary-500 text-xs font-semibold text-white transition hover:bg-primary-600"
+                                                    className="borrowing-add-asset-button flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary-500 text-xs font-semibold text-white transition hover:bg-primary-600"
                                                 >
                                                     <Icon
                                                         name="plus"
                                                         size={15}
                                                     />
-                                                    Pinjam aset
+                                                    <span className="borrowing-add-asset-label">
+                                                        Pinjam aset
+                                                    </span>
                                                 </button>
                                             )}
                                         </div>
@@ -2229,7 +2235,7 @@ export default function PeminjamanIndex() {
                             description="Periksa kembali data yang telah diisi sebelum mengirim pengajuan."
                         />
 
-                        <div className="grid gap-5 xl:grid-cols-2">
+                        <div className="mobile-two-column-card-grid grid gap-5 xl:grid-cols-2">
                             <div className="rounded-xl border border-gray-200 p-4">
                                 <div className="mb-3 flex items-center justify-between">
                                     <h4 className="text-sm font-semibold text-gray-800">
@@ -2620,7 +2626,7 @@ export default function PeminjamanIndex() {
                                     </div>
                                 </div>
 
-                                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                                <div className="mt-4 grid grid-cols-2 gap-3">
                                     {form.selectedAssets.map((asset) => (
                                         <div
                                             key={asset.id}
@@ -3085,18 +3091,18 @@ export default function PeminjamanIndex() {
             {modalOpen &&
                 createPortal(
                     <div
-                        className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-950/50 p-3 backdrop-blur-sm sm:p-5"
+                        className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-950/50 p-2 backdrop-blur-sm sm:p-5"
                         onMouseDown={(event) => {
                             if (event.target === event.currentTarget) {
                                 requestCloseModal();
                             }
                         }}
                     >
-                        <div className="flex max-h-[94vh] w-full max-w-[1600px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                        <div className="mobile-roomy-dialog flex max-h-[94vh] w-full max-w-[1600px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                             {/* Modal Header */}
-                            <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-5 py-4 sm:px-7">
+                            <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-3 py-2 md:px-7 md:py-4">
                                 <div>
-                                    <h2 className="text-lg font-semibold text-gray-900">
+                                    <h2 className="text-base font-semibold text-gray-900 md:text-lg">
                                         Pengajuan Peminjaman
                                     </h2>
                                     <p className="mt-1 text-xs text-gray-400">
@@ -3107,6 +3113,7 @@ export default function PeminjamanIndex() {
 
                                 <button
                                     onClick={requestCloseModal}
+                                    aria-label="Tutup formulir peminjaman"
                                     className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
                                 >
                                     <Icon name="x" size={19} />
@@ -3114,7 +3121,7 @@ export default function PeminjamanIndex() {
                             </div>
 
                             {/* Stepper */}
-                            <div className="shrink-0 border-b border-gray-100 px-5 py-4 sm:px-7">
+                            <div className="shrink-0 border-b border-gray-100 px-3 py-2 md:px-7 md:py-4">
                                 <div className="flex items-center justify-between">
                                     <p className="text-xs font-medium text-gray-500">
                                         Tahap {currentStep + 1} dari{' '}
@@ -3143,7 +3150,7 @@ export default function PeminjamanIndex() {
                                     />
                                 </div>
 
-                                <div className="mt-4 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+                                <div className="mt-2 grid grid-cols-6 gap-1 md:mt-4 md:gap-1.5">
                                     {steps.map((step, index) => (
                                         <button
                                             type="button"
@@ -3163,10 +3170,10 @@ export default function PeminjamanIndex() {
                                             disabled={index >= currentStep || !completedSteps.includes(index)}
                                             title={step.title}
                                             aria-label={`${step.title}${completedSteps.includes(index) ? ', selesai' : index === currentStep ? ', tahap aktif' : ', belum dimulai'}`}
-                                            className="group flex min-w-0 flex-col items-center gap-1.5 disabled:cursor-not-allowed"
+                                            className="mobile-stepper-button group flex min-w-0 flex-col items-center gap-1 disabled:cursor-not-allowed"
                                         >
                                             <span
-                                                className={`flex h-8 w-8 items-center justify-center rounded-full text-xs transition ${
+                                                className={`flex h-7 w-7 items-center justify-center rounded-full text-xs transition md:h-8 md:w-8 ${
                                                     index === currentStep
                                                         ? 'bg-gray-900 text-white'
                                                         : completedSteps.includes(index)
@@ -3177,7 +3184,7 @@ export default function PeminjamanIndex() {
                                                 {completedSteps.includes(index) ? (
                                                     <Icon
                                                         name="check"
-                                                        size={20}
+                                                        size={16}
                                                         strokeWidth={3}
                                                     />
                                                 ) : (
@@ -3189,7 +3196,7 @@ export default function PeminjamanIndex() {
                                             </span>
 
                                             <span
-                                                className={`hidden text-center text-[10px] leading-tight sm:block ${
+                                                className={`hidden text-center text-[10px] leading-tight md:block ${
                                                     index === currentStep
                                                         ? 'font-semibold text-gray-900'
                                                         : 'text-gray-400'
@@ -3202,25 +3209,25 @@ export default function PeminjamanIndex() {
                                 </div>
                             </div>
 
-                            <div className="shrink-0 border-b border-gray-100 px-5 py-3 sm:px-7">
-                                <div className="flex items-start gap-3 rounded-xl bg-gray-50 px-3.5 py-3">
+                            <div className="shrink-0 border-b border-gray-100 px-3 py-2 md:px-7 md:py-3">
+                                <div className="flex items-start gap-2 rounded-xl bg-gray-50 px-2.5 py-2 md:gap-3 md:px-3.5 md:py-3">
                                     <Icon
                                         name="info"
                                         size={16}
                                         className="mt-0.5 shrink-0 text-gray-600"
                                     />
                                     <div className="min-w-0">
-                                        <p className="text-xs font-semibold text-gray-800">
+                                        <p className="text-[11px] font-semibold leading-tight text-gray-800 md:text-xs">
                                             Langkah {currentStep + 1}:{' '}
                                             {steps[currentStep].description}
                                         </p>
                                         {currentStep < steps.length - 1 ? (
-                                            <p className="mt-1 text-[11px] text-gray-600">
+                                            <p className="mt-1 hidden text-[11px] text-gray-600 md:block">
                                                 Berikutnya:{' '}
                                                 {steps[currentStep + 1].title}.
                                             </p>
                                         ) : (
-                                            <p className="mt-1 text-[11px] text-gray-600">
+                                            <p className="mt-1 hidden text-[11px] text-gray-600 md:block">
                                                 Pengajuan baru diproses
                                                 setelah Anda memilih Kirim
                                                 Pengajuan.
@@ -3236,7 +3243,7 @@ export default function PeminjamanIndex() {
                                 className="flex min-h-0 flex-1 flex-col"
                             >
                                 {formError && (
-                                    <div className="shrink-0 px-5 pt-4 sm:px-7">
+                                    <div className="shrink-0 px-3 pt-2 md:px-7 md:pt-4">
                                         <div
                                             role="alert"
                                             className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
@@ -3279,12 +3286,12 @@ export default function PeminjamanIndex() {
                                     </div>
                                 )}
 
-                                <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-7">
+                                <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2 md:px-7 md:py-6">
                                     {renderStepContent()}
                                 </div>
 
                                 {/* Footer Navigation */}
-                                <div className="flex shrink-0 items-center justify-between gap-3 border-t border-gray-100 bg-white px-5 py-4 sm:px-7">
+                                <div className="flex shrink-0 items-center justify-between gap-2 border-t border-gray-100 bg-white px-3 py-2 md:gap-3 md:px-7 md:py-4">
                                     <button
                                         type="button"
                                         onClick={
@@ -3292,7 +3299,7 @@ export default function PeminjamanIndex() {
                                                 ? requestCloseModal
                                                 : goPrevious
                                         }
-                                        className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
+                                        className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-50 md:px-4 md:py-2.5 md:text-sm"
                                     >
                                         {currentStep === 0 ? (
                                             <>
@@ -3314,7 +3321,7 @@ export default function PeminjamanIndex() {
                                         <button
                                             type="button"
                                             onClick={goNext}
-                                            className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-600"
+                                            className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-3 py-2 text-xs font-medium text-white transition hover:bg-primary-600 md:px-5 md:py-2.5 md:text-sm"
                                         >
                                             Selanjutnya
                                             <Icon
@@ -3331,7 +3338,7 @@ export default function PeminjamanIndex() {
                                                     'loading' ||
                                                 hasAvailabilityConflict
                                             }
-                                            className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                            className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-3 py-2 text-xs font-medium text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50 md:px-5 md:py-2.5 md:text-sm"
                                         >
                                             <Icon name="send" size={16} />
                                             {submitting
@@ -3358,7 +3365,7 @@ export default function PeminjamanIndex() {
                             aria-modal="true"
                             aria-labelledby="cancel-borrowing-title"
                             aria-describedby="cancel-borrowing-description"
-                            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+                            className="mobile-confirmation-dialog w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
                         >
                             <h2
                                 id="cancel-borrowing-title"
@@ -3373,7 +3380,7 @@ export default function PeminjamanIndex() {
                                 Apakah Anda yakin ingin keluar dari formulir
                                 pengajuan? Data yang sudah diisi akan hilang.
                             </p>
-                            <div className="mt-6 flex justify-end gap-3">
+                            <div className="mobile-confirmation-actions mt-6 flex justify-end gap-3">
                                 <button
                                     type="button"
                                     onClick={() =>
@@ -3409,7 +3416,7 @@ export default function PeminjamanIndex() {
                             }
                         }}
                     >
-                        <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+                        <div className="mobile-standard-detail-dialog max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
                             <div className="flex items-center justify-between border-b border-gray-100 p-5">
                                 <div>
                                     <h2 className="font-semibold text-gray-900">
@@ -3422,6 +3429,7 @@ export default function PeminjamanIndex() {
 
                                 <button
                                     onClick={() => setDetailItem(null)}
+                                    aria-label="Tutup detail peminjaman"
                                     className="rounded-lg p-2 text-gray-400 hover:bg-gray-100"
                                 >
                                     <Icon name="x" size={19} />

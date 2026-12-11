@@ -392,7 +392,7 @@ export default function KatalogAset() {
                                     onCleared={() => setAssets([])}
                                 />
                             )}
-                            <div className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm text-neutral-600">
+                            <div className="asset-catalog-count-pill flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm text-neutral-600">
                                 <span className="h-2 w-2 rounded-full bg-neutral-800" />
                                 <span>{assets.length} aset terdaftar</span>
                             </div>
@@ -432,7 +432,7 @@ export default function KatalogAset() {
                                     setPage(1);
                                 }}
                                 placeholder="Cari kode, nama, sumber aset, atau lokasi..."
-                                className="w-full rounded-xl border border-neutral-200 bg-neutral-50 py-3 pl-10 pr-4 text-sm outline-none transition focus:border-neutral-500 focus:bg-white"
+                                className="asset-catalog-filter-control w-full rounded-xl border border-neutral-200 bg-neutral-50 py-3 pl-10 pr-4 text-sm outline-none transition focus:border-neutral-500 focus:bg-white"
                             />
                         </div>
 
@@ -442,7 +442,7 @@ export default function KatalogAset() {
                                 setCategoryFilter(event.target.value);
                                 setPage(1);
                             }}
-                            className="rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
+                            className="asset-catalog-filter-control rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
                         >
                             <option value="Semua">Semua Kategori</option>
                             <option value="Barang">Barang</option>
@@ -455,7 +455,7 @@ export default function KatalogAset() {
                                 setStatusFilter(value);
                                 setPage(1);
                             }}
-                            className="rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
+                            className="asset-catalog-filter-control rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
                             allValue="Semua"
                         >
                             <option value="Semua">Semua Status Ketersediaan</option>
@@ -479,8 +479,9 @@ export default function KatalogAset() {
                                 setStatusFilter('Semua');
                                 setPage(1);
                             }}
-                            className="rounded-xl border border-neutral-200 px-4 py-3 text-sm font-medium text-neutral-600 transition hover:bg-neutral-100"
+                            className="mobile-standard-action-button asset-catalog-reset-button inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 px-4 py-3 text-sm font-medium text-neutral-600 transition hover:bg-neutral-100"
                         >
+                            <Icon name="refresh-cw" size={14} />
                             Reset
                         </button>
                     </div>
@@ -533,7 +534,7 @@ export default function KatalogAset() {
                                 onClick={() => setSelectedAsset(asset)}
                                 className={`group overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left transition duration-200 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${getAdaptiveAssetCardClass(paginatedAssets.length)}`}
                             >
-                                <div className="relative h-56 overflow-hidden bg-neutral-100">
+                                <div className="mobile-compact-card-image relative h-36 overflow-hidden bg-neutral-100 sm:h-56">
                                     <FallbackImage
                                         src={asset.images[0]}
                                         fallback="asset"
@@ -542,11 +543,17 @@ export default function KatalogAset() {
                                     />
 
                                     <div className="absolute left-3 top-3">
-                                        <AssetClassificationBadge value={asset.category} />
+                                        <AssetClassificationBadge
+                                            value={asset.category}
+                                            iconOnlyOnMobile
+                                        />
                                     </div>
 
                                     <div className="absolute right-3 top-3">
-                                        <StatusBadge status={asset.status} />
+                                        <StatusBadge
+                                            status={asset.status}
+                                            iconOnlyOnMobile
+                                        />
                                     </div>
 
                                     {asset.images.length > 1 && (
@@ -556,32 +563,32 @@ export default function KatalogAset() {
                                     )}
                                 </div>
 
-                                <div className="space-y-4 p-5">
+                                <div className="mobile-compact-card-content space-y-3 p-3 sm:space-y-4 sm:p-5">
                                     <div>
-                                        <p className="text-[11px] font-medium tracking-wide text-neutral-400">
+                                        <p className="text-[9px] font-medium tracking-wide text-neutral-400 sm:text-[11px]">
                                             {asset.code}
                                         </p>
-                                        <h3 className="mt-1 line-clamp-1 text-base font-bold text-neutral-900">
+                                        <h3 className="mt-1 line-clamp-1 text-sm font-bold text-neutral-900 sm:text-base">
                                             {asset.name}
                                         </h3>
-                                        <p className="mt-1 line-clamp-1 text-xs text-neutral-500">
+                                        <p className="mt-1 line-clamp-1 text-[10px] text-neutral-500 sm:text-xs">
                                             {getAssetTypeName(asset)}
                                         </p>
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-3 border-y border-neutral-100 py-3">
+                                    <div className="grid grid-cols-2 gap-2 border-y border-neutral-100 py-2 sm:gap-3 sm:py-3">
                                         <div>
-                                            <p className="text-[11px] text-neutral-400">
+                                            <p className="text-[9px] text-neutral-400 sm:text-[11px]">
                                                 {asset.category === 'Barang' ? 'Jumlah' : 'Kapasitas data'}
                                             </p>
-                                            <p className="mt-1 text-sm font-semibold text-neutral-800">
+                                            <p className="mobile-card-value mt-1 text-xs font-semibold text-neutral-800 sm:text-sm">
                                                 {asset.category === 'Barang' ? `${asset.quantity} unit` : '1 ruangan'}
                                             </p>
                                         </div>
 
-                                        <div>
-                                            <p className="text-[11px] text-neutral-400">Kondisi</p>
-                                            <p className={`mt-1 text-sm font-semibold ${getConditionStyle(asset.condition)}`}>
+                                        <div className="min-w-0">
+                                            <p className="text-[9px] text-neutral-400 sm:text-[11px]">Kondisi</p>
+                                            <p className={`mobile-card-value mt-1 break-words text-xs font-semibold ${getConditionStyle(asset.condition)} sm:text-sm`}>
                                                 {asset.condition}
                                             </p>
                                         </div>
@@ -589,7 +596,7 @@ export default function KatalogAset() {
 
                                     <div className="flex items-center justify-between gap-3">
                                         <div className="min-w-0">
-                                            <p className="text-[11px] text-neutral-400">Lokasi</p>
+                                            <p className="text-[9px] text-neutral-400 sm:text-[11px]">Lokasi</p>
                                             <p className="mt-1 truncate text-xs font-medium text-neutral-700">
                                                 {getLocationName(asset)}
                                             </p>
@@ -647,7 +654,7 @@ export default function KatalogAset() {
                         aria-modal="true"
                         aria-labelledby="asset-detail-title"
                         onClick={(event) => event.stopPropagation()}
-                        className="relative flex max-h-[94vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+                        className="mobile-standard-detail-dialog relative flex max-h-[94vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
                     >
                         {/* Modal Header */}
                         <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-5 py-4 sm:px-7">

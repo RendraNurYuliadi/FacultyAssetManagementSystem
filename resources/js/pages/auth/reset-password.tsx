@@ -122,21 +122,7 @@ export default function ResetPassword({ email }: Props) {
 
                         </form>
 
-                        {/* Back to Login */}
-                        <div className="mt-6 border-t border-orange-100 pt-4">
-                            <Link
-                                href="/login"
-                                className="group mx-auto flex h-11 w-full items-center justify-center gap-2 rounded-input border border-primary-200 bg-white text-sm font-semibold text-gray-700 transition-all duration-300 hover:border-primary-500 hover:bg-surface-warm hover:text-primary-600"
-                            >
-                                <Icon name="arrow-left" size={15} />
-                                <span>Kembali ke login</span>
-                            </Link>
-                        </div>
-
-                        <AuthFooter />
-                        </div>
-
-                        <div className="auth-form-actions px-4 py-3 sm:px-12 sm:py-4 lg:px-14">
+                        <div className="auth-form-actions mt-4">
                             <button
                                 type="submit"
                                 form="reset-password-form"
@@ -157,6 +143,20 @@ export default function ResetPassword({ email }: Props) {
                                     )}
                                 </span>
                             </button>
+                        </div>
+
+                        {/* Back to Login */}
+                        <div className="mt-6 border-t border-orange-100 pt-4">
+                            <Link
+                                href="/login"
+                                className="group mx-auto flex h-11 w-full items-center justify-center gap-2 rounded-input border border-primary-200 bg-white text-sm font-semibold text-gray-700 transition-all duration-300 hover:border-primary-500 hover:bg-surface-warm hover:text-primary-600"
+                            >
+                                <Icon name="arrow-left" size={15} />
+                                <span>Kembali ke login</span>
+                            </Link>
+                        </div>
+
+                        <AuthFooter />
                         </div>
                     </div>
 

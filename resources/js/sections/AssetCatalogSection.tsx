@@ -329,7 +329,7 @@ function AssetDetailModal({
 
     return (
         <div
-            className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/65 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#171717]/75 p-2 backdrop-blur-md sm:p-4 lg:p-6"
             onMouseDown={(event) => {
                 if (event.target === event.currentTarget) onClose();
             }}
@@ -339,10 +339,10 @@ function AssetDetailModal({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="asset-detail-title"
-                className="relative my-auto flex max-h-[92vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+                className="mobile-standard-detail-dialog relative flex h-[min(92dvh,900px)] max-h-[calc(100dvh-1rem)] w-full max-w-7xl flex-col overflow-hidden rounded-3xl border border-orange-100 bg-white shadow-[0_30px_100px_rgba(0,0,0,0.25)]"
             >
                 {/* Header */}
-                <div className="relative overflow-hidden bg-charcoal-900 px-6 py-7 text-white sm:px-8">
+                <div className="relative shrink-0 overflow-hidden bg-charcoal-900 px-4 py-4 text-white sm:px-8 sm:py-7">
                     <div className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-orange-500/20 blur-3xl" />
 
                     <div className="relative flex items-start justify-between gap-4">
@@ -374,167 +374,172 @@ function AssetDetailModal({
                     </div>
                 </div>
 
-                {/* Asset identity */}
-                <div className="border-b border-orange-100 bg-[#FFF7ED] px-6 py-7 sm:px-8">
-                    <div className="grid gap-6 sm:grid-cols-[210px_1fr] sm:items-center">
-                        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-white sm:h-40">
-                            <FallbackImage
-                                src={assetImage}
-                                fallback="asset"
-                                alt={asset.name}
-                                className="absolute inset-0 h-full w-full object-cover"
-                            />
-                        </div>
-
-                        <div className="min-w-0">
-                            <span className="text-[10px] font-bold tracking-[0.15em] text-orange-700 uppercase">
-                                {asset.code}
-                            </span>
-
-                            <h3 className="mt-2 text-xl leading-snug font-bold text-gray-950 sm:text-2xl">
-                                {asset.name}
-                            </h3>
-
-                            <AssetClassificationBadge
-                                value={asset.category}
-                                className="mt-2"
-                            />
-
-                            <span
-                                className={`mt-4 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-semibold ${statusStyle.badge}`}
-                            >
-                                <Icon name={getStatusIconName(asset.status)} size={14} />
-                                {asset.status}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Details */}
-                <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-8">
-                    <div className="mb-4">
-                        <h4 className="text-sm font-bold text-gray-950">
-                            Rincian Informasi
-                        </h4>
-
-                        <p className="mt-1 text-xs text-gray-500">
-                            Identitas dan lokasi aset dalam katalog
-                        </p>
-                    </div>
-
-                    <div className="grid overflow-hidden rounded-xl border border-gray-200 sm:grid-cols-2">
-                        {details.map((detail, index) => (
-                            <div
-                                key={detail.label}
-                                className={`flex items-start gap-3 border-b border-gray-100 px-4 py-4 ${
-                                    index % 2 === 0 ? 'sm:border-r' : ''
-                                }`}
-                            >
-                                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-700">
-                                    <Icon name={detail.icon} size={17} />
-                                </div>
-
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-[10px] font-semibold tracking-wider text-gray-400 uppercase">
-                                        {detail.label}
-                                    </p>
-
-                                    <p className="mt-1 text-sm font-semibold break-words text-gray-900">
-                                        {detail.value}
-                                    </p>
-                                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                    {/* Asset identity */}
+                    <div className="border-b border-orange-100 bg-[#FFF7ED] px-4 py-4 sm:px-8 sm:py-7">
+                        <div className="grid gap-4 sm:grid-cols-[210px_1fr] sm:items-center sm:gap-6">
+                            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-white sm:aspect-[4/3] sm:h-40">
+                                <FallbackImage
+                                    src={assetImage}
+                                    fallback="asset"
+                                    alt={asset.name}
+                                    className="absolute inset-0 h-full w-full object-cover"
+                                />
                             </div>
-                        ))}
+
+                            <div className="min-w-0">
+                                <span className="text-[10px] font-bold tracking-[0.15em] text-orange-700 uppercase">
+                                    {asset.code}
+                                </span>
+
+                                <h3 className="mt-2 text-xl leading-snug font-bold text-gray-950 sm:text-2xl">
+                                    {asset.name}
+                                </h3>
+
+                                <AssetClassificationBadge
+                                    value={asset.category}
+                                    className="mt-2"
+                                />
+
+                                <span
+                                    className={`mt-4 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-semibold ${statusStyle.badge}`}
+                                >
+                                    <Icon
+                                        name={getStatusIconName(asset.status)}
+                                        size={14}
+                                    />
+                                    {asset.status}
+                                </span>
+                            </div>
+                        </div>
                     </div>
 
-                    {(sourceImages.length > 0 || locationImages.length > 0) && (
-                        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                            {sourceImages.length > 0 && (
-                                <ModalImageGallery
-                                    key={`${asset.id}-source`}
-                                    images={sourceImages}
-                                    label={`Foto ${asset.category.toLowerCase()}`}
-                                    altText={asset.name}
-                                />
-                            )}
-                            {locationImages.length > 0 && (
-                                <ModalImageGallery
-                                    key={`${asset.id}-location`}
-                                    images={locationImages}
-                                    label="Foto lokasi"
-                                    altText={`Foto lokasi ${asset.locationDetails?.name || asset.location}`}
-                                />
-                            )}
+                    {/* Details */}
+                    <div className="px-4 py-5 sm:px-8 sm:py-6">
+                        <div className="mb-4">
+                            <h4 className="text-sm font-bold text-gray-950">
+                                Rincian Informasi
+                            </h4>
+
+                            <p className="mt-1 text-xs text-gray-500">
+                                Identitas dan lokasi aset dalam katalog
+                            </p>
                         </div>
-                    )}
 
-                    {(sourceDetails.length > 0 ||
-                        locationDetails.length > 0) && (
-                        <div className="mt-5 grid gap-4 lg:grid-cols-2">
-                            {sourceDetails.length > 0 && (
-                                <div className="rounded-xl border border-gray-200 p-4">
-                                    <h4 className="text-sm font-bold text-gray-950">
-                                        Data sumber {asset.category.toLowerCase()}
-                                    </h4>
-                                    <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-                                        {sourceDetails.map(({ label, value }) => (
-                                            <div key={label} className="min-w-0">
-                                                <dt className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                                                    {label}
-                                                </dt>
-                                                <dd className="mt-1 break-words text-xs font-medium text-gray-800">
-                                                    {value}
-                                                </dd>
-                                            </div>
-                                        ))}
-                                    </dl>
+                        <div className="grid overflow-hidden rounded-xl border border-gray-200 sm:grid-cols-2">
+                            {details.map((detail, index) => (
+                                <div
+                                    key={detail.label}
+                                    className={`flex items-start gap-3 border-b border-gray-100 px-4 py-4 ${
+                                        index % 2 === 0 ? 'sm:border-r' : ''
+                                    }`}
+                                >
+                                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-700">
+                                        <Icon name={detail.icon} size={17} />
+                                    </div>
+
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-[10px] font-semibold tracking-wider text-gray-400 uppercase">
+                                            {detail.label}
+                                        </p>
+
+                                        <p className="mt-1 text-sm font-semibold break-words text-gray-900">
+                                            {detail.value}
+                                        </p>
+                                    </div>
                                 </div>
-                            )}
-                            {locationDetails.length > 0 && (
-                                <div className="rounded-xl border border-gray-200 p-4">
-                                    <h4 className="text-sm font-bold text-gray-950">
-                                        Data lokasi lengkap
-                                    </h4>
-                                    <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-                                        {locationDetails.map(({ label, value }) => (
-                                            <div key={label} className="min-w-0">
-                                                <dt className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                                                    {label}
-                                                </dt>
-                                                <dd className="mt-1 break-words text-xs font-medium text-gray-800">
-                                                    {value}
-                                                </dd>
-                                            </div>
-                                        ))}
-                                    </dl>
-                                </div>
-                            )}
+                            ))}
                         </div>
-                    )}
 
-                    <div className="mt-5 flex items-start gap-3 rounded-xl border border-orange-100 bg-orange-50/70 p-4">
-                        <Icon
-                            name="info"
-                            size={17}
-                            className="mt-0.5 shrink-0 text-orange-700"
-                        />
+                        {(sourceImages.length > 0 || locationImages.length > 0) && (
+                            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                                {sourceImages.length > 0 && (
+                                    <ModalImageGallery
+                                        key={`${asset.id}-source`}
+                                        images={sourceImages}
+                                        label={`Foto ${asset.category.toLowerCase()}`}
+                                        altText={asset.name}
+                                    />
+                                )}
+                                {locationImages.length > 0 && (
+                                    <ModalImageGallery
+                                        key={`${asset.id}-location`}
+                                        images={locationImages}
+                                        label="Foto lokasi"
+                                        altText={`Foto lokasi ${asset.locationDetails?.name || asset.location}`}
+                                    />
+                                )}
+                            </div>
+                        )}
 
-                        <p className="text-xs leading-5 text-gray-600">
-                            {statusStyle.label}.{' '}
-                            {isLive
-                                ? 'Informasi ini diambil dari data katalog aset FAMS.'
-                                : 'Informasi ini merupakan data pratinjau katalog.'}
-                        </p>
+                        {(sourceDetails.length > 0 ||
+                            locationDetails.length > 0) && (
+                            <div className="mt-5 grid gap-4 lg:grid-cols-2">
+                                {sourceDetails.length > 0 && (
+                                    <div className="rounded-xl border border-gray-200 p-4">
+                                        <h4 className="text-sm font-bold text-gray-950">
+                                            Data sumber {asset.category.toLowerCase()}
+                                        </h4>
+                                        <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+                                            {sourceDetails.map(({ label, value }) => (
+                                                <div key={label} className="min-w-0">
+                                                    <dt className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                                                        {label}
+                                                    </dt>
+                                                    <dd className="mt-1 break-words text-xs font-medium text-gray-800">
+                                                        {value}
+                                                    </dd>
+                                                </div>
+                                            ))}
+                                        </dl>
+                                    </div>
+                                )}
+                                {locationDetails.length > 0 && (
+                                    <div className="rounded-xl border border-gray-200 p-4">
+                                        <h4 className="text-sm font-bold text-gray-950">
+                                            Data lokasi lengkap
+                                        </h4>
+                                        <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+                                            {locationDetails.map(({ label, value }) => (
+                                                <div key={label} className="min-w-0">
+                                                    <dt className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                                                        {label}
+                                                    </dt>
+                                                    <dd className="mt-1 break-words text-xs font-medium text-gray-800">
+                                                        {value}
+                                                    </dd>
+                                                </div>
+                                            ))}
+                                        </dl>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        <div className="mt-5 flex items-start gap-3 rounded-xl border border-orange-100 bg-orange-50/70 p-4">
+                            <Icon
+                                name="info"
+                                size={17}
+                                className="mt-0.5 shrink-0 text-orange-700"
+                            />
+
+                            <p className="text-xs leading-5 text-gray-600">
+                                {statusStyle.label}.{' '}
+                                {isLive
+                                    ? 'Informasi ini diambil dari data katalog aset FAMS.'
+                                    : 'Informasi ini merupakan data pratinjau katalog.'}
+                            </p>
+                        </div>
                     </div>
                 </div>
 
                 {/* Footer */}
-                <div className="flex justify-end gap-2 border-t border-gray-100 px-6 py-4 sm:px-8">
+                <div className="flex shrink-0 flex-col gap-2 border-t border-orange-100 bg-[#FFFCF8] px-4 py-3 sm:flex-row sm:justify-end sm:gap-2 sm:px-8 sm:py-4">
                     {asset.status === 'Tersedia' &&
                         asset.borrowingAssetId && (
                             <a
                                 href={`/dashboard/peminjaman?assetId=${encodeURIComponent(asset.borrowingAssetId)}`}
-                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary-600 bg-primary-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-700"
+                                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-primary-600 bg-primary-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-700 sm:w-auto"
                             >
                                 <Icon name="clipboard-list" size={16} />
                                 Ajukan Peminjaman
@@ -543,7 +548,7 @@ function AssetDetailModal({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-5 py-2.5 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-100"
+                        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-charcoal-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-600 sm:w-auto"
                     >
                         <Icon name="x" size={15} />
                         Tutup Detail

@@ -24,6 +24,7 @@ type Classification =
 type Props = {
     value: string;
     className?: string;
+    iconOnlyOnMobile?: boolean;
 };
 
 const styles: Record<Classification, { className: string; icon: IconName }> = {
@@ -104,6 +105,7 @@ const styles: Record<Classification, { className: string; icon: IconName }> = {
 export default function AssetClassificationBadge({
     value,
     className = '',
+    iconOnlyOnMobile = false,
 }: Props) {
     const classification =
         value in styles ? (value as Classification) : 'Lainnya';
@@ -111,10 +113,17 @@ export default function AssetClassificationBadge({
 
     return (
         <span
+            title={iconOnlyOnMobile ? value : undefined}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${style.className} ${className}`}
         >
             <Icon name={style.icon} size={13} />
-            {value || classification}
+            {iconOnlyOnMobile ? (
+                <span className="sr-only md:not-sr-only">
+                    {value || classification}
+                </span>
+            ) : (
+                value || classification
+            )}
         </span>
     );
 }

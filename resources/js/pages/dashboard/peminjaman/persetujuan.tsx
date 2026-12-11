@@ -276,7 +276,7 @@ export default function PersetujuanPeminjaman() {
                 />
 
                 <DashboardMetricVisibility>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-2 gap-3">
                         {metrics.map((metric, index) => (
                             <DashboardMetricCard
                                 key={metric.label}
@@ -556,7 +556,7 @@ export default function PersetujuanPeminjaman() {
                         if (event.target === event.currentTarget) closeDetail();
                     }}
                 >
-                    <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                    <div className="mobile-standard-detail-dialog flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                         <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-4 sm:px-7">
                             <div>
                                 <h2 className="text-lg font-bold text-neutral-950">

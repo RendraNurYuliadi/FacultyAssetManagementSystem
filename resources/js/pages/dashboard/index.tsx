@@ -882,6 +882,7 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                         </span>
                                         <StatusBadge
                                             status={booking.status}
+                                            iconOnlyOnMobile
                                             className="shrink-0 rounded-full px-2 py-1 text-[9px]"
                                         >
                                             {displayStatus(booking.status)}
@@ -922,7 +923,7 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                         }
                     }}
                 >
-                    <article className="max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-2xl border border-white/10 bg-white p-4 shadow-2xl sm:p-6">
+                    <article className="mobile-standard-detail-dialog max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-2xl border border-white/10 bg-white p-4 shadow-2xl sm:p-6">
                                     <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-orange-100 pb-4">
                                         <div className="min-w-0">
                                             <p className="text-[9px] font-bold uppercase tracking-widest text-orange-700">
@@ -936,12 +937,21 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                 {selectedBooking.code}
                                             </p>
                                         </div>
-                                        <StatusBadge
-                                            status={selectedBooking.status}
-                                            className="rounded-full px-3 py-1.5 text-[10px]"
-                                        >
-                                            {displayStatus(selectedBooking.status)}
-                                        </StatusBadge>
+                                        <div className="flex shrink-0 items-center gap-2">
+                                            <StatusBadge
+                                                status={selectedBooking.status}
+                                                className="rounded-full px-3 py-1.5 text-[10px]"
+                                            >
+                                                {displayStatus(selectedBooking.status)}
+                                            </StatusBadge>
+                                            <button
+                                                type="button"
+                                                onClick={() => setIsDetailOpen(false)}
+                                                aria-label="Tutup detail peminjaman"
+                                            >
+                                                <Icon name="close" size={17} />
+                                            </button>
+                                        </div>
                                     </div>
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="min-w-0">
@@ -969,20 +979,12 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                             <span className="shrink-0 rounded-full bg-orange-50 px-3 py-1.5 text-[10px] font-semibold text-orange-800">
                                                 {selectedBooking.code}
                                             </span>
-                                            <button
-                                                type="button"
-                                                onClick={() => setIsDetailOpen(false)}
-                                                className="flex size-9 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600 transition hover:bg-neutral-200"
-                                                aria-label="Tutup detail peminjaman"
-                                            >
-                                                <Icon name="close" size={17} />
-                                            </button>
                                         </div>
                                     </div>
 
                                     <div className="grid gap-4 lg:grid-cols-2">
                                     <div className="min-w-0">
-                                    <div className="mt-3 space-y-2">
+                                    <div className="mt-3 grid grid-cols-1 gap-2">
                                         {selectedBooking.assets.map(
                                             (asset, index) => {
                                                 const sourceImages =
@@ -1058,7 +1060,7 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                             </p>
                                                         )}
                                                     </div>
-                                                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                                                    <div className="mt-3 grid gap-3 md:grid-cols-2">
                                                         <ModalImageGallery
                                                             key={`${asset.id ?? asset.name}-source`}
                                                             images={sourceImages}
@@ -1073,7 +1075,7 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                         />
                                                     </div>
                                                     {detailRows.length > 0 && (
-                                                        <dl className="mt-3 grid gap-x-4 gap-y-2 border-t border-neutral-200 pt-3 sm:grid-cols-2">
+                                                        <dl className="mt-3 grid gap-x-4 gap-y-2 border-t border-neutral-200 pt-3 md:grid-cols-2">
                                                             {detailRows.map(
                                                                 (
                                                                     [
@@ -1120,7 +1122,7 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                         end={selectedBooking.end}
                                         endTime={selectedBooking.endTime}
                                     />
-                                    <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-neutral-100 pt-3 text-[9px]">
+                                    <dl className="mt-3 grid grid-cols-1 gap-x-3 gap-y-2 border-t border-neutral-100 pt-3 text-[9px] md:grid-cols-2">
                                         <div>
                                             <dt className="text-neutral-400">
                                                 Jenis peminjaman
@@ -1168,7 +1170,7 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                             </dd>
                                         </div>
                                         {selectedBooking.usageLocation && (
-                                            <div className="col-span-2">
+                                            <div className="md:col-span-2">
                                                 <dt className="text-neutral-400">
                                                     Lokasi penggunaan
                                                 </dt>
@@ -1180,7 +1182,7 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                             </div>
                                         )}
                                         {selectedBooking.activityName && (
-                                            <div className="col-span-2">
+                                            <div className="md:col-span-2">
                                                 <dt className="text-neutral-400">
                                                     Kegiatan
                                                 </dt>
@@ -1220,7 +1222,7 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                         <h4 className="text-[10px] font-bold uppercase tracking-wider text-orange-800">
                                             Informasi peminjam
                                         </h4>
-                                        <dl className="mt-3 grid gap-3 text-[10px] sm:grid-cols-2">
+                                        <dl className="mt-3 grid gap-3 text-[10px] md:grid-cols-2">
                                             {[
                                                 ['NIM / NIP / NIK', selectedBooking.identity],
                                                 ['Nomor telepon', selectedBooking.phone],

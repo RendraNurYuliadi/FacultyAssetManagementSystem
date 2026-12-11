@@ -53,7 +53,7 @@ export default function CrudDetailDialog({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="crud-detail-title"
-                className={`max-h-[90vh] w-full ${
+                className={`mobile-standard-detail-dialog max-h-[90vh] w-full ${
                     sideBySide ? 'max-w-5xl' : 'max-w-2xl'
                 } overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl`}
             >

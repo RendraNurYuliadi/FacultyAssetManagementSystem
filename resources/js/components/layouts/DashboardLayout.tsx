@@ -62,7 +62,7 @@ function DashboardShell({ children }: DashboardLayoutProps) {
                 <div className="w-full min-w-0 flex-1">
                     <Header onOpenSidebar={() => setMobileOpen(true)} />
 
-                    <main className="min-h-[calc(100vh-72px)] w-full min-w-0 px-3 py-4 sm:px-6 sm:py-5 lg:px-8">
+                    <main className="min-h-[calc(100vh-72px)] w-full min-w-0 px-3 pt-3 pb-4 sm:px-6 sm:pt-4 sm:pb-5 md:pt-5 lg:px-8">
                         <div key={url} className="dashboard-page-enter w-full min-w-0">
                             {children}
                         </div>

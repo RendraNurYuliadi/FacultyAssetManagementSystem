@@ -39,7 +39,7 @@ export default function AssetDetailModal({ asset, onClose }: Props) {
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="asset-modal-title"
-                className="relative my-auto grid max-h-[92vh] w-full max-w-6xl grid-cols-1 overflow-y-auto rounded-panel bg-white shadow-2xl lg:grid-cols-2"
+                className="mobile-standard-detail-dialog relative my-auto grid max-h-[92vh] w-full max-w-6xl grid-cols-1 overflow-y-auto rounded-panel bg-white shadow-2xl lg:grid-cols-2"
             >
                 <div className="min-w-0 bg-surface-warm p-4 sm:p-6">
                     <ModalImageGallery

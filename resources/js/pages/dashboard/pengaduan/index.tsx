@@ -8,6 +8,7 @@ import {
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import FallbackImage from '../../../components/FallbackImage';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
+import AssetClassificationBadge from '../../../components/dashboard/AssetClassificationBadge';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
 import MaintenanceDetails from '../../../components/dashboard/MaintenanceDetails';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
@@ -175,6 +176,17 @@ function formatCurrency(value: number) {
     }).format(value);
 }
 
+function getConditionStyle(condition: AssetCondition) {
+    switch (condition) {
+        case 'Baik':
+            return 'text-neutral-700';
+        case 'Rusak Ringan':
+            return 'text-neutral-500';
+        case 'Rusak Berat':
+            return 'font-semibold text-neutral-900';
+    }
+}
+
 function CatalogStyleCard({
     asset,
     label,
@@ -196,7 +208,7 @@ function CatalogStyleCard({
 }) {
     return (
         <article
-            className={`group flex h-full max-h-[36rem] w-full flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left shadow-sm transition hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${className ?? ''}`}
+            className={`group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left shadow-sm transition duration-200 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${className ?? ''}`}
         >
             <button
                 type="button"
@@ -204,7 +216,7 @@ function CatalogStyleCard({
                 aria-label={cardLabel ?? `Buka detail aset ${asset.name}`}
                 className="flex min-h-0 flex-1 flex-col text-left"
             >
-                <div className="relative h-56 shrink-0 overflow-hidden bg-neutral-100">
+                <div className="mobile-compact-card-image relative h-36 overflow-hidden bg-neutral-100 sm:h-56">
                     <FallbackImage
                         src={asset.images[0]}
                         fallback="asset"
@@ -212,51 +224,65 @@ function CatalogStyleCard({
                         loading="lazy"
                         className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                     />
-                    <span className="absolute left-3 top-3 rounded-lg border border-white/60 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-neutral-800 backdrop-blur">
-                        {asset.category}
-                    </span>
-                    <span className="absolute right-3 top-3">
-                        <StatusBadge status={asset.status} />
-                    </span>
-                    {label && (
+                    <div className="absolute left-3 top-3">
+                        <AssetClassificationBadge
+                            value={asset.category}
+                            iconOnlyOnMobile
+                        />
+                    </div>
+                    <div className="absolute right-3 top-3">
+                        <StatusBadge
+                            status={asset.status}
+                            iconOnlyOnMobile
+                        />
+                    </div>
+                    {asset.images.length > 1 && (
+                        <div className="absolute bottom-3 right-3 rounded-lg bg-black/60 px-2.5 py-1.5 text-[11px] font-medium text-white backdrop-blur">
+                            +{asset.images.length - 1} foto
+                        </div>
+                    )}
+                    {label && label !== asset.condition && (
                         <span className="absolute bottom-3 left-3">
-                            <StatusBadge status={label} />
+                            <StatusBadge
+                                status={label}
+                                iconOnlyOnMobile
+                            />
                         </span>
                     )}
                 </div>
-                <div className="space-y-4 p-5">
+                <div className="mobile-compact-card-content space-y-3 p-3 sm:space-y-4 sm:p-5">
                     <div>
-                        <p className="text-[11px] font-medium tracking-wide text-neutral-400">
+                        <p className="text-[9px] font-medium tracking-wide text-neutral-400 sm:text-[11px]">
                             {asset.code}
                         </p>
-                        <h3 className="mt-1 line-clamp-1 text-base font-bold text-neutral-900">
+                        <h3 className="mt-1 line-clamp-1 text-sm font-bold text-neutral-900 sm:text-base">
                             {asset.name}
                         </h3>
-                        <p className="mt-1 line-clamp-1 text-xs text-neutral-500">
-                            {asset.source?.name || asset.source?.type || asset.category}
+                        <p className="mt-1 line-clamp-1 text-[10px] text-neutral-500 sm:text-xs">
+                            {asset.source?.name || asset.name}
                         </p>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 border-y border-neutral-100 py-3">
+                    <div className="grid grid-cols-2 gap-2 border-y border-neutral-100 py-2 sm:gap-3 sm:py-3">
                         <div>
-                            <p className="text-[11px] text-neutral-400">
-                                {asset.category === 'Barang' ? 'Jumlah' : 'Kategori'}
+                            <p className="text-[9px] text-neutral-400 sm:text-[11px]">
+                                {asset.category === 'Barang' ? 'Jumlah' : 'Kapasitas data'}
                             </p>
-                            <p className="mt-1 text-sm font-semibold text-neutral-800">
+                            <p className="mobile-card-value mt-1 text-xs font-semibold text-neutral-800 sm:text-sm">
                                 {asset.category === 'Barang'
                                     ? `${asset.quantity} unit`
-                                    : 'Ruangan'}
+                                    : '1 ruangan'}
                             </p>
                         </div>
                         <div>
-                            <p className="text-[11px] text-neutral-400">Kondisi</p>
-                            <p className="mt-1 text-sm font-semibold text-neutral-800">
+                            <p className="text-[9px] text-neutral-400 sm:text-[11px]">Kondisi</p>
+                            <p className={`mobile-card-value mt-1 text-xs sm:text-sm ${getConditionStyle(asset.condition)}`}>
                                 {asset.condition}
                             </p>
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
                         <div className="min-w-0">
-                            <p className="text-[11px] text-neutral-400">Lokasi</p>
+                            <p className="text-[9px] text-neutral-400 sm:text-[11px]">Lokasi</p>
                             <p className="mt-1 truncate text-xs font-medium text-neutral-700">
                                 {asset.location?.name || 'Lokasi tidak tersedia'}
                             </p>
@@ -266,7 +292,7 @@ function CatalogStyleCard({
                 {children}
             </button>
             {action && onAction && (
-                <div className="shrink-0 px-5 pb-5">
+                <div className="shrink-0 px-3 pb-3 sm:px-5 sm:pb-5">
                     <button
                         type="button"
                         onClick={onAction}
@@ -1046,7 +1072,7 @@ export default function PengaduanIndex() {
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="complaint-detail-title"
-                        className="max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+                        className="mobile-standard-detail-dialog max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
                     >
                         <div className="flex items-start justify-between border-b border-neutral-100 px-5 py-4">
                             <div>
@@ -1067,9 +1093,9 @@ export default function PengaduanIndex() {
                                     setSelectedComplaint(null);
                                     setError('');
                                 }}
-                                className="rounded-lg px-3 py-2 text-sm text-neutral-500 hover:bg-neutral-100"
+                                aria-label="Tutup detail pengajuan"
                             >
-                                Tutup
+                                <Icon name="close" size={18} />
                             </button>
                         </div>
                         <div className="space-y-5 p-5">
@@ -1516,7 +1542,7 @@ function CatalogAssetDetailModal({
                     aria-modal="true"
                     aria-labelledby="asset-detail-title"
                     onClick={(event) => event.stopPropagation()}
-                    className="relative flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+                    className="mobile-standard-detail-dialog relative flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
                 >
                     <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-5 py-4 sm:px-7">
                         <div>

@@ -279,6 +279,7 @@ export default function PengaduanRiwayat() {
                                         </div>
                                         <StatusBadge
                                             status={complaint.conditionAtReport}
+                                            className="self-start"
                                         />
                                     </div>
 
