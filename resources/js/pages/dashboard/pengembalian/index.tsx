@@ -20,6 +20,7 @@ import {
     managementErrorMessage,
     managementRequest,
 } from '@/lib/management-client';
+import { usePage } from '@/lib/next-compat';
 
 type BorrowingAsset = {
     id: string;
@@ -115,6 +116,11 @@ function inspectionProgress(returnRequest: ReturnRequest) {
 }
 
 export default function PengembalianPage() {
+    const { auth } = usePage<{
+        auth: { user: { role: string } | null };
+    }>().props;
+    const canViewAllAccounts =
+        auth.user?.role === 'admin' || auth.user?.role === 'pengelola';
     const [borrowings, setBorrowings] = useState<OngoingBorrowing[]>([]);
     const [returns, setReturns] = useState<ReturnRequest[]>([]);
     const [loading, setLoading] = useState(true);
@@ -961,13 +967,15 @@ export default function PengembalianPage() {
                         )}
 
                     <div className="flex flex-col gap-3 p-5 sm:flex-row">
-                        <AccountScopeSelect
-                            value={dataScope}
-                            onChange={(value) => {
-                                setDataScope(value);
-                                setPage(1);
-                            }}
-                        />
+                        {canViewAllAccounts && (
+                            <AccountScopeSelect
+                                value={dataScope}
+                                onChange={(value) => {
+                                    setDataScope(value);
+                                    setPage(1);
+                                }}
+                            />
+                        )}
                         <input
                             type="search"
                             value={search}

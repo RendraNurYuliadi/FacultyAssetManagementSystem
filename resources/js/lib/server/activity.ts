@@ -3,6 +3,7 @@ import { ObjectId, type AnyBulkWriteOperation, type Db } from 'mongodb';
 import type { SessionUser } from './auth';
 import { getDb } from './db';
 import type { BorrowingDocument } from './borrowings';
+import type { ReturnDocument } from './returns';
 import {
     getRequestActivityContext,
     runWithRequestActivity,
@@ -352,16 +353,32 @@ export async function createMutationNotifications(
     const content = notificationContent(path, method, actor);
     const { publicDescription, ...notificationData } = content;
     const db = await getDb();
+    const managerNotificationPaths = [
+        '/api/borrowings',
+        '/api/returns',
+        '/api/complaints',
+        '/api/admin/assets',
+        '/api/admin/items',
+        '/api/admin/rooms',
+        '/api/admin/locations',
+    ];
+    const notifyManagers =
+        !path.endsWith('/clear') &&
+        managerNotificationPaths.some(
+            (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+        );
     const users = await db
         .collection<UserForNotification>('users')
         .find(
-            { role: { $in: ['admin', 'pengelola'] } },
+            { role: { $in: notifyManagers ? ['admin', 'pengelola'] : ['admin'] } },
             { projection: { _id: 1, role: 1 } },
         )
         .toArray();
 
     const createdAt = new Date();
     const pathForNotification = notificationDestination(path);
+    const notificationCollection =
+        db.collection<UserNotification>('notifications');
     const notifications: UserNotification[] = users.map((user) => {
         const isAdmin = user.role === 'admin';
         return {
@@ -535,10 +552,150 @@ export async function createMutationNotifications(
         }
     }
 
+    const complaintMutationId = path.match(
+        /^\/api\/complaints\/([a-f\d]{24})$/i,
+    )?.[1];
+    if (method === 'PATCH' && complaintMutationId) {
+        const complaint = await db
+            .collection<{
+                _id: ObjectId;
+                userId: ObjectId;
+                code: string;
+                status: string;
+                followUp: string;
+                updatedAt: Date;
+            }>('complaints')
+            .findOne({ _id: new ObjectId(complaintMutationId) });
+        if (complaint) {
+            const updatedAt =
+                complaint.updatedAt instanceof Date
+                    ? complaint.updatedAt.getTime()
+                    : createdAt.getTime();
+            const eventPath =
+                `/events/complaints/${complaintMutationId}/` +
+                updatedAt;
+            const existing = await notificationCollection.findOne({
+                userId: complaint.userId,
+                path: eventPath,
+            });
+            if (!existing) {
+                notifications.push({
+                    userId: complaint.userId,
+                    title: 'Status laporan kerusakan diperbarui',
+                    description:
+                        `Laporan ${complaint.code} Anda kini berstatus ${complaint.status}.` +
+                        (complaint.followUp
+                            ? ` Catatan pengelola: ${complaint.followUp}`
+                            : ''),
+                    severity:
+                        complaint.status === 'Ditolak' ? 'warning' : 'info',
+                    href: '/dashboard/pengaduan/riwayat',
+                    actorName: actor.name,
+                    method: '',
+                    path: eventPath,
+                    status: 'unread',
+                    createdAt,
+                    readAt: null,
+                });
+            }
+        }
+    }
+
+    const returnInspectionId = path.match(
+        /^\/api\/returns\/([a-f\d]{24})\/inspection$/i,
+    )?.[1];
+    if (method === 'PATCH' && returnInspectionId) {
+        const returnRequest = await db
+            .collection<ReturnDocument>('returns')
+            .findOne({ _id: new ObjectId(returnInspectionId) });
+        if (
+            Array.isArray(returnRequest?.assets) &&
+            returnRequest.assets.length > 0 &&
+            returnRequest.assets.every((asset) => Boolean(asset.inspectedAt))
+        ) {
+            const eventPath =
+                `/events/returns/${returnInspectionId}/inspection-complete/` +
+                (returnRequest.updatedAt?.getTime() ?? createdAt.getTime());
+            const existing = await notificationCollection.findOne({
+                userId: returnRequest.userId,
+                path: eventPath,
+            });
+            if (!existing) {
+                notifications.push({
+                    userId: returnRequest.userId,
+                    title: 'Pemeriksaan pengembalian selesai',
+                    description:
+                        `Seluruh aset pada pengembalian ${returnRequest.code} telah diperiksa.`,
+                    severity: 'success',
+                    href: '/dashboard/pengembalian',
+                    actorName: actor.name,
+                    method: '',
+                    path: eventPath,
+                    status: 'unread',
+                    createdAt,
+                    readAt: null,
+                });
+            }
+        }
+    }
+
+    if (
+        path === '/api/borrowings/qr-scan' &&
+        method === 'POST' &&
+        (actor.role === 'admin' || actor.role === 'pengelola')
+    ) {
+        const recentCutoff = new Date(Date.now() - 60_000);
+        const completedReturns = await db
+            .collection<ReturnDocument>('returns')
+            .find({
+                updatedAt: { $gte: recentCutoff },
+                assets: {
+                    $elemMatch: {
+                        availableBy: new ObjectId(actor.id),
+                        availabilityMethod: 'qr',
+                    },
+                },
+            })
+            .toArray();
+
+        for (const returnRequest of completedReturns) {
+            if (
+                !Array.isArray(returnRequest.assets) ||
+                returnRequest.assets.length === 0 ||
+                !returnRequest.assets.every((asset) =>
+                    Boolean(asset.availableAt),
+                )
+            ) {
+                continue;
+            }
+
+            const eventPath =
+                `/events/returns/${returnRequest._id.toString()}/available`;
+            const existing = await notificationCollection.findOne({
+                userId: returnRequest.userId,
+                path: eventPath,
+            });
+            if (existing) continue;
+
+            notifications.push({
+                userId: returnRequest.userId,
+                title: 'Pengembalian selesai',
+                description:
+                    `Pengembalian ${returnRequest.code} telah selesai dan seluruh aset sudah diterima kembali.`,
+                severity: 'success',
+                href: '/dashboard/pengembalian',
+                actorName: actor.name,
+                method: '',
+                path: eventPath,
+                status: 'unread',
+                createdAt,
+                readAt: null,
+            });
+        }
+    }
+
     if (notifications.length) {
-        await db
-            .collection<UserNotification>('notifications')
-            .insertMany(notifications);
+        await notificationCollection.insertMany(notifications);
     }
 }
 

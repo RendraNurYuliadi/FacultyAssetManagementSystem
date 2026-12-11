@@ -1,15 +1,5 @@
 import type { DashboardMenuItem, UserRole } from '../types/dashboard';
 
-const adminOnlyPaths = [
-    '/dashboard/log-aktivitas',
-    '/dashboard/pengguna',
-    '/dashboard/pengaturan/pesan-kontak',
-    '/dashboard/pengaturan/artikel',
-    '/dashboard/pengaturan/faq',
-    '/dashboard/pengaturan/testimoni',
-    '/dashboard/pengaturan/subscriber',
-];
-
 const borrowerPaths = new Set([
     '/dashboard',
     '/dashboard/overview',
@@ -22,6 +12,35 @@ const borrowerPaths = new Set([
     '/dashboard/pengaduan',
     '/dashboard/pengaduan/riwayat',
     '/dashboard/notifikasi',
+    '/dashboard/pengaturan/profil',
+]);
+
+const managerPaths = new Set([
+    '/dashboard',
+    '/dashboard/overview',
+    '/dashboard/artikel',
+    '/dashboard/laporan',
+    '/dashboard/laporan/aset',
+    '/dashboard/laporan/peminjaman',
+    '/dashboard/laporan/pengembalian',
+    '/dashboard/laporan/kerusakan',
+    '/dashboard/laporan/pemeliharaan',
+    '/dashboard/laporan/lokasi',
+    '/dashboard/notifikasi',
+    '/dashboard/aset',
+    '/dashboard/aset/katalog',
+    '/dashboard/aset/barang',
+    '/dashboard/aset/ruangan',
+    '/dashboard/aset/lokasi',
+    '/dashboard/peminjaman',
+    '/dashboard/peminjaman/kalender',
+    '/dashboard/peminjaman/persetujuan',
+    '/dashboard/peminjaman/qr-scan',
+    '/dashboard/pengembalian',
+    '/dashboard/pengembalian/pemeriksaan',
+    '/dashboard/pengaduan',
+    '/dashboard/pengaduan/riwayat',
+    '/dashboard/pemeliharaan',
     '/dashboard/pengaturan',
     '/dashboard/pengaturan/profil',
 ]);
@@ -33,11 +52,8 @@ export function canAccessDashboardPath(
     if (pathname === '/') return true;
     if (role === 'admin') return true;
     if (role === 'peminjam') return borrowerPaths.has(pathname);
-    if (role !== 'pengelola') return false;
-
-    return !adminOnlyPaths.some(
-        (path) => pathname === path || pathname.startsWith(`${path}/`),
-    );
+    if (role === 'pengelola') return managerPaths.has(pathname);
+    return false;
 }
 
 export function filterDashboardMenu(

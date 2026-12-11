@@ -23,6 +23,7 @@ import {
     managementErrorMessage,
     managementRequest,
 } from '@/lib/management-client';
+import { usePage } from '@/lib/next-compat';
 
 type BorrowingApprovalStatus =
     | 'Menunggu Persetujuan'
@@ -571,6 +572,11 @@ function FileUpload({
 }
 
 export default function PeminjamanIndex() {
+    const { auth } = usePage<{
+        auth: { user: { role: string } | null };
+    }>().props;
+    const canViewAllAccounts =
+        auth.user?.role === 'admin' || auth.user?.role === 'pengelola';
     const [borrowings, setBorrowings] = useState<Borrowing[]>([]);
     const [borrowableAssetRecords, setBorrowableAssetRecords] = useState<
         Omit<BorrowingAsset, 'quantity'>[]
@@ -2810,13 +2816,15 @@ export default function PeminjamanIndex() {
                     </div>
 
                     <div className="flex flex-col gap-3 border-b border-gray-100 p-5 lg:flex-row">
-                        <AccountScopeSelect
-                            value={dataScope}
-                            onChange={(value) => {
-                                setDataScope(value);
-                                setCurrentPage(1);
-                            }}
-                        />
+                        {canViewAllAccounts && (
+                            <AccountScopeSelect
+                                value={dataScope}
+                                onChange={(value) => {
+                                    setDataScope(value);
+                                    setCurrentPage(1);
+                                }}
+                            />
+                        )}
 
                         <div className="relative flex-1">
                             <Icon
