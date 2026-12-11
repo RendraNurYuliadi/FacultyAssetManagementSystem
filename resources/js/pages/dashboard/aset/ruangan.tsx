@@ -65,7 +65,6 @@ type Room = {
     location: LocationSnapshot | null;
     floor: string;
     roomNumber: string;
-    rfidCode: string;
     capacity: number;
     area: number;
     responsiblePerson: string;
@@ -93,7 +92,6 @@ type RoomForm = {
     locationId: string;
     floor: string;
     roomNumber: string;
-    rfidCode: string;
     capacity: string;
     area: string;
     responsiblePerson: string;
@@ -113,7 +111,6 @@ const emptyForm: RoomForm = {
     locationId: '',
     floor: '',
     roomNumber: '',
-    rfidCode: '',
     capacity: '',
     area: '',
     responsiblePerson: '',
@@ -211,7 +208,6 @@ export default function DataRuangan() {
                 room.name,
                 room.code,
                 room.type,
-                room.rfidCode,
                 room.floor,
                 room.roomNumber,
                 room.responsiblePerson,
@@ -339,7 +335,6 @@ export default function DataRuangan() {
                     .map((item) => item.roomNumber),
                 40,
             ),
-            rfidCode: '',
             capacity: room.capacity.toString(),
             area: room.area.toString(),
             responsiblePerson: room.responsiblePerson,
@@ -361,7 +356,6 @@ export default function DataRuangan() {
             locationId: room.locationId,
             floor: room.floor,
             roomNumber: room.roomNumber,
-            rfidCode: room.rfidCode,
             capacity: room.capacity.toString(),
             area: room.area.toString(),
             responsiblePerson: room.responsiblePerson,
@@ -484,11 +478,6 @@ export default function DataRuangan() {
             return;
         }
 
-        if (!form.rfidCode.trim()) {
-            alert('Kode RFID ruangan wajib diisi.');
-            return;
-        }
-
         const codeExists = rooms.some(
             (room) =>
                 room.id !== editingId &&
@@ -496,17 +485,6 @@ export default function DataRuangan() {
         );
         if (codeExists) {
             alert('Kode ruangan sudah digunakan. Gunakan kode yang berbeda.');
-            return;
-        }
-
-        const rfidCodeExists = rooms.some(
-            (room) =>
-                room.id !== editingId &&
-                room.rfidCode.toLowerCase() ===
-                    form.rfidCode.trim().toLowerCase(),
-        );
-        if (rfidCodeExists) {
-            alert('Kode RFID sudah terdaftar pada ruangan lain.');
             return;
         }
 
@@ -530,7 +508,6 @@ export default function DataRuangan() {
         data.set('locationId', form.locationId);
         data.set('floor', form.floor.trim());
         data.set('roomNumber', form.roomNumber.trim());
-        data.set('rfidCode', form.rfidCode.trim());
         data.set('capacity', form.capacity);
         data.set('area', form.area);
         data.set('responsiblePerson', form.responsiblePerson.trim());
@@ -633,7 +610,7 @@ export default function DataRuangan() {
                                 type="button"
                                 onClick={openCreateModal}
                                 disabled={loading}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600"
                             >
                                 <Icon name="plus" size={17} />
                                 Tambah Ruangan
@@ -678,7 +655,7 @@ export default function DataRuangan() {
                                         setSearch(event.target.value);
                                         setCurrentPage(1);
                                     }}
-                                    placeholder="Cari kode, nama, RFID, atau nomor ruangan..."
+                                    placeholder="Cari kode, nama, atau nomor ruangan..."
                                     className={`${inputClass} pl-9 sm:w-64`}
                                 />
                             </div>
@@ -771,9 +748,6 @@ export default function DataRuangan() {
                                     </th>
                                     <th className="px-5 py-4 font-semibold">
                                         Nomor Ruangan
-                                    </th>
-                                    <th className="px-5 py-4 font-semibold">
-                                        Kode RFID
                                     </th>
                                     <th className="px-5 py-4 font-semibold">
                                         Kapasitas
@@ -890,10 +864,6 @@ export default function DataRuangan() {
 
                                         <td className="px-5 py-4 text-neutral-700">
                                             {room.roomNumber}
-                                        </td>
-
-                                        <td className="px-5 py-4 text-xs text-neutral-600">
-                                            {room.rfidCode}
                                         </td>
 
                                         <td className="px-5 py-4 text-neutral-700">
@@ -1020,7 +990,7 @@ export default function DataRuangan() {
 
                 <p className="text-xs text-neutral-400">
                     Data ruangan dan foto tersimpan di database FAMS. Setiap ruangan
-                    memiliki kode RFID unik untuk identifikasi perangkat ESP32.
+                    memiliki kode ruangan unik untuk identifikasi.
                 </p>
             </div>
 
@@ -1223,25 +1193,6 @@ export default function DataRuangan() {
                                         />
                                     </Field>
 
-                                    <Field label="Kode RFID (UID Tag)" required>
-                                        <input
-                                            required
-                                            value={form.rfidCode}
-                                            onChange={(event) =>
-                                                updateForm(
-                                                    'rfidCode',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className={inputClass}
-                                            placeholder="Scan atau masukkan UID tag RFID"
-                                            maxLength={100}
-                                        />
-                                        <p className="text-[11px] text-neutral-400">
-                                            Kode ini harus sesuai dengan tag yang dipindai
-                                            ESP32 dan unik untuk setiap ruangan.
-                                        </p>
-                                    </Field>
                                 </div>
                             </section>
 
@@ -1529,7 +1480,11 @@ export default function DataRuangan() {
                             <button
                                 type="submit"
                                 disabled={saving}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:cursor-wait disabled:opacity-60"
+                                className={`inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-60 ${
+                                    editingId !== null
+                                        ? 'bg-neutral-950 hover:bg-neutral-800'
+                                        : 'bg-primary-500 hover:bg-primary-600'
+                                }`}
                             >
                                 <Icon name="save" size={16} />
                                 {saving
@@ -1616,7 +1571,6 @@ export default function DataRuangan() {
                                         'Nomor Ruangan',
                                         detailRoom.roomNumber,
                                     ],
-                                    ['Kode RFID', detailRoom.rfidCode],
                                     [
                                         'Kapasitas',
                                         `${detailRoom.capacity} orang`,

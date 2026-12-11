@@ -11,6 +11,7 @@ import ImageUrlInputList from '@/components/dashboard/ImageUrlInputList';
 import Icon from '@/components/Icon';
 import AccountScopeSelect from '@/components/dashboard/AccountScopeSelect';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
+import AssetClassificationBadge from '@/components/dashboard/AssetClassificationBadge';
 import FallbackImage from '@/components/FallbackImage';
 import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
 import StatusBadge from '@/components/dashboard/StatusBadge';
@@ -39,7 +40,7 @@ type ReturnAsset = BorrowingAsset & {
     inspectedAt?: string;
     inspectedBy?: string;
     availableAt?: string;
-    availabilityMethod?: 'rfid' | 'manual';
+    availabilityMethod?: 'qr';
 };
 
 type OngoingBorrowing = {
@@ -47,9 +48,25 @@ type OngoingBorrowing = {
     code: string;
     borrower: string;
     identity: string;
+    borrowerType: string;
+    borrowerPhoto: string;
+    phone: string;
+    email: string;
+    faculty: string;
+    studyProgram: string;
+    position: string;
+    address: string;
+    organization: string;
+    borrowingCategory: string;
     borrowDate: string;
     dueDate: string;
     purpose: string;
+    usageLocation: string;
+    participantCount: string;
+    activityName: string;
+    activityPosition: string;
+    responsiblePerson: string;
+    responsiblePhone: string;
     assets: BorrowingAsset[];
 };
 
@@ -104,7 +121,11 @@ export default function PengembalianPage() {
     const [loadError, setLoadError] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
     const [formOpen, setFormOpen] = useState(false);
+    const [closeConfirmationOpen, setCloseConfirmationOpen] = useState(false);
     const [borrowingId, setBorrowingId] = useState('');
+    const [assetListExpanded, setAssetListExpanded] = useState(true);
+    const [borrowingDetailsExpanded, setBorrowingDetailsExpanded] =
+        useState(false);
     const [returnDate, setReturnDate] = useState(today);
     const [notes, setNotes] = useState('');
     const [photos, setPhotos] = useState<File[]>([]);
@@ -212,13 +233,26 @@ export default function PengembalianPage() {
 
     function openForm() {
         setBorrowingId(borrowings[0]?.id ?? '');
+        setAssetListExpanded(true);
+        setBorrowingDetailsExpanded(false);
         setReturnDate(today);
         setNotes('');
         setPhotos([]);
         setImageUrls([]);
         setFormError('');
         setNotice('');
+        setCloseConfirmationOpen(false);
         setFormOpen(true);
+    }
+
+    function requestCloseForm() {
+        if (!submitting) setCloseConfirmationOpen(true);
+    }
+
+    function closeForm() {
+        setFormOpen(false);
+        setCloseConfirmationOpen(false);
+        setFormError('');
     }
 
     function addPhotos(event: ChangeEvent<HTMLInputElement>) {
@@ -257,8 +291,9 @@ export default function PengembalianPage() {
                 },
             );
             setFormOpen(false);
+            setCloseConfirmationOpen(false);
             setNotice(
-                'Pengajuan tersimpan. Status aset tetap Diproses Pengembalian sampai pengelola memeriksa dan menandainya tersedia atau memindai RFID.',
+                'Pengajuan tersimpan. Status aset tetap Diproses Pengembalian sampai pengelola memeriksa kondisi dan memproses QR peminjaman.',
             );
             setReloadKey((value) => value + 1);
         } catch (error) {
@@ -322,7 +357,7 @@ export default function PengembalianPage() {
                             type="button"
                             onClick={openForm}
                             disabled={loading || borrowings.length === 0}
-                            className="inline-flex items-center justify-center rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex items-center justify-center rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             Ajukan Pengembalian
                         </button>
@@ -337,13 +372,13 @@ export default function PengembalianPage() {
                                         event.target === event.currentTarget &&
                                         !submitting
                                     ) {
-                                        setFormOpen(false);
+                                        requestCloseForm();
                                     }
                                 }}
                             >
                                 <form
                                     onSubmit={submitReturn}
-                                    className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+                                    className="flex max-h-[94vh] w-full max-w-[1600px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
                                 >
                                     <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-4 sm:px-7">
                                         <div>
@@ -357,7 +392,7 @@ export default function PengembalianPage() {
                                         </div>
                                         <button
                                             type="button"
-                                            onClick={() => setFormOpen(false)}
+                                            onClick={requestCloseForm}
                                             disabled={submitting}
                                             className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 disabled:opacity-50"
                                             aria-label="Tutup form"
@@ -366,113 +401,406 @@ export default function PengembalianPage() {
                                         </button>
                                     </div>
 
-                                    <div className="space-y-5 overflow-y-auto p-5 sm:p-7">
-                                        <div className="grid gap-4 md:grid-cols-2">
-                                            <label className="block space-y-2">
-                                                <span className="text-sm font-medium text-neutral-700">
-                                                    Peminjaman
-                                                </span>
-                                                <select
-                                                    required
-                                                    value={borrowingId}
-                                                    onChange={(event) =>
-                                                        setBorrowingId(
-                                                            event.target.value,
-                                                        )
-                                                    }
-                                                    className={inputClass}
-                                                >
-                                                    <option value="">
-                                                        Pilih peminjaman
-                                                    </option>
-                                                    {borrowings.map(
-                                                        (borrowing) => (
-                                                            <option
-                                                                key={
-                                                                    borrowing.id
+                                    <div className="space-y-6 overflow-y-auto p-5 sm:p-7 lg:p-8">
+                                        <section className="space-y-3">
+                                            <div>
+                                                <h4 className="text-sm font-semibold text-neutral-900">
+                                                    Pilih peminjaman
+                                                </h4>
+                                                <p className="mt-1 text-xs text-neutral-500">
+                                                    Pilih pengajuan yang asetnya
+                                                    akan dikembalikan.
+                                                </p>
+                                            </div>
+                                            <div className="max-h-[280px] overflow-y-auto overscroll-contain pr-2 2xl:max-h-[250px]">
+                                                <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+                                                    {borrowings.map((borrowing) => {
+                                                        const selected =
+                                                            borrowing.id ===
+                                                            borrowingId;
+                                                        return (
+                                                            <button
+                                                                key={borrowing.id}
+                                                                type="button"
+                                                                aria-pressed={
+                                                                    selected
                                                                 }
-                                                                value={
-                                                                    borrowing.id
-                                                                }
+                                                                onClick={() => {
+                                                                    setBorrowingId(
+                                                                        borrowing.id,
+                                                                    );
+                                                                    setAssetListExpanded(
+                                                                        true,
+                                                                    );
+                                                                    setBorrowingDetailsExpanded(
+                                                                        false,
+                                                                    );
+                                                                }}
+                                                                className={`rounded-2xl border p-4 text-left transition ${
+                                                                    selected
+                                                                        ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-500'
+                                                                        : 'border-neutral-200 bg-white hover:border-primary-300 hover:bg-primary-50/40'
+                                                                }`}
                                                             >
-                                                                {borrowing.code}{' '}
-                                                                —{' '}
-                                                                {assetSummary(
-                                                                    borrowing.assets,
-                                                                )}
-                                                            </option>
-                                                        ),
-                                                    )}
-                                                </select>
-                                            </label>
-                                            <label className="block space-y-2">
-                                                <span className="text-sm font-medium text-neutral-700">
-                                                    Tanggal pengembalian
-                                                </span>
-                                                <input
-                                                    required
-                                                    type="date"
-                                                    min={
-                                                        selectedBorrowing?.borrowDate
-                                                    }
-                                                    value={returnDate}
-                                                    onChange={(event) =>
-                                                        setReturnDate(
-                                                            event.target.value,
-                                                        )
-                                                    }
-                                                    className={inputClass}
-                                                />
-                                            </label>
-                                        </div>
+                                                                <div className="flex items-start justify-between gap-3">
+                                                                    <div className="min-w-0">
+                                                                        <p className="text-xs font-bold text-neutral-900">
+                                                                            {
+                                                                                borrowing.code
+                                                                            }
+                                                                        </p>
+                                                                        <p className="mt-1 truncate text-sm font-semibold text-neutral-800">
+                                                                            {
+                                                                                borrowing.borrower
+                                                                            }
+                                                                        </p>
+                                                                    </div>
+                                                                    <span
+                                                                        className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                                                                            selected
+                                                                                ? 'bg-primary-500 text-white'
+                                                                                : 'bg-neutral-100 text-neutral-600'
+                                                                        }`}
+                                                                    >
+                                                                        {
+                                                                            borrowing.assets
+                                                                                .length
+                                                                        }{' '}
+                                                                        aset
+                                                                    </span>
+                                                                </div>
+                                                                <p className="mt-3 line-clamp-2 text-xs leading-5 text-neutral-600">
+                                                                    {assetSummary(
+                                                                        borrowing.assets,
+                                                                    )}
+                                                                </p>
+                                                                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-neutral-500">
+                                                                    <span>
+                                                                        Batas kembali:{' '}
+                                                                        {formatDate(
+                                                                            borrowing.dueDate,
+                                                                        )}
+                                                                    </span>
+                                                                    <span>
+                                                                        {borrowing.identity}
+                                                                    </span>
+                                                                </div>
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        </section>
 
                                         {selectedBorrowing && (
-                                            <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
-                                                <p className="text-sm font-semibold text-neutral-900">
-                                                    Aset dalam pengembalian
-                                                </p>
-                                                <p className="mt-1 text-xs text-neutral-500">
-                                                    {selectedBorrowing.code} ·{' '}
-                                                    {selectedBorrowing.borrower}{' '}
-                                                    · NIM/NIP/NIK{' '}
-                                                    {selectedBorrowing.identity}
-                                                </p>
-                                                <ul className="mt-3 divide-y divide-neutral-200">
-                                                    {selectedBorrowing.assets.map(
-                                                        (asset) => (
-                                                            <li
-                                                                key={asset.id}
-                                                                className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
-                                                            >
-                                                                <div>
-                                                                    <p className="text-sm font-medium text-neutral-800">
-                                                                        {
-                                                                            asset.name
+                                            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.9fr)]">
+                                                <section className="min-w-0 rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
+                                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                                        <div>
+                                                            <h4 className="text-sm font-semibold text-neutral-900">
+                                                                Aset dalam
+                                                                pengembalian
+                                                            </h4>
+                                                            <p className="mt-1 text-xs text-neutral-500">
+                                                                {
+                                                                    selectedBorrowing.code
+                                                                }{' '}
+                                                                ·{' '}
+                                                                {
+                                                                    selectedBorrowing.assets
+                                                                        .length
+                                                                }{' '}
+                                                                aset
+                                                            </p>
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            aria-expanded={
+                                                                assetListExpanded
+                                                            }
+                                                            onClick={() =>
+                                                                setAssetListExpanded(
+                                                                    (expanded) =>
+                                                                        !expanded,
+                                                                )
+                                                            }
+                                                            className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700"
+                                                        >
+                                                            <Icon
+                                                                name={
+                                                                    assetListExpanded
+                                                                        ? 'eye-off'
+                                                                        : 'eye'
+                                                                }
+                                                                size={14}
+                                                            />
+                                                            {assetListExpanded
+                                                                ? 'Sembunyikan aset'
+                                                                : 'Tampilkan aset'}
+                                                        </button>
+                                                    </div>
+
+                                                    {assetListExpanded ? (
+                                                        <div className="mt-4 max-h-[440px] overflow-y-auto overscroll-contain pr-2">
+                                                            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                                                {selectedBorrowing.assets.map(
+                                                                    (asset) => (
+                                                                    <article
+                                                                        key={
+                                                                            asset.id
                                                                         }
-                                                                    </p>
-                                                                    <p className="mt-1 text-xs text-neutral-500">
-                                                                        {
-                                                                            asset.code
-                                                                        }{' '}
-                                                                        ·{' '}
-                                                                        {
-                                                                            asset.type
-                                                                        }{' '}
-                                                                        ·{' '}
-                                                                        {asset.location ||
-                                                                            'Lokasi tidak tersedia'}
-                                                                    </p>
-                                                                </div>
-                                                                <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-neutral-700">
-                                                                    Jumlah{' '}
-                                                                    {
-                                                                        asset.quantity
-                                                                    }
-                                                                </span>
-                                                            </li>
-                                                        ),
+                                                                        className="overflow-hidden rounded-2xl border border-gray-200 bg-white"
+                                                                    >
+                                                                        <div className="relative h-40 overflow-hidden bg-gray-100">
+                                                                            <FallbackImage
+                                                                                src={
+                                                                                    asset.image
+                                                                                }
+                                                                                fallback="asset"
+                                                                                alt={
+                                                                                    asset.name
+                                                                                }
+                                                                                className="h-full w-full object-cover transition duration-500 hover:scale-105"
+                                                                            />
+                                                                            <AssetClassificationBadge
+                                                                                value={asset.type}
+                                                                                className="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold shadow-sm"
+                                                                            />
+                                                                            <StatusBadge
+                                                                                status="Dipinjam"
+                                                                                className="absolute top-3 right-3 rounded-full px-2.5 py-1 text-[10px] font-semibold shadow-sm"
+                                                                            />
+                                                                        </div>
+                                                                        <div className="space-y-3 p-4">
+                                                                            <div>
+                                                                                <p className="text-[10px] font-medium tracking-wide text-gray-400">
+                                                                                    {
+                                                                                        asset.code
+                                                                                    }
+                                                                                </p>
+                                                                                <h5 className="mt-1 line-clamp-1 text-sm font-semibold text-gray-900">
+                                                                                    {
+                                                                                        asset.name
+                                                                                    }
+                                                                                </h5>
+                                                                                <p className="mt-1 line-clamp-2 min-h-9 text-xs leading-5 text-gray-500">
+                                                                                    {
+                                                                                        asset.summary
+                                                                                    }
+                                                                                </p>
+                                                                            </div>
+                                                                            <div className="grid grid-cols-2 gap-2 rounded-xl bg-gray-50 p-3 text-[10px]">
+                                                                                <div className="min-w-0">
+                                                                                    <p className="text-gray-400">
+                                                                                        Lokasi
+                                                                                    </p>
+                                                                                    <p className="mt-1 truncate font-medium text-gray-700">
+                                                                                        {asset.location ||
+                                                                                            'Lokasi tidak tersedia'}
+                                                                                    </p>
+                                                                                </div>
+                                                                                <div>
+                                                                                    <p className="text-gray-400">
+                                                                                        Kondisi
+                                                                                    </p>
+                                                                                    <p className="mt-1 font-medium text-gray-700">
+                                                                                        {
+                                                                                            asset.condition
+                                                                                        }
+                                                                                    </p>
+                                                                                </div>
+                                                                                <div className="col-span-2">
+                                                                                    <p className="text-gray-400">
+                                                                                        Jumlah dipinjam
+                                                                                    </p>
+                                                                                    <p className="mt-1 font-medium text-gray-700">
+                                                                                        {
+                                                                                            asset.quantity
+                                                                                        }{' '}
+                                                                                        {asset.type ===
+                                                                                        'Barang'
+                                                                                            ? 'unit'
+                                                                                            : 'ruangan'}
+                                                                                    </p>
+                                                                                </div>
+                                                                            </div>
+                                                                            <div
+                                                                                aria-hidden="true"
+                                                                                className="h-10"
+                                                                            />
+                                                                        </div>
+                                                                    </article>
+                                                                    ),
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    ) : (
+                                                        <p className="mt-4 rounded-xl bg-neutral-50 px-4 py-3 text-xs text-neutral-600">
+                                                            {
+                                                                selectedBorrowing.assets
+                                                                    .length
+                                                            }{' '}
+                                                            kartu aset
+                                                            disembunyikan.
+                                                        </p>
                                                     )}
-                                                </ul>
+                                                </section>
+
+                                                <div className="space-y-4">
+                                                    <label className="block space-y-2">
+                                                        <span className="text-sm font-medium text-neutral-700">
+                                                            Tanggal pengembalian
+                                                        </span>
+                                                        <input
+                                                            required
+                                                            type="date"
+                                                            min={
+                                                                selectedBorrowing.borrowDate
+                                                            }
+                                                            value={returnDate}
+                                                            onChange={(event) =>
+                                                                setReturnDate(
+                                                                    event.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                            className={inputClass}
+                                                        />
+                                                    </label>
+                                                    <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
+                                                        <div className="flex items-center gap-3 border-b border-neutral-100 bg-neutral-50 p-4">
+                                                            <FallbackImage
+                                                                src={selectedBorrowing.borrowerPhoto}
+                                                                fallback="profile"
+                                                                alt={`Foto ${selectedBorrowing.borrower}`}
+                                                                className="h-14 w-14 shrink-0 rounded-full border border-neutral-200 object-cover"
+                                                            />
+                                                            <div className="min-w-0">
+                                                                <h4 className="truncate text-sm font-semibold text-neutral-900">
+                                                                    {selectedBorrowing.borrower}
+                                                                </h4>
+                                                                <p className="mt-1 text-xs text-neutral-500">
+                                                                    {selectedBorrowing.borrowerType || 'Peminjam'} ·{' '}
+                                                                    {selectedBorrowing.identity || 'Identitas tidak tersedia'}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                        <div className="space-y-4 p-4 text-xs">
+                                                            <div>
+                                                                <h5 className="font-semibold text-neutral-800">
+                                                                    Informasi peminjam
+                                                                </h5>
+                                                                <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3">
+                                                                    <div className="min-w-0">
+                                                                        <dt className="text-neutral-500">Telepon</dt>
+                                                                        <dd className="mt-1 break-words font-medium text-neutral-800">{selectedBorrowing.phone || '-'}</dd>
+                                                                    </div>
+                                                                    <div className="min-w-0">
+                                                                        <dt className="text-neutral-500">Email</dt>
+                                                                        <dd className="mt-1 break-all font-medium text-neutral-800">{selectedBorrowing.email || '-'}</dd>
+                                                                    </div>
+                                                                    <div className="min-w-0">
+                                                                        <dt className="text-neutral-500">Fakultas</dt>
+                                                                        <dd className="mt-1 break-words font-medium text-neutral-800">{selectedBorrowing.faculty || '-'}</dd>
+                                                                    </div>
+                                                                    <div className="min-w-0">
+                                                                        <dt className="text-neutral-500">Program studi</dt>
+                                                                        <dd className="mt-1 break-words font-medium text-neutral-800">{selectedBorrowing.studyProgram || '-'}</dd>
+                                                                    </div>
+                                                                    <div className="min-w-0">
+                                                                        <dt className="text-neutral-500">Jabatan</dt>
+                                                                        <dd className="mt-1 break-words font-medium text-neutral-800">{selectedBorrowing.position || '-'}</dd>
+                                                                    </div>
+                                                                    <div className="min-w-0">
+                                                                        <dt className="text-neutral-500">Organisasi</dt>
+                                                                        <dd className="mt-1 break-words font-medium text-neutral-800">{selectedBorrowing.organization || '-'}</dd>
+                                                                    </div>
+                                                                    <div className="col-span-2 min-w-0">
+                                                                        <dt className="text-neutral-500">Alamat</dt>
+                                                                        <dd className="mt-1 break-words font-medium text-neutral-800">{selectedBorrowing.address || '-'}</dd>
+                                                                    </div>
+                                                                </dl>
+                                                            </div>
+                                                            <div className="border-t border-neutral-100 pt-4">
+                                                                <div className="flex items-center justify-between gap-3">
+                                                                    <h5 className="font-semibold text-neutral-800">
+                                                                        Detail peminjaman
+                                                                    </h5>
+                                                                    <button
+                                                                        type="button"
+                                                                        aria-expanded={borrowingDetailsExpanded}
+                                                                        onClick={() =>
+                                                                            setBorrowingDetailsExpanded(
+                                                                                (expanded) =>
+                                                                                    !expanded,
+                                                                            )
+                                                                        }
+                                                                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-[11px] font-semibold text-neutral-700 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700"
+                                                                    >
+                                                                        <Icon
+                                                                            name={
+                                                                                borrowingDetailsExpanded
+                                                                                    ? 'eye-off'
+                                                                                    : 'eye'
+                                                                            }
+                                                                            size={13}
+                                                                        />
+                                                                        {borrowingDetailsExpanded
+                                                                            ? 'Sembunyikan'
+                                                                            : 'Tampilkan'}
+                                                                    </button>
+                                                                </div>
+                                                                {borrowingDetailsExpanded && (
+                                                                    <dl
+                                                                        id="borrowing-details-content"
+                                                                        className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3"
+                                                                    >
+                                                                    <div>
+                                                                        <dt className="text-neutral-500">Tanggal pinjam</dt>
+                                                                        <dd className="mt-1 font-medium text-neutral-800">{formatDate(selectedBorrowing.borrowDate)}</dd>
+                                                                    </div>
+                                                                    <div>
+                                                                        <dt className="text-neutral-500">Batas kembali</dt>
+                                                                        <dd className="mt-1 font-medium text-neutral-800">{formatDate(selectedBorrowing.dueDate)}</dd>
+                                                                    </div>
+                                                                    <div>
+                                                                        <dt className="text-neutral-500">Kategori</dt>
+                                                                        <dd className="mt-1 font-medium text-neutral-800">{selectedBorrowing.borrowingCategory || '-'}</dd>
+                                                                    </div>
+                                                                    <div>
+                                                                        <dt className="text-neutral-500">Jumlah peserta</dt>
+                                                                        <dd className="mt-1 font-medium text-neutral-800">{selectedBorrowing.participantCount || '-'}</dd>
+                                                                    </div>
+                                                                    <div className="col-span-2">
+                                                                        <dt className="text-neutral-500">Kegiatan</dt>
+                                                                        <dd className="mt-1 break-words font-medium text-neutral-800">{selectedBorrowing.activityName || '-'}</dd>
+                                                                    </div>
+                                                                    <div className="col-span-2">
+                                                                        <dt className="text-neutral-500">Peran dalam kegiatan</dt>
+                                                                        <dd className="mt-1 break-words font-medium text-neutral-800">{selectedBorrowing.activityPosition || '-'}</dd>
+                                                                    </div>
+                                                                    <div className="col-span-2">
+                                                                        <dt className="text-neutral-500">Tujuan peminjaman</dt>
+                                                                        <dd className="mt-1 break-words font-medium text-neutral-800">{selectedBorrowing.purpose || '-'}</dd>
+                                                                    </div>
+                                                                    <div className="col-span-2">
+                                                                        <dt className="text-neutral-500">Lokasi penggunaan</dt>
+                                                                        <dd className="mt-1 break-words font-medium text-neutral-800">{selectedBorrowing.usageLocation || '-'}</dd>
+                                                                    </div>
+                                                                    <div>
+                                                                        <dt className="text-neutral-500">Penanggung jawab</dt>
+                                                                        <dd className="mt-1 break-words font-medium text-neutral-800">{selectedBorrowing.responsiblePerson || '-'}</dd>
+                                                                    </div>
+                                                                    <div>
+                                                                        <dt className="text-neutral-500">Telepon penanggung jawab</dt>
+                                                                        <dd className="mt-1 break-words font-medium text-neutral-800">{selectedBorrowing.responsiblePhone || '-'}</dd>
+                                                                    </div>
+                                                                    </dl>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    </section>
+                                                </div>
                                             </div>
                                         )}
 
@@ -556,9 +884,7 @@ export default function PengembalianPage() {
                                     <div className="flex flex-wrap justify-end gap-3 border-t border-neutral-100 px-5 py-4 sm:px-7">
                                         <button
                                             type="button"
-                                            onClick={() =>
-                                                setFormOpen(false)
-                                            }
+                                            onClick={requestCloseForm}
                                             disabled={submitting}
                                             className="rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
                                         >
@@ -570,7 +896,7 @@ export default function PengembalianPage() {
                                                 submitting ||
                                                 !selectedBorrowing
                                             }
-                                            className="rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                            className="rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
                                         >
                                             {submitting
                                                 ? 'Mengirim...'
@@ -578,6 +904,56 @@ export default function PengembalianPage() {
                                         </button>
                                     </div>
                                 </form>
+                            </div>,
+                            document.body,
+                        )}
+
+                    {formOpen &&
+                        closeConfirmationOpen &&
+                        createPortal(
+                            <div className="fixed inset-0 z-[120] flex items-center justify-center bg-neutral-950/60 p-4 backdrop-blur-sm">
+                                <section
+                                    role="alertdialog"
+                                    aria-modal="true"
+                                    aria-labelledby="cancel-return-title"
+                                    aria-describedby="cancel-return-description"
+                                    className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+                                >
+                                    <h2
+                                        id="cancel-return-title"
+                                        className="text-lg font-semibold text-neutral-900"
+                                    >
+                                        Batalkan pengajuan pengembalian?
+                                    </h2>
+                                    <p
+                                        id="cancel-return-description"
+                                        className="mt-2 text-sm leading-6 text-neutral-600"
+                                    >
+                                        Apakah Anda yakin ingin keluar dari
+                                        formulir pengembalian? Data yang sudah
+                                        diisi akan hilang.
+                                    </p>
+                                    <div className="mt-6 flex justify-end gap-3">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setCloseConfirmationOpen(false)
+                                            }
+                                            className="inline-flex items-center gap-2 rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50"
+                                        >
+                                            <Icon name="pencil" size={15} />
+                                            Tidak, lanjut mengisi
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={closeForm}
+                                            className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
+                                        >
+                                            <Icon name="x-circle" size={15} />
+                                            Ya, batalkan
+                                        </button>
+                                    </div>
+                                </section>
                             </div>,
                             document.body,
                         )}
@@ -821,9 +1197,9 @@ export default function PengembalianPage() {
                                                             )}{' '}
                                                             melalui{' '}
                                                             {asset.availabilityMethod ===
-                                                            'rfid'
-                                                                ? 'RFID'
-                                                                : 'aksi manual'}
+                                                            'qr'
+                                                                ? 'QR peminjaman'
+                                                                : 'proses pengembalian'}
                                                         </p>
                                                     )}
                                                 </div>

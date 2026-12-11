@@ -111,7 +111,6 @@ function createImportPayload(
                 'type',
                 'floor',
                 'roomNumber',
-                'rfidCode',
                 'capacity',
                 'area',
                 'responsiblePerson',
@@ -135,7 +134,6 @@ function createImportPayload(
             'responsiblePerson',
             'description',
             'status',
-            'rfidCode',
         ]) {
             set(key, values[key]);
         }

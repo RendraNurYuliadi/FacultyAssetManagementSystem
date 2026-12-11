@@ -142,7 +142,7 @@ export default function Sidebar({
             )}
 
             <aside
-                className={`fixed inset-y-3 left-3 z-50 flex h-[calc(100dvh-1.5rem)] w-[270px] flex-col rounded-card border border-charcoal-700 bg-charcoal-900 text-white shadow-[0_20px_60px_rgba(36,36,36,0.22)] transition-[width,transform] duration-300 ease-in-out lg:sticky lg:inset-y-auto lg:top-4 lg:left-auto lg:z-50 lg:my-4 lg:mr-0 lg:ml-4 lg:h-[calc(100dvh-2rem)] lg:translate-x-0 ${isCollapsed ? 'lg:w-[82px]' : 'lg:w-[270px]'} ${mobileOpen ? 'translate-x-0' : '-translate-x-[calc(100%_+_0.75rem)] lg:translate-x-0'} `}
+                className={`fixed inset-y-3 left-3 z-50 flex h-[calc(100dvh-1.5rem)] w-[min(86vw,270px)] flex-col rounded-card border border-charcoal-700 bg-charcoal-900 text-white shadow-[0_20px_60px_rgba(36,36,36,0.22)] transition-[width,transform] duration-300 ease-in-out lg:sticky lg:inset-y-auto lg:top-4 lg:left-auto lg:z-50 lg:my-4 lg:mr-0 lg:ml-4 lg:h-[calc(100dvh-2rem)] lg:translate-x-0 ${isCollapsed ? 'lg:w-[82px]' : 'lg:w-[270px]'} ${mobileOpen ? 'translate-x-0' : '-translate-x-[calc(100%_+_0.75rem)] lg:translate-x-0'} `}
             >
                 {/* Logo: fixed at top */}
                 <div
@@ -277,7 +277,7 @@ export default function Sidebar({
                                         : undefined
                                 }
                                 aria-label="Keluar dari akun"
-                                className={`flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-primary-300/25 bg-primary-500/10 text-sm font-semibold text-primary-200 transition hover:border-primary-300/50 hover:bg-primary-500/20 hover:text-white ${
+                                className={`flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-white/10 text-sm font-semibold text-neutral-300 transition hover:border-red-400/40 hover:bg-red-500/10 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 active:border-red-500/50 active:bg-red-500/15 active:text-red-300 ${
                                     isCollapsed ? 'px-0' : 'px-4'
                                 }`}
                             >

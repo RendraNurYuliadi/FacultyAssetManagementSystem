@@ -158,7 +158,12 @@ async function login(request: NextRequest, fields: FormFields) {
         });
     }
 
-    const response = redirectResponse('/dashboard?welcome=1');
+    const response = redirectResponse(
+        text(fields, 'next_url') ===
+            '/dashboard/peminjaman?openForm=1'
+            ? '/dashboard/peminjaman?openForm=1'
+            : '/dashboard?welcome=1',
+    );
     const session = createSession(
         {
             id: user._id.toString(),
@@ -717,7 +722,16 @@ async function POSTHandler(
                     .collection<{ _id: string }>('auth_sessions')
                     .deleteOne({ _id: sessionId });
             }
-            const response = redirectResponse('/login');
+            const requestedRedirect = request.nextUrl.searchParams.get(
+                'redirectTo',
+            );
+            const redirect =
+                requestedRedirect === '/'
+                    ? '/'
+                    : requestedRedirect === '/splash-login'
+                      ? '/splash-login'
+                      : '/login';
+            const response = redirectResponse(redirect);
             response.cookies.set('fams_session', '', {
                 httpOnly: true,
                 secure: process.env.NODE_ENV === 'production',

@@ -47,12 +47,11 @@ Untuk login, buat akun melalui halaman pendaftaran. Pendaftaran publik selalu me
 | `MONGODB_URI` | URI koneksi MongoDB. Gunakan instance yang dapat dijangkau dari lingkungan aplikasi. |
 | `MONGODB_DB` | Nama database; default `FAMS`. |
 | `SESSION_SECRET` | Rahasia acak minimal 32 karakter untuk menandatangani cookie sesi. |
-| `RFID_DEVICE_TOKEN` | Token rahasia untuk endpoint perangkat RFID/IoT. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Kredensial Cloudinary untuk upload foto aset, profil, dan konten. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Konfigurasi SMTP untuk email reset password. |
 | `NEXT_PUBLIC_FAMS_DESKTOP_DOWNLOAD_URL` | Opsional; mengganti tautan installer desktop Windows pada landing page. |
 
-Reset password membutuhkan SMTP yang valid. Jika menggunakan Gmail, aktifkan Verifikasi 2 Langkah dan gunakan App Password. Upload foto terkelola memerlukan konfigurasi Cloudinary. Endpoint IoT membutuhkan token yang sama dengan konfigurasi perangkat. Ganti semua nilai contoh sebelum menjalankan atau deploy aplikasi; jangan commit `.env`, `.env.local`, kredensial, atau token.
+Reset password membutuhkan SMTP yang valid. Jika menggunakan Gmail, aktifkan Verifikasi 2 Langkah dan gunakan App Password. Upload foto terkelola memerlukan konfigurasi Cloudinary. Ganti semua nilai contoh sebelum menjalankan atau deploy aplikasi; jangan commit `.env`, `.env.local`, atau kredensial.
 
 Untuk Vercel, atur seluruh variabel yang dibutuhkan pada **Project → Settings → Environment Variables**. Jangan gunakan URI `localhost` untuk MongoDB di deployment; gunakan database yang dapat diakses dari Vercel, misalnya MongoDB Atlas. Atur Cloudinary untuk upload persisten dan SMTP untuk reset password.
 
@@ -63,7 +62,7 @@ Semua halaman dashboard memerlukan sesi aktif. Pengguna tanpa sesi diarahkan ke 
 | Role | Akses utama |
 |---|---|
 | `admin` | Seluruh halaman dashboard, termasuk manajemen pengguna/akademik, log aktivitas, pengelolaan pesan kontak dan konten landing page. |
-| `pengelola` | Operasional aset, peminjaman/persetujuan, pengembalian/pemeriksaan, pengaduan/pemeliharaan, RFID, laporan, notifikasi, panduan, dan profil. Tidak dapat membuka manajemen pengguna, log aktivitas, atau halaman admin untuk pesan kontak dan konten landing page. |
+| `pengelola` | Operasional aset, peminjaman/persetujuan, pemrosesan QR, pengembalian/pemeriksaan, pengaduan/pemeliharaan, laporan, notifikasi, panduan, dan profil. Tidak dapat membuka manajemen pengguna, log aktivitas, atau halaman admin untuk pesan kontak dan konten landing page. |
 | `peminjam` | Dashboard, artikel/panduan, katalog aset, data dan kalender peminjaman, pengembalian/testimoni, pengaduan serta riwayatnya, notifikasi, panduan, dan profil. |
 
 Peran tidak dapat dipilih melalui pendaftaran publik. Akses API juga bergantung pada autentikasi dan pemeriksaan yang diterapkan pada endpoint terkait.
@@ -82,11 +81,10 @@ Landing page, halaman autentikasi, dan dashboard menggunakan route catch-all Nex
 
 - `/dashboard`, `/dashboard/artikel`
 - `/dashboard/aset`, `/dashboard/aset/katalog`, `/dashboard/aset/barang`, `/dashboard/aset/ruangan`, `/dashboard/aset/lokasi`
-- `/dashboard/peminjaman`, `/dashboard/peminjaman/kalender`, `/dashboard/peminjaman/persetujuan`
+- `/dashboard/peminjaman`, `/dashboard/peminjaman/kalender`, `/dashboard/peminjaman/persetujuan`, `/dashboard/peminjaman/qr-scan`
 - `/dashboard/pengembalian`, `/dashboard/pengembalian/pemeriksaan`, `/dashboard/pengembalian/testimoni`
 - `/dashboard/pengaduan`, `/dashboard/pengaduan/riwayat`, `/dashboard/pemeliharaan`
-- `/dashboard/rfid`, `/dashboard/rfid/pemindaian`
-- `/dashboard/laporan` serta subhalaman `/aset`, `/peminjaman`, `/pengembalian`, `/kerusakan`, `/pemeliharaan`, `/rfid`, `/pemindaian-rfid`, `/pengguna`, `/organisasi`, dan `/lokasi`
+- `/dashboard/laporan` serta subhalaman `/aset`, `/peminjaman`, `/pengembalian`, `/kerusakan`, `/pemeliharaan`, `/pengguna`, `/organisasi`, dan `/lokasi`
 - `/dashboard/notifikasi`, `/dashboard/log-aktivitas`
 - `/dashboard/pengguna`, `/dashboard/pengguna/organisasi`, `/dashboard/pengguna/fakultas`, `/dashboard/pengguna/prodi`
 - `/dashboard/pengaturan`, `/dashboard/pengaturan/profil`, `/dashboard/pengaturan/pesan-kontak`, `/dashboard/pengaturan/artikel`, `/dashboard/pengaturan/faq`, `/dashboard/pengaturan/testimoni`, `/dashboard/pengaturan/subscriber`
@@ -97,11 +95,11 @@ Route lama `/dashboard/peminjaman/pengajuan` diarahkan ke `/dashboard/peminjaman
 
 - **Akun dan profil:** pendaftaran peminjam, login/logout, pengaturan profil dan password, sesi yang dapat dicabut, serta reset password melalui kode email. Password disimpan sebagai hash; cookie sesi menggunakan `HttpOnly`.
 - **Manajemen data:** CRUD pengguna, organisasi, fakultas, program studi, lokasi, ruangan, barang, dan aset; dilengkapi pencarian/filter pada tampilan terkait.
-- **Katalog dan RFID:** katalog aset, kode RFID pada master barang/ruangan, riwayat pemindaian, serta endpoint perangkat dan perintah RFID. Endpoint perangkat diamankan dengan `RFID_DEVICE_TOKEN`; keberadaan endpoint tidak berarti perangkat fisik ESP32 telah diuji atau terpasang.
+- **Katalog dan pemrosesan QR:** katalog aset serta pemindaian QR peminjaman untuk serah terima dan penyelesaian pengembalian.
 - **Peminjaman dan pengembalian:** pengajuan, pemeriksaan ketersediaan, persetujuan/penolakan, kalender, pengajuan pengembalian, pemeriksaan kondisi, dan pelepasan pengembalian.
 - **Pengaduan dan pemeliharaan:** pelaporan kerusakan dan tindak lanjut pengaduan/pemeliharaan.
 - **Notifikasi dan log aktivitas:** notifikasi per pengguna, status baca, serta pencatatan aktivitas yang dapat dilihat sesuai role.
-- **Laporan:** ringkasan dan laporan aset, transaksi, pemeliharaan, RFID, pengguna, organisasi, serta lokasi.
+- **Laporan:** ringkasan dan laporan aset, transaksi, pemeliharaan, pengguna, organisasi, serta lokasi.
 - **Konten landing page:** pengelolaan artikel, FAQ, testimoni, pesan kontak, dan subscriber. Pendaftaran subscriber tersimpan; pengiriman newsletter massal memerlukan integrasi tambahan.
 - **Foto dan file:** upload foto profil, aset, master data, dan konten menggunakan Cloudinary.
 
@@ -109,7 +107,7 @@ Pengunjung tanpa login dapat melihat konten publik. Beberapa bagian landing page
 
 ## API
 
-API berada di `app/api/` dan dikelompokkan berdasarkan fitur: `/api/auth/*`, `/api/profile/*`, `/api/admin/*`, `/api/dashboard/*`, `/api/catalog/*`, `/api/academic-catalog`, `/api/borrowings/*`, `/api/returns/*`, `/api/complaints/*`, `/api/rfid/*`, `/api/iot/rfid/*`, `/api/notifications/*`, `/api/activity-logs/*`, `/api/landing/*`, `/api/contact`, `/api/subscriptions`, dan `/api/testimonials`.
+API berada di `app/api/` dan dikelompokkan berdasarkan fitur: `/api/auth/*`, `/api/profile/*`, `/api/admin/*`, `/api/dashboard/*`, `/api/catalog/*`, `/api/academic-catalog`, `/api/borrowings/*` (termasuk `/api/borrowings/qr-scan`), `/api/returns/*`, `/api/complaints/*`, `/api/notifications/*`, `/api/activity-logs/*`, `/api/landing/*`, `/api/contact`, `/api/subscriptions`, dan `/api/testimonials`.
 
 Endpoint admin mengelola data dan konten; endpoint operasional menangani transaksi, pemeriksaan akses, notifikasi, serta pencatatan. Lihat route handler di `app/api/` untuk metode HTTP, skema payload, dan otorisasi setiap endpoint.
 
@@ -117,10 +115,9 @@ Endpoint admin mengelola data dan konten; endpoint operasional menangani transak
 
 - MongoDB adalah sumber data aplikasi web. Data utama mencakup pengguna/sesi, master organisasi dan aset, peminjaman/pengembalian, pengaduan/pemeliharaan, notifikasi, log aktivitas, serta konten landing page.
 - Migrasi dari aplikasi Laravel/MySQL lama tidak otomatis dilakukan. Data lama harus diekspor dan dimigrasikan terpisah jika masih dibutuhkan.
-- Endpoint RFID/IoT tersedia, tetapi perangkat fisik dan koneksi ESP32 harus dikonfigurasi serta diuji secara terpisah sebelum dinyatakan beroperasi.
 - Newsletter tidak otomatis dikirim hanya dengan menyimpan subscriber. SMTP yang tersedia digunakan untuk kebutuhan reset password.
 - Deployment memerlukan MongoDB yang dapat dijangkau. Penyimpanan foto persisten menggunakan Cloudinary, bukan filesystem sementara serverless.
-- Verifikasi role, data, email, upload, dan perangkat di environment target sebelum rilis.
+- Verifikasi role, data, email, dan upload di environment target sebelum rilis.
 
 ## Perintah dan validasi
 

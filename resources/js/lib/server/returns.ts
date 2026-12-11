@@ -11,7 +11,7 @@ export type ReturnAssetSnapshot = BorrowingAssetSnapshot & {
     inspectedBy?: ObjectId;
     availableAt?: Date | string;
     availableBy?: ObjectId;
-    availabilityMethod?: 'rfid' | 'manual' | 'qr';
+    availabilityMethod?: 'qr';
 };
 
 export type ReturnDocument = {
@@ -36,9 +36,25 @@ export type OngoingBorrowingReturn = {
     code: string;
     borrower: string;
     identity: string;
+    borrowerType: string;
+    borrowerPhoto: string;
+    phone: string;
+    email: string;
+    faculty: string;
+    studyProgram: string;
+    position: string;
+    address: string;
+    organization: string;
+    borrowingCategory: string;
     borrowDate: string;
     dueDate: string;
     purpose: string;
+    usageLocation: string;
+    participantCount: string;
+    activityName: string;
+    activityPosition: string;
+    responsiblePerson: string;
+    responsiblePhone: string;
     assets: BorrowingAssetSnapshot[];
 };
 

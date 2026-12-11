@@ -44,7 +44,6 @@ type RoomDocument = {
     locationId: string;
     floor: string;
     roomNumber: string;
-    rfidCode: string;
     capacity: number;
     area: number;
     responsiblePerson: string;
@@ -74,7 +73,6 @@ function readRoom(form: FormData) {
         locationId: readText(form, 'locationId'),
         floor: readText(form, 'floor'),
         roomNumber: readText(form, 'roomNumber').toUpperCase(),
-        rfidCode: readText(form, 'rfidCode').toUpperCase(),
         capacity: Number(readText(form, 'capacity')),
         area: Number(readText(form, 'area') || 0),
         responsiblePerson: readText(form, 'responsiblePerson'),
@@ -101,9 +99,6 @@ function validateRoom(room: ReturnType<typeof readRoom>) {
     }
     if (!room.roomNumber || room.roomNumber.length > 40) {
         return 'Nomor ruangan wajib diisi (maksimal 40 karakter).';
-    }
-    if (!room.rfidCode || room.rfidCode.length > 100) {
-        return 'Kode RFID wajib diisi (maksimal 100 karakter).';
     }
     if (!Number.isSafeInteger(room.capacity) || room.capacity < 1) {
         return 'Kapasitas harus bilangan bulat minimal 1.';
@@ -166,7 +161,6 @@ function displayRoom(
         location,
         floor: room.floor,
         roomNumber: room.roomNumber,
-        rfidCode: room.rfidCode,
         capacity: room.capacity,
         area: room.area,
         responsiblePerson: room.responsiblePerson,
@@ -247,7 +241,6 @@ async function POSTHandler(request: Request) {
             await rooms.findOne({
                 $or: [
                     { code: room.code },
-                    { rfidCode: room.rfidCode },
                     {
                         locationId: room.locationId,
                         roomNumber: room.roomNumber,
@@ -256,12 +249,9 @@ async function POSTHandler(request: Request) {
             })
         ) {
             return errorResponse(
-                'Kode ruangan, kode RFID, atau nomor ruangan sudah digunakan.',
+                'Kode ruangan atau nomor ruangan sudah digunakan.',
                 409,
             );
-        }
-        if (await db.collection('items').findOne({ rfidCode: room.rfidCode })) {
-            return errorResponse('Kode RFID sudah digunakan oleh barang lain.', 409);
         }
 
         for (const file of files) {
@@ -299,7 +289,7 @@ async function POSTHandler(request: Request) {
         if (imageError) return imageError;
         if (isDuplicateKey(error)) {
             return errorResponse(
-                'Kode ruangan, kode RFID, atau nomor ruangan sudah digunakan.',
+                'Kode ruangan atau nomor ruangan sudah digunakan.',
                 409,
             );
         }

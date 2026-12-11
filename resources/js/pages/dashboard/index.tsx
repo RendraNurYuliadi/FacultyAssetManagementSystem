@@ -2385,9 +2385,10 @@ export default function DashboardIndex() {
                     statusLabel={
                         loading ? 'Memperbarui data' : 'Data operasional'
                     }
+                    actionsClassName="min-[560px]:flex-nowrap min-[560px]:gap-1"
                     actions={
                         <>
-                            <span className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-[9px] font-semibold text-neutral-950 shadow-lg">
+                            <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-white px-2 py-2 text-[9px] font-semibold text-neutral-950 shadow-lg">
                                 <Icon name="calendar" size={14} />
                                 {formattedDate}
                             </span>
@@ -2397,7 +2398,7 @@ export default function DashboardIndex() {
                                     setRefreshKey((key) => key + 1)
                                 }
                                 disabled={loading}
-                                className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-[9px] font-medium text-white/90 transition hover:bg-white/15 disabled:opacity-50"
+                                className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-white/20 bg-white/10 px-2 py-2 text-[9px] font-medium text-white/90 transition hover:bg-white/15 disabled:opacity-50"
                             >
                                 <Icon
                                     name="refresh-cw"

@@ -98,7 +98,7 @@ export default function UserDropdown() {
                     <button
                         type="button"
                         onClick={() => setOpen(!open)}
-                        className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/10 bg-white/5 p-1 text-white transition hover:bg-white/10 sm:h-auto sm:w-auto sm:justify-start sm:gap-2 sm:p-1.5"
+                        className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 p-1 text-white transition hover:bg-white/10 sm:h-auto sm:w-auto sm:justify-start sm:gap-2 sm:p-1.5"
                         aria-expanded={open}
                         aria-haspopup="dialog"
                         aria-label="Menu pengguna"

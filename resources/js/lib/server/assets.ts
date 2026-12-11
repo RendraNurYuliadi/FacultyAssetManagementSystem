@@ -59,7 +59,6 @@ export type AssetSourceDocument = {
     code?: string;
     name: string;
     locationId: string;
-    rfidCode: string;
     images: string[];
     imageUrls?: string[];
     category?: string;
@@ -275,13 +274,11 @@ export function displayAsset(
         roomId: asset.roomId ?? '',
         locationId: source?.locationId ?? asset.locationId ?? '',
         location,
-        rfidCode: source?.rfidCode ?? '',
         source: source
             ? {
                   id: source._id.toString(),
                   category: asset.category,
                   locationId: source.locationId ?? '',
-                  rfidCode: source.rfidCode ?? '',
                   code: source.code ?? '',
                   name: source.name ?? '',
                   kind: source.category ?? source.type ?? '',

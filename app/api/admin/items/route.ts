@@ -62,7 +62,6 @@ type ItemDocument = {
     responsiblePerson: string;
     description: string;
     status: (typeof statuses)[number];
-    rfidCode: string;
     images: string[];
     imageUrls?: string[];
     createdAt?: Date | string;
@@ -87,7 +86,6 @@ function readItem(form: FormData) {
         responsiblePerson: readText(form, 'responsiblePerson'),
         description: readText(form, 'description'),
         status: readText(form, 'status'),
-        rfidCode: readText(form, 'rfidCode').toUpperCase(),
     };
 }
 
@@ -118,9 +116,6 @@ function validateItem(item: ReturnType<typeof readItem>) {
     }
     if (!statuses.some((status) => status === item.status)) {
         return 'Status barang tidak valid.';
-    }
-    if (!item.rfidCode || item.rfidCode.length > 100) {
-        return 'Kode RFID wajib diisi (maksimal 100 karakter).';
     }
     return null;
 }
@@ -171,7 +166,6 @@ function displayItem(
         responsiblePerson: item.responsiblePerson,
         description: item.description,
         status: item.status,
-        rfidCode: item.rfidCode,
         images: uploadedImages.length > 0 ? uploadedImages : imageUrls,
         uploadedImages,
         imageUrls,
@@ -248,15 +242,8 @@ async function POSTHandler(request: Request) {
         if (!locationExists) {
             return errorResponse('Lokasi barang tidak ditemukan.', 404);
         }
-        if (
-            await items.findOne({
-                $or: [{ code: item.code }, { rfidCode: item.rfidCode }],
-            })
-        ) {
-            return errorResponse('Kode barang atau kode RFID sudah digunakan.', 409);
-        }
-        if (await db.collection('rooms').findOne({ rfidCode: item.rfidCode })) {
-            return errorResponse('Kode RFID sudah digunakan oleh ruangan lain.', 409);
+        if (await items.findOne({ code: item.code })) {
+            return errorResponse('Kode barang sudah digunakan.', 409);
         }
 
         for (const file of files) {
@@ -295,7 +282,7 @@ async function POSTHandler(request: Request) {
         const imageError = handleManagementImageError(error);
         if (imageError) return imageError;
         if (isDuplicateKey(error)) {
-            return errorResponse('Kode barang atau kode RFID sudah digunakan.', 409);
+            return errorResponse('Kode barang sudah digunakan.', 409);
         }
         return reportManagementError('item creation', error);
     }

@@ -27,18 +27,10 @@ const features = [
         accent: 'bg-orange-100 text-orange-700',
     },
     {
-        icon: 'rfid' as const,
-        title: 'Identifikasi RFID',
-        text: 'Dukung identifikasi aset pada proses pengambilan dan pengembalian.',
-        number: '04',
-        tag: 'IDENTIFICATION',
-        accent: 'bg-neutral-900 text-orange-400',
-    },
-    {
         icon: 'wrench' as const,
         title: 'Perawatan Aset',
         text: 'Catat pengaduan, tindak lanjut, dan riwayat maintenance.',
-        number: '05',
+        number: '04',
         tag: 'MAINTENANCE',
         accent: 'bg-orange-50 text-orange-600',
     },
@@ -46,7 +38,7 @@ const features = [
         icon: 'chart' as const,
         title: 'Laporan Pengelolaan',
         text: 'Siapkan ringkasan aset, transaksi, keterlambatan, dan perawatan.',
-        number: '06',
+        number: '05',
         tag: 'REPORTING',
         accent: 'bg-neutral-100 text-neutral-800',
     },
@@ -59,8 +51,7 @@ export default function FeaturesSection() {
             className="landing-section relative overflow-hidden bg-surface-warm px-space-lg py-space-section sm:py-space-section-lg lg:px-space-2xl"
         >
             <div className="mx-auto max-w-7xl">
-                <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-                    <div className="max-w-2xl">
+                <div className="max-w-3xl">
                         <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-4 py-2">
                             <span className="h-2 w-2 rounded-full bg-[#F97316]" />
                             <span className="text-xs font-semibold tracking-[0.18em] text-orange-700 uppercase">
@@ -74,15 +65,13 @@ export default function FeaturesSection() {
                                 pengelolaan aset.
                             </span>
                         </h2>
-                    </div>
-
-                    <p className="max-w-md text-sm leading-7 text-neutral-600 sm:text-base">
+                    <p className="mt-5 max-w-2xl text-sm leading-7 text-neutral-600 sm:text-base">
                         Fungsi utama FAMS disusun berdasarkan alur kerja
                         pengelola dan peminjam, bukan sekadar kumpulan menu.
                     </p>
                 </div>
 
-                <div className="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
                     {features.map((feature, index) => (
                         <article
                             key={feature.title}
@@ -90,7 +79,7 @@ export default function FeaturesSection() {
                                 index === 3
                                     ? 'border-charcoal-900 bg-charcoal-900 text-white'
                                     : 'border-orange-100 bg-white text-[#171717] hover:border-orange-300'
-                            }`}
+                            } ${index < 3 ? 'lg:col-span-2' : 'lg:col-span-3'}`}
                         >
                             <div className="flex items-start justify-between">
                                 <div

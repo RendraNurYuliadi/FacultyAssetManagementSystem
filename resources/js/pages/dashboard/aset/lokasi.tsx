@@ -524,7 +524,7 @@ export default function DataLokasi() {
                             <button
                                 type="button"
                                 onClick={openCreateModal}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600"
                             >
                                 <Icon name="plus" size={17} />
                                 Tambah Lokasi
@@ -1229,7 +1229,11 @@ export default function DataLokasi() {
                             <button
                                 type="submit"
                                 disabled={saving}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
+                                className={`inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white disabled:opacity-50 ${
+                                    editingId !== null
+                                        ? 'bg-neutral-950 hover:bg-neutral-800'
+                                        : 'bg-primary-500 hover:bg-primary-600'
+                                }`}
                             >
                                 <Icon name="save" size={16} />
                                 {saving

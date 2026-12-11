@@ -5,54 +5,12 @@ import {
     type ReturnDocument,
 } from './returns';
 
-type EligibleReturnResult =
-    | { returnRequest: ReturnDocument }
-    | { error: string };
-
-export async function findEligibleRfidReturn(
-    db: Db,
-    assetId: string,
-): Promise<EligibleReturnResult> {
-    await ensureReturnDataModel(db);
-
-    const matches = await db
-        .collection<ReturnDocument>('returns')
-        .find({
-            assets: {
-                $elemMatch: {
-                    id: assetId,
-                    availableAt: { $exists: false },
-                    inspectedAt: { $exists: true, $nin: [null, ''] },
-                    inspectionCondition: 'Baik',
-                },
-            },
-        })
-        .limit(2)
-        .toArray();
-
-    if (matches.length === 0) {
-        return {
-            error:
-                'Periksa kondisi aset terlebih dahulu dan pastikan kondisinya Baik sebelum memindai RFID.',
-        };
-    }
-    if (matches.length > 1) {
-        return {
-            error:
-                'Aset terhubung ke lebih dari satu pengembalian yang belum selesai. Periksa data pengembalian.',
-        };
-    }
-
-    return { returnRequest: matches[0] };
-}
-
-export async function markRfidReturnAvailable(
+export async function markQrReturnAvailable(
     db: Db,
     returnId: ObjectId,
     assetId: string,
     now: Date,
     availableBy?: ObjectId,
-    method: 'rfid' | 'qr' = 'rfid',
 ) {
     try {
         const result = await db
@@ -72,7 +30,7 @@ export async function markRfidReturnAvailable(
                 {
                     $set: {
                         'assets.$.availableAt': now,
-                        'assets.$.availabilityMethod': method,
+                        'assets.$.availabilityMethod': 'qr',
                         ...(availableBy
                             ? { 'assets.$.availableBy': availableBy }
                             : {}),
@@ -83,7 +41,7 @@ export async function markRfidReturnAvailable(
         return result.modifiedCount === 1;
     } catch (error) {
         try {
-            await rollbackRfidReturnAvailability(
+            await rollbackQrReturnAvailability(
                 db,
                 returnId,
                 assetId,
@@ -100,13 +58,12 @@ export async function markRfidReturnAvailable(
     }
 }
 
-export async function rollbackRfidReturnAvailability(
+export async function rollbackQrReturnAvailability(
     db: Db,
     returnId: ObjectId,
     assetId: string,
     now: Date,
     requireMatch: boolean,
-    method: 'rfid' | 'qr' = 'rfid',
 ) {
     const result = await db
         .collection<ReturnDocument>('returns')
@@ -117,7 +74,7 @@ export async function rollbackRfidReturnAvailability(
                     $elemMatch: {
                         id: assetId,
                         availableAt: now,
-                        availabilityMethod: method,
+                        availabilityMethod: 'qr',
                     },
                 },
             },
@@ -132,7 +89,7 @@ export async function rollbackRfidReturnAvailability(
         );
     if (requireMatch && result.modifiedCount !== 1) {
         throw new Error(
-            'Data pengembalian tidak dapat dipulihkan setelah pembaruan RFID gagal.',
+            'Data pengembalian tidak dapat dipulihkan setelah pembaruan QR gagal.',
         );
     }
 }

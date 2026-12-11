@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Icon, { type IconName } from '../components/Icon';
 
-type EvidenceId = 'status' | 'rfid' | 'form';
+type EvidenceId = 'status' | 'form';
 
 const evidence: Array<{
     id: EvidenceId;
@@ -28,19 +28,8 @@ const evidence: Array<{
         benefit: 'Semua pengguna dapat memahami status aset dengan cepat tanpa menebak makna warna.',
     },
     {
-        id: 'rfid' as EvidenceId,
-        number: '02',
-        title: 'Alternatif interaksi RFID',
-        shortTitle: 'Alternatif RFID',
-        icon: 'rfid',
-        problem: 'Ketergantungan pada pemindai dapat menghambat proses jika perangkat atau gerakan pengguna bermasalah.',
-        solution: 'Sediakan pencarian aset manual serta indikator dan pesan kegagalan pemindaian.',
-        users: ['Pengguna dengan keterbatasan gerak', 'Staf saat perangkat bermasalah', 'Pengguna dengan tag RFID rusak'],
-        benefit: 'Fleksibilitas interaksi memastikan proses peminjaman tetap dapat diselesaikan dalam berbagai kondisi.',
-    },
-    {
         id: 'form' as EvidenceId,
-        number: '03',
+        number: '02',
         title: 'Formulir sederhana dan jelas',
         shortTitle: 'Formulir jelas',
         icon: 'clipboard-list',
@@ -83,48 +72,6 @@ function StatusPreview() {
                         </span>
                     </div>
                 ))}
-            </div>
-        </div>
-    );
-}
-
-function RfidPreview() {
-    const [manual, setManual] = useState(false);
-
-    return (
-        <div className="rounded-[20px] border border-gray-200 bg-white p-5 shadow-[0_18px_50px_rgba(42,31,20,0.08)]">
-            <div className="mb-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">Pengembalian aset</p>
-                <h3 className="mt-1 text-lg font-semibold text-gray-900">Identifikasi aset</h3>
-            </div>
-            <div className="grid grid-cols-2 gap-2 rounded-xl bg-gray-100 p-1">
-                <button type="button" onClick={() => setManual(false)} className={`flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition ${!manual ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}>
-                    <Icon name="rfid" size={17} /> Pindai RFID
-                </button>
-                <button type="button" onClick={() => setManual(true)} className={`flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition ${manual ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}>
-                    <Icon name="search" size={17} /> Cari manual
-                </button>
-            </div>
-            {manual ? (
-                <div className="mt-4">
-                    <label className="text-xs font-semibold text-gray-700" htmlFor="asset-code">Kode atau nama aset</label>
-                    <div className="mt-2 flex gap-2">
-                        <input id="asset-code" defaultValue="AST-" className="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-300 px-3 text-sm" />
-                        <button type="button" className="min-h-11 rounded-lg bg-gray-900 px-4 text-sm font-semibold text-white">Cari</button>
-                    </div>
-                </div>
-            ) : (
-                <div className="mt-4 rounded-xl border border-dashed border-gray-300 px-4 py-7 text-center">
-                    <div className="mx-auto grid size-12 place-items-center rounded-full bg-primary-50 text-primary-600">
-                        <Icon name="rfid" size={24} />
-                    </div>
-                    <p className="mt-3 text-sm font-semibold text-gray-900">Dekatkan tag RFID</p>
-                    <p className="mt-1 text-xs text-gray-500">Menunggu sinyal dari perangkat...</p>
-                </div>
-            )}
-            <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700">
-                <Icon name="alert-circle" size={16} className="shrink-0" />
-                <span><strong>Tag tidak terbaca.</strong> Gunakan pencarian manual atau coba pindai kembali.</span>
             </div>
         </div>
     );
@@ -200,7 +147,7 @@ export default function InclusiveDesign() {
                     </div>
                 </div>
 
-                <div className="mt-10 grid gap-3 sm:grid-cols-3" role="tablist" aria-label="Bukti perbaikan desain">
+                <div className="mt-10 grid gap-3 sm:grid-cols-2" role="tablist" aria-label="Bukti perbaikan desain">
                     {evidence.map((item) => (
                         <button
                             key={item.id}
@@ -271,7 +218,6 @@ export default function InclusiveDesign() {
                                 <span className="rounded-full border border-gray-300 bg-white px-2.5 py-1 text-[10px] font-bold text-gray-500">PREVIEW</span>
                             </div>
                             {active === 'status' && <StatusPreview />}
-                            {active === 'rfid' && <RfidPreview />}
                             {active === 'form' && <FormPreview />}
                         </div>
                     </div>
@@ -279,7 +225,7 @@ export default function InclusiveDesign() {
 
                 <footer className="mt-8 flex flex-col gap-4 border-t border-gray-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
                     <p className="max-w-xl text-sm leading-6 text-gray-600">
-                        Ketiga perbaikan ini membuat FAMS lebih mudah dipahami, fleksibel dalam interaksi, dan dapat digunakan oleh pengguna dengan kebutuhan beragam.
+                        Kedua perbaikan ini membuat FAMS lebih mudah dipahami dan dapat digunakan oleh pengguna dengan kebutuhan beragam.
                     </p>
                     <button type="button" onClick={() => window.print()} className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-900 hover:bg-gray-50">
                         <Icon name="file-text" size={17} /> Cetak / simpan PDF

@@ -19,7 +19,6 @@ type CatalogItemDocument = {
     _id: ObjectId;
     name: string;
     locationId: string;
-    rfidCode: string;
     images: string[];
     code?: string;
     category?: string;
@@ -38,7 +37,6 @@ type CatalogRoomDocument = {
     _id: ObjectId;
     name: string;
     locationId: string;
-    rfidCode: string;
     images: string[];
     code?: string;
     type?: string;
@@ -87,7 +85,6 @@ function itemDetails(item: CatalogItemDocument) {
     return {
         kind: 'Barang' as const,
         locationId: item.locationId ?? '',
-        rfidCode: item.rfidCode ?? '',
         code: item.code ?? '',
         name: item.name ?? '',
         type: item.category ?? '',
@@ -108,7 +105,6 @@ function roomDetails(room: CatalogRoomDocument) {
     return {
         kind: 'Ruangan' as const,
         locationId: room.locationId ?? '',
-        rfidCode: room.rfidCode ?? '',
         code: room.code ?? '',
         name: room.name ?? '',
         type: room.type ?? '',

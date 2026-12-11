@@ -39,7 +39,6 @@ FAMS dirancang untuk menyediakan satu aplikasi yang menghubungkan data aset deng
 4. **Mengelola pengembalian.** Peminjam mengajukan pengembalian; petugas memeriksa kondisi; pelepasan status menjadi tersedia mengikuti pemeriksaan dan aturan kondisi aset.
 5. **Menangani kerusakan.** Peminjam dapat melaporkan aset yang memenuhi syarat; pengelola meninjau, menjadwalkan pekerjaan, dan memperbarui tindak lanjut.
 6. **Mendukung audit dan komunikasi.** Notifikasi dan log membantu pengguna mengikuti perubahan; formulir kontak menyalurkan masukan dari halaman publik.
-7. **Mendukung identifikasi RFID.** Sistem menyediakan pencatatan UID, riwayat scan, dan endpoint/perintah perangkat. Kesiapan endpoint tidak dengan sendirinya membuktikan perangkat fisik terhubung dan telah diuji.
 
 ## Karakteristik dan batasan status
 
@@ -48,7 +47,6 @@ FAMS dirancang untuk menyediakan satu aplikasi yang menghubungkan data aset deng
 - Pendaftaran publik membuat akun `peminjam`; peran administratif diberikan melalui jalur manajemen akun.
 - Fitur foto untuk penggunaan persisten memerlukan Cloudinary.
 - Email reset password memerlukan konfigurasi SMTP. Pencatatan subscriber bukan layanan pengiriman newsletter.
-- Penggunaan endpoint RFID/IoT dan perangkat fisik harus dibedakan. Reader keyboard/simulasi bukan bukti bahwa ESP32/ESP-12F telah terintegrasi.
 - Data sistem lama berbasis Laravel/MySQL tidak otomatis dipindahkan ke aplikasi web saat ini.
 - Repository juga memiliki proyek installer desktop dan Android yang dikelola terpisah. Keberadaan proyek-proyek tersebut bukan bukti bahwa aplikasi web dan aplikasi mobile sudah terintegrasi penuh.
 

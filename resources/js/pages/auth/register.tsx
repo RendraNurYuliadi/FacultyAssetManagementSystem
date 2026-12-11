@@ -303,9 +303,9 @@ export default function Register() {
                 </div>
 
                 {/* Main Container */}
-                <section className="relative z-10 flex min-h-[calc(100vh-24px)] w-full max-w-[1440px] animate-[fadeIn_0.6s_ease-out] flex-col overflow-hidden rounded-[24px] border border-orange-100 bg-white shadow-[0_16px_60px_rgba(23,23,23,0.08)] md:h-[min(920px,calc(100vh-40px))] md:min-h-[700px] md:flex-row">
+                <section className="relative z-10 flex min-h-[calc(100vh-24px)] w-full max-w-[1440px] animate-[fadeIn_0.6s_ease-out] flex-col overflow-hidden rounded-[24px] border border-orange-100 bg-white shadow-[0_16px_60px_rgba(23,23,23,0.08)] lg:h-[min(920px,calc(100vh-40px))] lg:min-h-[700px] lg:flex-row">
                     {/* LEFT - Register Form */}
-                    <div className="flex min-h-0 w-full flex-col bg-white md:w-[45%]">
+                    <div className="flex min-h-0 w-full flex-col bg-white lg:w-[45%]">
                         {/* Header */}
                         <div className="shrink-0 px-6 pt-7 pb-5 sm:px-9 sm:pt-8">
                             <div className="flex items-center gap-3">
@@ -342,7 +342,7 @@ export default function Register() {
                         </div>
 
                         {/* Scrollable Form Area */}
-                        <div className="min-h-0 flex-1 border-y border-orange-100 px-6 py-6 sm:px-9 md:overflow-y-auto md:overscroll-contain">
+                        <div className="min-h-0 flex-1 border-y border-orange-100 px-6 py-6 sm:px-9 lg:overflow-y-auto lg:overscroll-contain">
                             <form
                                 id="register-form"
                                 onSubmit={submit}
@@ -1124,7 +1124,7 @@ export default function Register() {
                     {/* RIGHT - Visual Panel */}
                     <AuthVisualPanel
                         badgeLabel="SMART FACILITY MANAGEMENT"
-                        className="md:flex md:w-[55%] md:flex-col md:justify-between md:p-9"
+                        className="lg:flex lg:w-[55%] lg:flex-col lg:justify-between lg:p-9"
                     />
                 </section>
 

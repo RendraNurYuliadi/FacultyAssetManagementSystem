@@ -78,7 +78,6 @@ Daftar ini merangkum pekerjaan implementasi dan tindak lanjut yang dapat diident
 | 61 | [Master aset] Membuat CRUD master barang beserta kategori, lokasi, spesifikasi, status, dan foto |  | Ada di kode; perlu UAT seluruh field |
 | 62 | [Master aset] Membuat CRUD master ruangan beserta gedung, lantai, nomor, kapasitas, dan fasilitas |  | Ada di kode; perlu UAT seluruh field |
 | 63 | [Master aset] Menghubungkan barang dan ruangan dengan lokasi terdaftar |  | Ada di kode; perlu uji relasi valid dan referensi terhapus |
-| 64 | [Master aset] Menambahkan kode RFID unik pada master barang dan ruangan |  | Ada di kode; perlu uji UID duplikat lintas koleksi |
 | 65 | [Master aset] Membuat CRUD aset yang bersumber dari barang atau ruangan |  | Ada di kode; perlu uji sumber, field otomatis, dan relasi |
 | 66 | [Master aset] Menyimpan kode, kuantitas, kondisi, status, tanggal, harga, dana, dan keterangan aset |  | Ada di kode; perlu verifikasi aturan bisnis dan validasi angka |
 | 67 | [Master aset] Mencegah kode aset dan kode master yang duplikat |  | Ada di kode; perlu uji konflik aplikasi dan indeks database |
@@ -104,7 +103,7 @@ Daftar ini merangkum pekerjaan implementasi dan tindak lanjut yang dapat diident
 | 87 | [Pengembalian] Membuat status `Diproses Pengembalian` pada aset saat return diajukan |  | Ada di kode; perlu uji rollback jika penyimpanan gagal |
 | 88 | [Pengembalian] Membuat pemeriksaan kondisi aset per item return |  | Ada di kode; perlu UAT kondisi baik/rusak dan progress |
 | 89 | [Pengembalian] Mencegah pelepasan aset sebelum inspeksi atau saat kondisi belum baik |  | Ada di kode; perlu UAT seluruh kondisi |
-| 90 | [Pengembalian] Melepas status aset ke tersedia setelah pemeriksaan memenuhi syarat |  | Ada di kode melalui aksi manual; perlu verifikasi alur dan histori |
+| 90 | [Pengembalian] Melepas status aset ke tersedia setelah pemeriksaan memenuhi syarat |  | Ada di kode melalui pemrosesan QR; perlu verifikasi alur |
 | 91 | [Pengembalian] Membuat daftar/detail return dan progres yang bisa dipantau peminjam |  | Ada di kode; perlu UAT isolasi dan refresh status |
 | 92 | [Testimoni] Membuat formulir kirim testimoni peminjam |  | Ada di kode; perlu UAT validasi dan moderasi |
 | 93 | [Pengaduan] Membuat daftar aset eligible untuk pelaporan kerusakan |  | Ada di kode; perlu uji kondisi/status yang eligible |
@@ -115,18 +114,11 @@ Daftar ini merangkum pekerjaan implementasi dan tindak lanjut yang dapat diident
 | 98 | [Pengaduan] Membuat tinjauan, persetujuan, penolakan, dan catatan oleh pengelola/admin |  | Ada di kode; perlu verifikasi transisi status dan history |
 | 99 | [Pemeliharaan] Membuat jadwal, teknisi, waktu, catatan, dan progres pekerjaan |  | Ada di kode; perlu UAT alur pemeliharaan end-to-end |
 | 100 | [Pemeliharaan] Menyelesaikan pekerjaan dan memperbarui kondisi/status aset |  | Ada di kode; perlu verifikasi aturan kapan aset kembali tersedia |
-| 101 | [RFID/IoT] Mengelola mapping UID master dan aset |  | Ada di kode; perlu uji konsistensi UID sumber |
-| 102 | [RFID/IoT] Membuat pemindaian RFID dan pencocokan aset melalui API |  | Ada di kode; penggunaan perangkat fisik perlu dibuktikan terpisah |
-| 103 | [RFID/IoT] Membuat perubahan status aset dan pencatatan metode scan |  | Ada di kode; perlu UAT UID tidak dikenal dan status invalid |
-| 104 | [RFID/IoT] Membuat halaman perangkat, aksi manual, status, dan histori scan |  | Ada di kode; perlu UAT error dan akses admin/pengelola |
-| 105 | [RFID/IoT] Mengamankan endpoint perangkat dengan `RFID_DEVICE_TOKEN` |  | Ada di kode; konfigurasi secret dan perangkat belum dapat diasumsikan |
-| 106 | [RFID/IoT] Menguji status perangkat, perintah, reset, timeout, dan kegagalan koneksi |  | Parsial; memerlukan perangkat/controller dan environment yang terkonfigurasi |
-| 107 | [RFID/IoT] Memvalidasi integrasi reader/ESP-12F/ESP32 pada perangkat fisik |  | Perlu integrasi dan uji hardware; endpoint tidak membuktikan perangkat bekerja |
 | 108 | [Notifikasi] Membuat notifikasi aktivitas untuk akun yang relevan |  | Ada di kode; perlu UAT tiap jenis kejadian dan role |
 | 109 | [Notifikasi] Membuat daftar, detail, tandai dibaca, unread count, dan hapus notifikasi |  | Ada di kode; perlu UAT privasi dan aksi hapus |
 | 110 | [Laporan] Membuat ringkasan dashboard/report untuk aset dan transaksi |  | Ada di kode; perlu rekonsiliasi angka terhadap data uji |
 | 111 | [Laporan] Membuat laporan peminjaman, pengembalian, kerusakan, dan pemeliharaan |  | Ada di kode; perlu validasi filter dan data sumber |
-| 112 | [Laporan] Membuat laporan RFID, pengguna, organisasi, dan lokasi sesuai role |  | Ada di kode; beberapa tab dibatasi role; perlu uji akses |
+| 112 | [Laporan] Membuat laporan pengguna, organisasi, dan lokasi sesuai role |  | Ada di kode; beberapa tab dibatasi role; perlu uji akses |
 | 113 | [Laporan] Membuat filter rentang tanggal, pencarian, dan kategori laporan |  | Ada di kode; perlu uji kombinasi filter dan batas tanggal |
 | 114 | [Laporan] Membuat ekspor CSV/XLS dan memvalidasi isi/encoding |  | Ada di kode; perlu uji hasil file di aplikasi spreadsheet |
 | 115 | [Laporan] Menangani sumber data kosong/gagal tanpa menampilkan sukses palsu |  | Ada sebagian; perlu uji kegagalan dan konsistensi seluruh report |
@@ -164,6 +156,6 @@ Status di atas adalah **status inventarisasi berdasarkan kode dan konfigurasi ya
 
 - **Sudah tampak di kode:** alur utama web, sejumlah CRUD, autentikasi, transaksi, notifikasi, laporan, dan pengelolaan konten.
 - **Perlu validasi/konfigurasi:** hak akses end-to-end, alur antar-status, SMTP, Cloudinary, MongoDB deployment, kualitas ekspor, dan responsivitas.
-- **Perlu integrasi atau keputusan:** pengujian perangkat RFID fisik, pengiriman newsletter massal, migrasi data legacy, automated test suite, serta kesiapan installer/platform terpisah.
+- **Perlu integrasi atau keputusan:** pengiriman newsletter massal, migrasi data legacy, automated test suite, serta kesiapan installer/platform terpisah.
 
 Dokumen pelaksanaan terkait: [UAT Administrator](../UAT/admin.md), [UAT Pengelola](../UAT/pengelola.md), [UAT Peminjam](../UAT/peminjam.md), [UAT Landing Page](../UAT/landing-page.md), dan [UAT Autentikasi](../UAT/auth.md).

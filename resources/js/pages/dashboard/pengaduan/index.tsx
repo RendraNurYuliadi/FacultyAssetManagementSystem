@@ -270,7 +270,7 @@ function CatalogStyleCard({
                     <button
                         type="button"
                         onClick={onAction}
-                        className="w-full rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-neutral-700"
+                        className="w-full rounded-lg bg-primary-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-600"
                     >
                         {action}
                     </button>
@@ -1001,7 +1001,7 @@ export default function PengaduanIndex() {
                             <button
                                 type="submit"
                                 disabled={saving}
-                                className="rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                                className="rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white hover:bg-primary-600 disabled:opacity-50"
                             >
                                 {saving ? 'Mengirim...' : 'Kirim Pengajuan'}
                             </button>
@@ -1809,7 +1809,7 @@ function CatalogAssetDetailModal({
                                 <button
                                     type="button"
                                     onClick={onReport}
-                                    className="rounded-xl border border-neutral-200 px-4 py-2.5 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-100"
+                                    className="rounded-xl bg-primary-500 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-600"
                                 >
                                     Buat Pengajuan
                                 </button>

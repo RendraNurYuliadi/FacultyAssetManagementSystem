@@ -2,7 +2,7 @@
 
 ## Tujuan
 
-Buat Sequence Diagram untuk interaksi UI, API server, database, email, dan perangkat RFID. Supaya tidak terlalu padat, file ini menetapkan tiga skenario yang dapat digambar sebagai tiga panel sequence atau tiga diagram terpisah dalam satu halaman.
+Buat Sequence Diagram untuk interaksi UI, API server, database, dan email. Supaya tidak terlalu padat, file ini menetapkan tiga skenario yang dapat digambar sebagai tiga panel sequence atau tiga diagram terpisah dalam satu halaman.
 
 Gunakan lifeline umum berikut:
 
@@ -11,7 +11,6 @@ Gunakan lifeline umum berikut:
 - Next.js Route Handler
 - MongoDB
 - Gmail SMTP (khusus reset password)
-- Perangkat RFID (khusus skenario RFID)
 
 ## Skenario A — Reset password
 
@@ -50,11 +49,9 @@ Gunakan lifeline umum berikut:
 8. API memastikan status masih menunggu.
 9. Jika disetujui, API memastikan semua aset masih `Tersedia`, mengubah statusnya menjadi `Diproses Peminjam`, lalu menyimpan `approvalStatus = Disetujui`.
 10. Jika ditolak, API menyimpan `Tidak Disetujui`; aset tidak diproses menjadi `Diproses Peminjam`.
-11. Saat serah terima, pilih salah satu jalur:
-    - ESP mengirim UID melalui `/api/iot/rfid/scan` dengan bearer token; atau
-    - Pengelola/Admin mengirim pilihan aset dan metode manual melalui dashboard RFID.
-12. API memvalidasi UID/status; jalur manual juga memeriksa aset terkait peminjaman yang disetujui.
-13. Jika valid, aset berubah `Diproses Peminjam` → `Dipinjam`; sistem mencatat scan/perubahan status.
+11. Pengelola/Admin memindai QR peminjaman melalui dashboard; UI mengirim payload ke `/api/borrowings/qr-scan`.
+12. API memvalidasi payload, persetujuan, dan status setiap aset.
+13. Jika valid, aset berubah `Diproses Peminjam` → `Dipinjam`; API mengembalikan hasil pemrosesan.
 
 ## Skenario C — Pengajuan dan penyelesaian pengembalian
 
@@ -63,9 +60,9 @@ Gunakan lifeline umum berikut:
 3. API menyimpan ReturnRequest dengan snapshot per aset dan mengubah aset menjadi `Diproses Pengembalian`.
 4. Pengelola membuka pengembalian dan mengirim hasil pemeriksaan per aset.
 5. API menyimpan kondisi/catatan pemeriksaan, waktu, dan petugas; kondisi aset ikut diperbarui.
-6. Jika kondisi hasil pemeriksaan `Baik`, Pengelola dapat menandai aset tersedia secara manual melalui endpoint release.
-7. Alternatif: perangkat mengirim scan RFID pengembalian. API memeriksa bahwa aset `Diproses Pengembalian`, kondisinya `Baik`, dan ada ReturnRequest yang memenuhi syarat.
-8. Jika valid, API mengubah status aset menjadi `Tersedia` serta mengisi `availableAt`, `availableBy`, dan `availabilityMethod`.
+6. Jika kondisi hasil pemeriksaan `Baik`, Pengelola memindai QR peminjaman melalui `/api/borrowings/qr-scan`.
+7. API memeriksa bahwa aset `Diproses Pengembalian`, kondisinya `Baik`, dan ada ReturnRequest yang memenuhi syarat.
+8. Jika valid, API mengubah status aset menjadi `Tersedia` serta mengisi `availableAt` dan `availableBy`.
 9. Jika status/kondisi tidak cocok, API mengembalikan konflik dan tidak menandai aset tersedia.
 
 ## Notasi dan batas
@@ -74,4 +71,4 @@ Gunakan lifeline umum berikut:
 - Gunakan fragmen `alt` untuk cabang email terdaftar/tidak terdaftar, keputusan disetujui/ditolak, serta status valid/tidak valid.
 - Kode reset tidak pernah dikirim ke log atau ditampilkan sebagai respons API.
 - Gmail SMTP hanya dipakai untuk email reset password.
-- API memakai validasi sesi pengguna untuk dashboard; perangkat RFID memakai token perangkat yang berbeda.
+- API memakai validasi sesi pengguna untuk dashboard.

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import Button from './Button';
 import Icon from './Icon';
 import FallbackImage from './FallbackImage';
-import { router, usePage } from '../lib/next-compat';
+import LogoutAction from './dashboard/LogoutAction';
+import { usePage } from '../lib/next-compat';
 
 const links = [
     { label: 'Beranda', href: '#beranda' },
@@ -156,7 +157,6 @@ export default function Navbar() {
     const [scrolled, setScrolled] = useState(false);
     const [activeSection, setActiveSection] = useState('#beranda');
     const [accountOpen, setAccountOpen] = useState(false);
-    const [loggingOut, setLoggingOut] = useState(false);
     const { auth } = usePage<{
         auth: {
             user: {
@@ -168,15 +168,6 @@ export default function Navbar() {
         };
     }>().props;
     const user = auth.user;
-
-    async function logout() {
-        setLoggingOut(true);
-        try {
-            await router.post('/logout');
-        } finally {
-            setLoggingOut(false);
-        }
-    }
 
     useEffect(() => {
         const handleScroll = () => setScrolled(window.scrollY > 24);
@@ -217,7 +208,9 @@ export default function Navbar() {
     }, []);
 
     return (
-        <header
+        <LogoutAction user={user} redirectTo="/">
+            {(requestLogout) => (
+                <header
             className={`landing-navbar sticky top-0 z-50 transition-all duration-300 ${
                 scrolled
                     ? 'landing-navbar--scrolled bg-transparent px-space-md pt-space-md sm:px-space-xl lg:px-space-2xl'
@@ -325,7 +318,7 @@ export default function Navbar() {
                                         href="/dashboard"
                                         role="menuitem"
                                         onClick={() => setAccountOpen(false)}
-                                        className="mt-1 flex h-10 items-center gap-2 rounded-lg px-3 text-xs font-medium text-neutral-700 hover:bg-primary-50 hover:text-primary-700"
+                                        className="mt-1 flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-neutral-700 hover:bg-primary-50 hover:text-primary-700"
                                     >
                                         <Icon
                                             name="chart"
@@ -338,7 +331,7 @@ export default function Navbar() {
                                         href="/dashboard/pengaturan/profil"
                                         role="menuitem"
                                         onClick={() => setAccountOpen(false)}
-                                        className="flex h-10 items-center gap-2 rounded-lg px-3 text-xs font-medium text-neutral-700 hover:bg-primary-50 hover:text-primary-700"
+                                        className="flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-neutral-700 hover:bg-primary-50 hover:text-primary-700"
                                     >
                                         <Icon
                                             name="user"
@@ -350,16 +343,18 @@ export default function Navbar() {
                                     <button
                                         type="button"
                                         role="menuitem"
-                                        disabled={loggingOut}
-                                        onClick={() => void logout()}
-                                        className="flex h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                                        onClick={() => {
+                                            setAccountOpen(false);
+                                            requestLogout();
+                                        }}
+                                        className="flex h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
                                     >
                                         <Icon
                                             name="arrow-right"
                                             size={15}
                                             className="shrink-0"
                                         />
-                                        {loggingOut ? 'Keluar...' : 'Keluar'}
+                                        Keluar
                                     </button>
                                 </div>
                             )}
@@ -482,7 +477,7 @@ export default function Navbar() {
                                             <a
                                                 href="/dashboard"
                                                 onClick={() => setOpen(false)}
-                                                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary-500 px-3 text-xs font-semibold text-white"
+                                                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary-500 px-3 text-sm font-semibold text-white"
                                             >
                                                 <Icon
                                                     name="chart"
@@ -493,16 +488,18 @@ export default function Navbar() {
                                             </a>
                                             <button
                                                 type="button"
-                                                disabled={loggingOut}
-                                                onClick={() => void logout()}
-                                                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-semibold text-red-700 disabled:opacity-50"
+                                                onClick={() => {
+                                                    setOpen(false);
+                                                    requestLogout();
+                                                }}
+                                                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 text-sm font-semibold text-red-700 disabled:opacity-50"
                                             >
                                                 <Icon
                                                     name="arrow-right"
                                                     size={14}
                                                     className="shrink-0"
                                                 />
-                                                {loggingOut ? 'Keluar...' : 'Keluar'}
+                                                Keluar
                                             </button>
                                         </div>
                                     </div>
@@ -524,6 +521,8 @@ export default function Navbar() {
                     </div>
                 )}
             </div>
-        </header>
+                </header>
+            )}
+        </LogoutAction>
     );
 }

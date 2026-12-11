@@ -112,9 +112,6 @@ resources/js/pages/dashboard/
 │   ├── edit.tsx
 │   └── organisasi/
 │       └── index.tsx
-└── rfid/
-    ├── index.tsx
-    └── pemindaian.tsx
 ```
 
 Dengan demikian, submenu sidebar yang mengarah ke halaman-halaman selain `/dashboard` belum didukung route Laravel saat ini dan dapat menghasilkan 404.
@@ -189,7 +186,7 @@ Susunan utamanya:
 - Merender item dan submenu sebagai link Inertia.
 - Menggunakan `IconName` untuk tipe ikon.
 
-Menu utama yang dikonfigurasi: Dashboard, Manajemen Aset, Peminjaman, Pengembalian, Pengaduan, Pemeliharaan, RFID & IoT, Laporan, dan Manajemen Pengguna. Menu preferensi: Pengaturan Sistem dan Profil Saya. Sumbernya adalah `resources/js/components/config/dashboard-menu.ts`.
+Menu utama yang dikonfigurasi: Dashboard, Manajemen Aset, Peminjaman, Pengembalian, Pengaduan, Pemeliharaan, Laporan, dan Manajemen Pengguna. Proses QR peminjaman berada di submenu Peminjaman. Menu preferensi: Pengaturan Sistem dan Profil Saya. Sumbernya adalah `resources/js/components/config/dashboard-menu.ts`.
 
 ## Isi dashboard saat ini
 

@@ -22,8 +22,14 @@ export default function DashboardPageBanner({
 
     return (
         <DashboardImageBanner icon={sidebarIcon} className="rounded-2xl">
-            <div className="relative z-10 p-6 sm:p-8">
+            <div className="relative z-10 p-4 sm:p-8">
                 <div className="max-w-3xl">
+                    <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 backdrop-blur-sm">
+                        <span className="size-1.5 rounded-full bg-primary-400" />
+                        <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/80">
+                            Faculty Asset Management System
+                        </span>
+                    </div>
                     {icon ? (
                         <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/75">
                             <Icon

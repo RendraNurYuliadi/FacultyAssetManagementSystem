@@ -118,22 +118,10 @@ export const dashboardMenu: DashboardMenuItem[] = [
         ],
     },
     {
-        title: 'Pemindaian Aset',
-        href: '/dashboard/rfid',
+        title: 'Proses QR Peminjaman',
+        href: '/dashboard/peminjaman/qr-scan',
         icon: 'qr-code',
         section: 'operations',
-        children: [
-            {
-                title: 'Proses Aset',
-                href: '/dashboard/rfid',
-                icon: 'rfid',
-            },
-            {
-                title: 'Riwayat Pemindaian',
-                href: '/dashboard/rfid/pemindaian',
-                icon: 'history',
-            },
-        ],
     },
     {
         title: 'Pengaduan Pemeliharaan',

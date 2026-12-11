@@ -11,11 +11,6 @@ const principles = [
         title: 'Proses yang terstruktur',
         text: 'Peminjaman, pengembalian, dan perawatan memiliki alur yang jelas.',
     },
-    {
-        number: '03',
-        title: 'Teknologi yang terintegrasi',
-        text: 'RFID dipertimbangkan sebagai pendukung identifikasi aset sesuai kesiapan perangkat.',
-    },
 ];
 
 export default function AboutSection() {

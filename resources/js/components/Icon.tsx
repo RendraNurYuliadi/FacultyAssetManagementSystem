@@ -47,7 +47,6 @@ export type IconName =
     | 'minus'
     | 'copy'
     | 'quote'
-    | 'rfid'
     | 'instagram'
     | 'send'
     | 'book'
@@ -510,13 +509,6 @@ const paths: Record<IconName, ReactNode> = {
 
     quote: (
         <path d="M3 21c3 0 6-3 6-7V5H2v7h4c0 2-1 4-3 5v4Zm12 0c3 0 6-3 6-7V5h-7v7h4c0 2-1 4-3 5v4Z" />
-    ),
-
-    rfid: (
-        <>
-            <path d="M5 8a10 10 0 0 0 0 8m4-12a15 15 0 0 0 0 16m6-16a15 15 0 0 1 0 16m4-12a10 10 0 0 1 0 8" />
-            <circle cx="12" cy="12" r="1" />
-        </>
     ),
 
     instagram: (

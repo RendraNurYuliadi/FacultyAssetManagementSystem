@@ -221,6 +221,94 @@ body {
     --color-gray-950: var(--color-charcoal-900);
 }
 
+.dashboard-theme .overflow-x-auto,
+.landing-page .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #b49b83 #fff3e8;
+}
+
+.dashboard-theme .overflow-x-auto::-webkit-scrollbar,
+.landing-page .overflow-x-auto::-webkit-scrollbar {
+    height: 0.375rem;
+}
+
+.dashboard-theme .overflow-x-auto::-webkit-scrollbar-thumb,
+.landing-page .overflow-x-auto::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: #b49b83;
+}
+
+.dashboard-theme .overflow-x-auto::-webkit-scrollbar-track,
+.landing-page .overflow-x-auto::-webkit-scrollbar-track {
+    border-radius: 9999px;
+    background: #fff3e8;
+}
+
+@media (max-width: 639px) {
+    .landing-page {
+        --text-micro: 0.6875rem;
+        --spacing-space-section-sm: 3.5rem;
+        --spacing-space-section: 4rem;
+        --spacing-space-section-lg: 4.5rem;
+        --spacing-space-section-xl: 5rem;
+    }
+
+    .dashboard-theme,
+    .auth-page-enter {
+        --text-micro: 0.6875rem;
+    }
+
+    .auth-page-enter {
+        padding-inline: 0.75rem;
+    }
+
+    .dashboard-theme .overflow-x-auto table :is(thead th:first-child, tbody td:first-child) {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        background-color: var(--color-surface-primary, #ffffff);
+        box-shadow: 0.5rem 0 0.75rem -0.75rem rgb(23 23 23 / 35%);
+    }
+
+    .dashboard-theme .overflow-x-auto table thead th:first-child {
+        z-index: 3;
+        background-color: var(--color-neutral-50, #fffbf6);
+    }
+
+    .landing-page [class~='text-[9px]'],
+    .dashboard-theme [class~='text-[9px]'],
+    .auth-page-enter [class~='text-[9px]'] {
+        font-size: 0.625rem;
+        line-height: 1rem;
+    }
+
+    .landing-page [class~='text-[10px]'],
+    .dashboard-theme [class~='text-[10px]'],
+    .auth-page-enter [class~='text-[10px]'] {
+        font-size: 0.6875rem;
+        line-height: 1rem;
+    }
+
+    .dashboard-theme [class~='text-[11px]'],
+    .landing-page [class~='text-[11px]'],
+    .auth-page-enter [class~='text-[11px]'] {
+        font-size: 0.75rem;
+        line-height: 1.125rem;
+    }
+
+    :where(
+        input:not([type='checkbox']):not([type='radio']),
+        select,
+        textarea
+    ) {
+        min-width: 0;
+        max-width: 100%;
+        font-size: 16px;
+    }
+}
+
 button,
 input,
 select,

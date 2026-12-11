@@ -4,6 +4,7 @@ import Icon, { type IconName } from '../components/Icon';
 import FallbackImage from '../components/FallbackImage';
 import ModalImageGallery from '../components/ModalImageGallery';
 import AssetClassificationBadge from '../components/dashboard/AssetClassificationBadge';
+import { router, usePage } from '../lib/next-compat';
 import { assets as demoAssets, type Asset } from '../data/landing';
 import {
     getStatusColorClass,
@@ -268,7 +269,6 @@ function AssetDetailModal({
     const sourceDetails = [
         { label: 'ID sumber', value: asset.source?.id },
         { label: 'ID lokasi sumber', value: asset.source?.locationId },
-        { label: 'Kode RFID', value: asset.source?.rfidCode },
         { label: 'Jenis sumber', value: asset.source?.kind || asset.source?.type },
         { label: 'Kode sumber', value: asset.source?.code },
         { label: 'Nama sumber', value: asset.source?.name },
@@ -677,6 +677,8 @@ export default function AssetCatalogSection({
     assets?: Asset[];
     isLive?: boolean;
 }) {
+    const { props } = usePage();
+    const isAuthenticated = Boolean(props.auth.user);
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState('Semua Kategori');
     const [status, setStatus] = useState('Semua Status');
@@ -729,6 +731,17 @@ export default function AssetCatalogSection({
         setCategory('Semua Kategori');
         setStatus('Semua Status');
         setPage(1);
+    }
+
+    function startBorrowing() {
+        const destination = '/dashboard/peminjaman?openForm=1';
+        router.visit(
+            isAuthenticated
+                ? destination
+                : `/splash-login?${new URLSearchParams({
+                      next_url: destination,
+                  }).toString()}`,
+        );
     }
 
     return (
@@ -1046,30 +1059,35 @@ export default function AssetCatalogSection({
                     />
                 </div>
 
-                {/* Preview notice */}
+                {/* Borrowing call to action */}
                 <div className="relative mt-16 overflow-hidden rounded-2xl bg-charcoal-900 px-6 py-6 sm:px-8">
                     <div className="pointer-events-none absolute -top-20 -right-10 size-52 rounded-full bg-orange-500/20 blur-3xl" />
 
                     <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
                         <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-white">
-                            <Icon name="info" size={20} />
+                            <Icon name="clipboard-list" size={20} />
                         </div>
 
-                        <div>
+                        <div className="min-w-0 flex-1">
                             <p className="text-sm font-bold text-white">
-                                Informasi Katalog
+                                Butuh aset untuk kegiatan?
                             </p>
 
                             <p className="mt-1 max-w-3xl text-xs leading-6 text-gray-400">
-                                {isLive
-                                    ? 'Informasi dan foto aset, sumber barang/ruangan, serta lokasi ditampilkan dari katalog FAMS.'
-                                    : 'Katalog demonstrasi akan menampilkan data FAMS setelah pengguna masuk.'}
+                                {isAuthenticated
+                                    ? 'Ajukan peminjaman aset melalui akun FAMS. Formulir pengajuan akan langsung dibuka.'
+                                    : 'Masuk ke akun FAMS untuk mengisi formulir dan mengajukan peminjaman aset.'}
                             </p>
                         </div>
 
-                        <span className="text-[10px] font-bold tracking-[0.16em] text-orange-400 uppercase sm:ml-auto">
-                            {isLive ? 'FAMS Live' : 'FAMS Preview'}
-                        </span>
+                        <button
+                            type="button"
+                            onClick={startBorrowing}
+                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400"
+                        >
+                            Ajukan Peminjaman
+                            <Icon name="arrow-right" size={16} />
+                        </button>
                     </div>
                 </div>
             </div>

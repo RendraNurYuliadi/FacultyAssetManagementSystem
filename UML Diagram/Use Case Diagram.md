@@ -15,12 +15,10 @@ FAMS adalah aplikasi web Next.js dengan API server dan database MongoDB. Fitur p
    - Pendaftaran publik membuat akun dengan role ini.
 3. **Pengelola**
    - Pengguna terautentikasi dengan role `pengelola`.
-   - Menangani operasional aset, peminjaman, pengembalian, pengaduan, dan RFID.
+   - Menangani operasional aset, peminjaman, pengembalian, dan pengaduan.
 4. **Administrator**
    - Pengguna terautentikasi dengan role `admin`.
    - Memiliki fungsi operasional pengelola dan fungsi administrasi akun/konten.
-5. **Perangkat RFID**
-   - Perangkat ESP/reader yang berkomunikasi dengan API IoT menggunakan bearer token.
 
 ## Use case Pengunjung
 
@@ -55,10 +53,8 @@ FAMS adalah aplikasi web Next.js dengan API server dan database MongoDB. Fitur p
 - Melihat daftar peminjaman dan kalender.
 - Menyetujui atau menolak pengajuan yang masih menunggu.
 - Memeriksa kondisi setiap aset dalam permintaan pengembalian.
-- Menandai aset tersedia secara manual setelah syarat pemeriksaan terpenuhi.
+- Memproses QR peminjaman untuk serah terima dan penyelesaian pengembalian.
 - Menangani laporan kerusakan, mengatur jadwal/teknisi, memperbarui progres, dan menyelesaikan pemeliharaan.
-- Memantau status perangkat RFID dan riwayat pemindaian.
-- Meminta perangkat RFID melakukan restart.
 - Melihat laporan, notifikasi, dan log aktivitas sesuai hak akses.
 
 ## Use case Administrator
@@ -69,24 +65,17 @@ FAMS adalah aplikasi web Next.js dengan API server dan database MongoDB. Fitur p
 - Mengelola artikel, FAQ, testimoni, subscriber, dan pesan kontak landing page.
 - Mengelola data/pengaturan administratif lain yang tersedia pada dashboard.
 
-## Use case Perangkat RFID
-
-- Mengirim heartbeat dan status perangkat.
-- Memeriksa antrean perintah perangkat.
-- Mengirim UID RFID hasil pemindaian.
-- Menerima hasil validasi pemindaian dari FAMS.
-
 ## Relasi dan aturan diagram
 
-- Gambarkan aktor Pengunjung, Peminjam, Pengelola, Administrator, dan Perangkat RFID di luar batas sistem FAMS.
+- Gambarkan aktor Pengunjung, Peminjam, Pengelola, dan Administrator di luar batas sistem FAMS.
 - Pengelola dan Administrator adalah aktor berbeda; keduanya dapat menjalankan operasi yang mensyaratkan role `admin` atau `pengelola`. Fungsi pengelolaan pengguna/konten tertentu khusus Administrator.
 - Pengajuan peminjaman **mencakup** validasi sesi/profil, validasi jadwal dan ketersediaan, serta penyimpanan pengajuan.
 - Persetujuan peminjaman **mencakup** pemeriksaan bahwa status pengajuan masih menunggu dan aset masih tersedia.
 - Pengembalian **mensyaratkan** peminjaman disetujui dan setidaknya satu aset dalam peminjaman masih berstatus `Dipinjam`.
-- Pelepasan aset menjadi tersedia **mensyaratkan** pemeriksaan tercatat dan kondisi `Baik`, baik melalui pelepasan manual maupun RFID.
+- Pelepasan aset menjadi tersedia **mensyaratkan** pemeriksaan tercatat dan kondisi `Baik`, lalu diproses melalui QR peminjaman.
 - Reset password tidak boleh mengungkap apakah suatu email terdaftar; respons UI tetap generik.
 - Jangan menambahkan aktor pembayaran, pemasok, atau approver eksternal karena alur tersebut tidak ada pada aplikasi saat ini.
 
 ## Petunjuk visual
 
-Kelompokkan use case menjadi **Publik**, **Peminjam**, **Operasional**, **Administrasi**, dan **Integrasi RFID**. Hindari menghubungkan setiap aktor ke semua use case; cukup gambar hubungan yang disebutkan di atas agar diagram tetap terbaca.
+Kelompokkan use case menjadi **Publik**, **Peminjam**, **Operasional**, dan **Administrasi**. Hindari menghubungkan setiap aktor ke semua use case; cukup gambar hubungan yang disebutkan di atas agar diagram tetap terbaca.

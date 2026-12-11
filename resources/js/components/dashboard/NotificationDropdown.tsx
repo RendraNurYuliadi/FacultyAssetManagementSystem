@@ -129,11 +129,11 @@ export default function NotificationDropdown() {
                 aria-label={`Notifikasi${unreadCount ? `, ${unreadCount} belum dibaca` : ''}`}
                 aria-expanded={open}
                 aria-haspopup="dialog"
-                className="relative flex h-12 w-12 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/10 hover:text-white"
+                className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/10 hover:text-white sm:h-12 sm:w-12"
             >
                 <Icon name="bell" size={20} />
                 {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full border-2 border-charcoal-900 bg-emerald-500 px-1 text-[9px] font-bold text-white">
+                    <span className="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full border-2 border-charcoal-900 bg-primary-500 px-1 text-[9px] font-bold text-white">
                         {unreadCount > 99 ? '99+' : unreadCount}
                     </span>
                 )}

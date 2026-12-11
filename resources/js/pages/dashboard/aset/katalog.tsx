@@ -42,7 +42,6 @@ type AssetStatus =
 type ItemSource = {
     kind: 'Barang';
     locationId: string;
-    rfidCode: string;
     code: string;
     name: string;
     type: string;
@@ -61,7 +60,6 @@ type ItemSource = {
 type RoomSource = {
     kind: 'Ruangan';
     locationId: string;
-    rfidCode: string;
     code: string;
     name: string;
     type: string;
@@ -804,10 +802,6 @@ export default function KatalogAset() {
                                                 <DetailRow
                                                     label="ID lokasi sumber"
                                                     value={selectedAsset.source.locationId || '-'}
-                                                />
-                                                <DetailRow
-                                                    label="Kode RFID sumber"
-                                                    value={selectedAsset.source.rfidCode || '-'}
                                                 />
                                                 <DetailRow
                                                     label={

@@ -300,7 +300,7 @@ export default function LandingTestimonials() {
                         <button
                             type="button"
                             onClick={startCreate}
-                            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition hover:bg-primary-600"
                         >
                             <Icon name="plus" size={17} />
                             Tambah Testimoni
@@ -762,7 +762,11 @@ export default function LandingTestimonials() {
                             <button
                                 type="submit"
                                 disabled={saving}
-                                className="rounded-xl bg-charcoal-900 px-5 py-3 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
+                                className={`rounded-xl px-5 py-3 text-sm font-semibold text-white disabled:opacity-50 ${
+                                    editingId
+                                        ? 'bg-charcoal-900 hover:bg-primary-700'
+                                        : 'bg-primary-500 hover:bg-primary-600'
+                                }`}
                             >
                                 {saving ? 'Menyimpan...' : 'Simpan Testimoni'}
                             </button>

@@ -20,8 +20,6 @@ export type ReportTab =
     | 'returns'
     | 'damages'
     | 'maintenance'
-    | 'rfidAssets'
-    | 'rfidScans'
     | 'users'
     | 'organizations'
     | 'locations'
@@ -40,7 +38,6 @@ type ReportAsset = {
     fundingSource: string;
     description: string;
     createdAt: string;
-    rfidCode?: string;
     source?: {
         code?: string;
         name?: string;
@@ -147,18 +144,6 @@ type ReportComplaint = {
     } | null;
 };
 
-type RfidScan = {
-    id: string;
-    assetId: string;
-    assetCode: string;
-    assetName: string;
-    rfidCode: string;
-    method: 'rfid' | 'manual' | 'qr';
-    previousStatus: string;
-    newStatus: string;
-    scannedAt: string;
-};
-
 type ReportUser = {
     id: string;
     name: string;
@@ -224,8 +209,6 @@ type ReportData = {
     borrowings: ReportBorrowing[];
     returns: ReportReturn[];
     complaints: ReportComplaint[];
-    rfidAssets: ReportAsset[];
-    rfidScans: RfidScan[];
     users: ReportUser[];
     organizations: ReportOrganization[];
     locations: ReportLocation[];
@@ -252,8 +235,6 @@ const tabs: { key: ReportTab; label: string; icon: IconName }[] = [
     { key: 'returns', label: 'Pengembalian', icon: 'file-check' },
     { key: 'damages', label: 'Kerusakan', icon: 'alert-circle' },
     { key: 'maintenance', label: 'Pemeliharaan', icon: 'wrench' },
-    { key: 'rfidAssets', label: 'Perangkat RFID', icon: 'rfid' },
-    { key: 'rfidScans', label: 'Pemindaian RFID & QR', icon: 'history' },
     { key: 'users', label: 'Pengguna', icon: 'users' },
     { key: 'organizations', label: 'Organisasi', icon: 'building' },
     { key: 'locations', label: 'Lokasi', icon: 'map-pin' },
@@ -326,30 +307,6 @@ const sectionCharts: Partial<
             description: 'Pengajuan aktif menurut teknisi yang ditugaskan.',
         },
     ],
-    rfidAssets: [
-        {
-            key: 'rfidRegistration',
-            title: 'Pendaftaran RFID',
-            description: 'Aset dengan kode RFID dan yang belum terdaftar.',
-        },
-        {
-            key: 'status',
-            title: 'Status Aset RFID',
-            description: 'Ketersediaan aset yang tercatat pada perangkat RFID.',
-        },
-    ],
-    rfidScans: [
-        {
-            key: 'method',
-            title: 'Metode Pemindaian',
-            description: 'Jumlah perubahan status melalui RFID atau manual.',
-        },
-        {
-            key: 'newStatus',
-            title: 'Status Setelah Pemindaian',
-            description: 'Distribusi status aset setelah proses pemindaian.',
-        },
-    ],
     users: [
         {
             key: 'role',
@@ -416,8 +373,6 @@ const sourceForTab: Partial<Record<ReportTab, SourceKey>> = {
     returns: 'returns',
     damages: 'complaints',
     maintenance: 'complaints',
-    rfidAssets: 'rfidAssets',
-    rfidScans: 'rfidScans',
     users: 'users',
     organizations: 'organizations',
     locations: 'locations',
@@ -428,8 +383,6 @@ const emptyData: ReportData = {
     borrowings: [],
     returns: [],
     complaints: [],
-    rfidAssets: [],
-    rfidScans: [],
     users: [],
     organizations: [],
     locations: [],
@@ -683,7 +636,6 @@ function MonthlyActivityChart({
         borrowings: number;
         returns: number;
         complaints: number;
-        scans: number;
     }[];
 }) {
     const maximum = Math.max(
@@ -691,20 +643,18 @@ function MonthlyActivityChart({
             (month) =>
                 month.borrowings +
                 month.returns +
-                month.complaints +
-                month.scans,
+                month.complaints,
         ),
         1,
     );
     const series: {
-        key: 'borrowings' | 'returns' | 'complaints' | 'scans';
+        key: 'borrowings' | 'returns' | 'complaints';
         label: string;
         color: string;
     }[] = [
         { key: 'borrowings', label: 'Peminjaman', color: 'bg-primary-500' },
         { key: 'returns', label: 'Pengembalian', color: 'bg-charcoal-900' },
         { key: 'complaints', label: 'Kerusakan', color: 'bg-primary-300' },
-        { key: 'scans', label: 'Pemindaian RFID & QR', color: 'bg-primary-700' },
     ];
 
     return (
@@ -720,8 +670,7 @@ function MonthlyActivityChart({
                     const total =
                         month.borrowings +
                         month.returns +
-                        month.complaints +
-                        month.scans;
+                        month.complaints;
                     return (
                         <div
                             key={month.label}
@@ -856,28 +805,6 @@ export default function ReportDashboard({
         setSourceIssues({});
 
         const scope = isManager && dataScope === 'all' ? '?scope=all' : '';
-        const rfidAssetsRequest = isManager
-            ? loadSource(
-                  managementRequest<{ assets: ReportAsset[] }>(
-                      '/api/rfid/assets',
-                  ),
-                  (response) => response.assets,
-                  'Data perangkat RFID tidak valid.',
-              )
-            : noAccess<ReportAsset>(
-                  'Data perangkat RFID hanya tersedia untuk admin dan pengelola.',
-              );
-        const rfidScansRequest = isManager
-            ? loadSource(
-                  managementRequest<{ scans: RfidScan[] }>(
-                      '/api/rfid/history',
-                  ),
-                  (response) => response.scans,
-                  'Data pemindaian RFID tidak valid.',
-              )
-            : noAccess<RfidScan>(
-                  'Riwayat pemindaian RFID hanya tersedia untuk admin dan pengelola.',
-              );
         const usersRequest = isAdmin
             ? loadSource(
                   managementRequest<{ users: ReportUser[] }>(
@@ -940,8 +867,6 @@ export default function ReportDashboard({
                 (response) => response.complaints,
                 'Data pengaduan pemeliharaan tidak valid.',
             ),
-            rfidAssetsRequest,
-            rfidScansRequest,
             usersRequest,
             organizationsRequest,
             locationsRequest,
@@ -951,8 +876,6 @@ export default function ReportDashboard({
                 borrowings,
                 returns,
                 complaints,
-                rfidAssets,
-                rfidScans,
                 users,
                 organizations,
                 locations,
@@ -963,8 +886,6 @@ export default function ReportDashboard({
                     borrowings: borrowings.data,
                     returns: returns.data,
                     complaints: complaints.data,
-                    rfidAssets: rfidAssets.data,
-                    rfidScans: rfidScans.data,
                     users: users.data,
                     organizations: organizations.data,
                     locations: locations.data,
@@ -977,12 +898,6 @@ export default function ReportDashboard({
                     ...(returns.issue ? { returns: returns.issue } : {}),
                     ...(complaints.issue
                         ? { complaints: complaints.issue }
-                        : {}),
-                    ...(rfidAssets.issue
-                        ? { rfidAssets: rfidAssets.issue }
-                        : {}),
-                    ...(rfidScans.issue
-                        ? { rfidScans: rfidScans.issue }
                         : {}),
                     ...(users.issue ? { users: users.issue } : {}),
                     ...(organizations.issue
@@ -1067,12 +982,6 @@ export default function ReportDashboard({
             ),
             complaints: reportData.complaints.filter((item) =>
                 inRange(item.reportedAt, startDate, endDate),
-            ),
-            rfidAssets: reportData.rfidAssets.filter((item) =>
-                inRange(item.createdAt, startDate, endDate),
-            ),
-            rfidScans: reportData.rfidScans.filter((item) =>
-                inRange(item.scannedAt, startDate, endDate),
             ),
             users: reportData.users.filter((item) =>
                 inRange(item.createdAt, startDate, endDate),
@@ -1347,59 +1256,6 @@ export default function ReportDashboard({
             ),
         );
 
-        const rfidAssetColumns = columns(
-            ['code', 'Kode aset'],
-            ['name', 'Nama aset'],
-            ['category', 'Kategori'],
-            ['rfidCode', 'Kode RFID'],
-            ['status', 'Status aset'],
-            ['condition', 'Kondisi'],
-            ['location', 'Lokasi'],
-            ['responsible', 'Penanggung jawab lokasi'],
-            ['registeredAt', 'Tanggal tercatat'],
-        );
-        const rfidAssetRows = scopedData.rfidAssets.map((item) =>
-            makeRow(item.id, item.createdAt, {
-                code: item.code,
-                name: item.name,
-                category: item.category,
-                rfidCode: item.rfidCode,
-                status: item.status,
-                condition: item.condition,
-                rfidRegistration: item.rfidCode
-                    ? 'Terdaftar'
-                    : 'Belum terdaftar',
-                location: item.location?.name,
-                responsible: item.location?.responsible,
-                registeredAt: formatDate(item.createdAt),
-            }),
-        );
-        const rfidScanColumns = columns(
-            ['assetCode', 'Kode aset'],
-            ['assetName', 'Nama aset'],
-            ['rfidCode', 'Kode RFID'],
-            ['method', 'Metode'],
-            ['previousStatus', 'Status sebelumnya'],
-            ['newStatus', 'Status baru'],
-            ['scannedAt', 'Waktu pemindaian'],
-        );
-        const rfidScanRows = scopedData.rfidScans.map((item) =>
-            makeRow(item.id, item.scannedAt, {
-                assetCode: item.assetCode,
-                assetName: item.assetName,
-                rfidCode: item.rfidCode,
-                method:
-                    item.method === 'qr'
-                        ? 'QR'
-                        : item.method === 'rfid'
-                          ? 'RFID'
-                          : 'Manual',
-                previousStatus: item.previousStatus,
-                newStatus: item.newStatus,
-                scannedAt: formatDateTime(item.scannedAt),
-            }),
-        );
-
         const userColumns = columns(
             ['name', 'Nama pengguna'],
             ['email', 'Email'],
@@ -1505,19 +1361,6 @@ export default function ReportDashboard({
                 ).length,
                 highlight: 'Pengajuan dengan status Diproses',
             }),
-            makeRow('rfidAssets', '', {
-                module: 'Perangkat RFID',
-                records: recordCount(
-                    'rfidAssets',
-                    rfidAssetRows.length,
-                ),
-                highlight: `${rfidAssetRows.filter((item) => item.cells.rfidCode !== '-').length} aset memiliki kode RFID`,
-            }),
-            makeRow('rfidScans', '', {
-                module: 'Pemindaian RFID',
-                records: recordCount('rfidScans', rfidScanRows.length),
-                highlight: 'Riwayat pemindaian terbaru',
-            }),
             makeRow('users', '', {
                 module: 'Pengguna',
                 records: recordCount('users', userRows.length),
@@ -1538,7 +1381,7 @@ export default function ReportDashboard({
         return {
             overview: section(
                 'Ringkasan Laporan',
-                'Statistik lintas menu untuk aset, transaksi, pemeliharaan, RFID, dan administrasi.',
+                'Statistik lintas menu untuk aset, transaksi, pemeliharaan, dan administrasi.',
                 columns(
                     ['module', 'Menu'],
                     ['records', 'Jumlah data'],
@@ -1579,18 +1422,6 @@ export default function ReportDashboard({
                 'Pengajuan aktif, jadwal mulai dan akhir, teknisi, catatan jadwal, dan tindak lanjut.',
                 maintenanceColumns,
                 maintenanceRows,
-            ),
-            rfidAssets: section(
-                'Laporan Perangkat RFID',
-                'Daftar aset dan kode RFID yang terdaftar untuk proses pemindaian.',
-                rfidAssetColumns,
-                rfidAssetRows,
-            ),
-            rfidScans: section(
-                'Laporan Pemindaian RFID & QR',
-                'Riwayat perubahan status aset melalui RFID, QR, dan metode manual.',
-                rfidScanColumns,
-                rfidScanRows,
             ),
             users: section(
                 'Laporan Pengguna',
@@ -1697,9 +1528,6 @@ export default function ReportDashboard({
                 ).length,
                 complaints: scopedData.complaints.filter((item) =>
                     matchesMonth(item.reportedAt),
-                ).length,
-                scans: scopedData.rfidScans.filter((item) =>
-                    matchesMonth(item.scannedAt),
                 ).length,
             };
         });
@@ -1885,54 +1713,6 @@ export default function ReportDashboard({
                 'check-circle',
             ),
         ],
-        rfidAssets: [
-            stat('Total aset', scopedData.rfidAssets.length, 'package'),
-            stat(
-                'Terdaftar RFID',
-                scopedData.rfidAssets.filter((item) => Boolean(item.rfidCode))
-                    .length,
-                'rfid',
-            ),
-            stat(
-                'Belum terdaftar',
-                scopedData.rfidAssets.filter((item) => !item.rfidCode).length,
-                'alert-circle',
-            ),
-            stat(
-                'Maintenance',
-                scopedData.rfidAssets.filter((item) => item.status === 'Maintenance')
-                    .length,
-                'wrench',
-            ),
-        ],
-        rfidScans: [
-            stat('Total pemindaian', scopedData.rfidScans.length, 'rfid'),
-            stat(
-                'Melalui RFID',
-                scopedData.rfidScans.filter((item) => item.method === 'rfid')
-                    .length,
-                'rfid',
-            ),
-            stat(
-                'Manual',
-                scopedData.rfidScans.filter((item) => item.method === 'manual')
-                    .length,
-                'search',
-            ),
-            stat(
-                'Melalui QR',
-                scopedData.rfidScans.filter((item) => item.method === 'qr')
-                    .length,
-                'qr-code',
-            ),
-            stat(
-                'Status berubah',
-                scopedData.rfidScans.filter(
-                    (item) => item.previousStatus !== item.newStatus,
-                ).length,
-                'activity',
-            ),
-        ],
         users: [
             stat('Total pengguna', scopedData.users.length, 'users'),
             stat(
@@ -2092,7 +1872,7 @@ export default function ReportDashboard({
             <div id="report-print-area" className="w-full min-w-0 space-y-6">
                 <AssetManagementBanner
                     title="Laporan Operasional."
-                    description="Pantau dan unduh rekap aset, peminjaman, pengembalian, pengaduan, pemeliharaan, RFID, pengguna, organisasi, dan lokasi."
+                    description="Pantau dan unduh rekap aset, peminjaman, pengembalian, pengaduan, pemeliharaan, pengguna, organisasi, dan lokasi."
                     contextLabel="Pusat laporan"
                     icon="chart"
                     statusLabel={`${currentSection.rows.length.toLocaleString('id-ID')} data pada ${currentSection.label}`}

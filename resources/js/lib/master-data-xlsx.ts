@@ -146,7 +146,6 @@ export const masterDataImportConfigurations: Record<
             },
             { key: 'floor', header: 'Lantai *', width: 18 },
             { key: 'roomNumber', header: 'Nomor Ruangan *', width: 22 },
-            { key: 'rfidCode', header: 'Kode RFID *', width: 24 },
             { key: 'capacity', header: 'Kapasitas *', width: 16 },
             { key: 'area', header: 'Luas (opsional)', width: 18 },
             {
@@ -216,7 +215,6 @@ export const masterDataImportConfigurations: Record<
                 width: 28,
                 choices: itemStatuses,
             },
-            { key: 'rfidCode', header: 'Kode RFID *', width: 24 },
             {
                 key: 'imageUrl',
                 header: 'URL Foto (opsional, HTTPS, satu URL)',
@@ -226,7 +224,7 @@ export const masterDataImportConfigurations: Record<
         instructions: [
             'Satu baris untuk satu barang. Kolom bertanda * wajib diisi.',
             'Buat data Lokasi terlebih dahulu. Kode Lokasi harus sama dengan kode yang terdaftar pada master Lokasi.',
-            'Kategori, satuan, dan status hanya menerima pilihan pada judul kolom. Kode barang dan kode RFID harus unik.',
+            'Kategori, satuan, dan status hanya menerima pilihan pada judul kolom. Kode barang harus unik.',
             'URL foto boleh dikosongkan. Foto dari file komputer tidak diimpor dari Excel; tambahkan melalui form edit setelah impor.',
         ],
         notice:
@@ -510,7 +508,6 @@ function makeDataSheet(configuration: ImportConfiguration) {
     const textColumns = new Set([
         'code',
         'phone',
-        'rfidCode',
         'roomNumber',
         'locationCode',
         'sourceCode',

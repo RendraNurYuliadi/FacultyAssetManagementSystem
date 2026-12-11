@@ -4,7 +4,7 @@
 
 Dokumen ini menjelaskan teknologi dan susunan teknis **aplikasi web FAMS yang berada di repository ini**. Nilai versi di bagian berikut dibaca dari manifest proyek dan dependensi workspace saat dokumentasi dibuat; versi hasil instalasi dapat berubah setelah dependency diperbarui.
 
-Arsitektur web menggunakan Next.js App Router untuk halaman dan API, komponen React/TypeScript untuk antarmuka, serta MongoDB untuk penyimpanan aplikasi. Layanan eksternal digunakan untuk email reset password, media foto persisten, dan komunikasi perangkat RFID bila masing-masing dikonfigurasi.
+Arsitektur web menggunakan Next.js App Router untuk halaman dan API, komponen React/TypeScript untuk antarmuka, serta MongoDB untuk penyimpanan aplikasi. Layanan eksternal digunakan untuk email reset password dan media foto persisten bila masing-masing dikonfigurasi.
 
 ## 2. Stack dan versi
 
@@ -58,7 +58,6 @@ Kelompok endpoint utama:
 | `/api/borrowings/*` | Pengajuan, status, ketersediaan, kalender, dan persetujuan peminjaman. |
 | `/api/returns/*` | Pengajuan return, pemeriksaan dan pelepasan aset. |
 | `/api/complaints/*` | Pelaporan kerusakan dan tindak lanjut pengaduan. |
-| `/api/rfid/*`, `/api/iot/rfid/*` | Data RFID, histori, status, scan, perintah perangkat. |
 | `/api/notifications/*`, `/api/dashboard/*` | Notifikasi pengguna dan pengingat menu dashboard. |
 | `/api/activity-logs/*` | Pembacaan, laporan, dan retensi log dengan akses administrator. |
 | `/api/landing/*` | Konten publik artikel, FAQ, testimoni, fakultas, dan kalender. |
@@ -75,11 +74,11 @@ Koleksi yang dibuat/digunakan oleh modul aplikasi antara lain:
 - **Akun dan sesi:** `users`, `auth_sessions`, `password_reset_codes`, `auth_rate_limits`, `profile_photo_uploads`.
 - **Master akademik/organisasi:** `organizations`, `faculties`, `study_programs`.
 - **Master aset:** `locations`, `rooms`, `items`, `assets`.
-- **Operasional:** `borrowings`, `returns`, `complaints`, `rfid_scans`, koleksi status/perintah perangkat RFID.
+- **Operasional:** `borrowings`, `returns`, `complaints`.
 - **Komunikasi dan audit:** `notifications`, `activity_logs`, `contact_submissions`.
 - **Konten publik:** `landing_articles`, `landing_faqs`, `landing_testimonials`, `landing_subscribers`, dan pengaturan konten terkait.
 
-Koleksi di atas merupakan ringkasan berdasarkan implementasi, bukan skema formal tetap. Field dapat berkembang mengikuti migrasi data di kode. Index unik digunakan antara lain untuk email akun, kode aset/master tertentu, UID RFID, dan email subscriber. TTL index dipakai pada data tertentu seperti sesi, kode reset, rate limit, dan log sesuai implementasinya.
+Koleksi di atas merupakan ringkasan berdasarkan implementasi, bukan skema formal tetap. Field dapat berkembang mengikuti migrasi data di kode. Index unik digunakan antara lain untuk email akun, kode aset/master tertentu, dan email subscriber. TTL index dipakai pada data tertentu seperti sesi, kode reset, rate limit, dan log sesuai implementasinya.
 
 **Catatan migrasi:** folder `database/` memuat artefak Laravel seperti migrasi, seeder, dan factory warisan. Keberadaan file tersebut tidak berarti aplikasi web Next.js menggunakan Laravel/MySQL untuk penyimpanan saat ini. Tidak ada migrasi otomatis dari database lama ke MongoDB.
 
@@ -103,7 +102,6 @@ Periksa kode dan jalankan UAT terhadap akses route **serta** endpoint API, terma
 | MongoDB | `MONGODB_URI`, `MONGODB_DB` | Wajib untuk operasi data dan sesi; deployment harus memakai URI yang dapat dijangkau server. |
 | Cloudinary | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Dipakai untuk penyimpanan persisten gambar terkelola. Upload foto membutuhkan konfigurasi lengkap dan tipe/ukuran file yang diterima. |
 | SMTP | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Diperlukan untuk email reset password. Gmail memerlukan App Password; keberhasilan bergantung pada provider/deliverability. |
-| Perangkat RFID | `RFID_DEVICE_TOKEN` | Token rahasia untuk endpoint perangkat. Reader, firmware, Wi-Fi dan endpoint perlu konfigurasi dan uji perangkat nyata secara terpisah. |
 | Installer desktop | `NEXT_PUBLIC_FAMS_DESKTOP_DOWNLOAD_URL` | Opsional untuk mengganti tautan download desktop pada landing page. |
 
 File gambar runtime di filesystem lokal tidak dapat diasumsikan persisten pada serverless deployment. Jangan gunakan storage lokal sebagai pengganti object storage produksi tanpa validasi arsitektur penyimpanan.
@@ -145,7 +143,6 @@ Konfigurasi lokal ditempatkan di `.env.local` (salin dari `.env.example`) dan ti
 | `MONGODB_URI` | Akses data | URI lokal hanya untuk development lokal; deployment gunakan database remote yang dapat dicapai. |
 | `MONGODB_DB` | Pemilihan database | Opsional; default aplikasi `FAMS`. |
 | `SESSION_SECRET` | Sesi dan grant reset | Minimal 32 karakter; gunakan nilai acak yang dirahasiakan. |
-| `RFID_DEVICE_TOKEN` | Integrasi perangkat RFID | Rahasia yang harus disamakan dengan client/perangkat tepercaya; jangan dicetak di bukti UAT publik. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Upload gambar persisten | Konfigurasi lengkap dibutuhkan untuk operasi Cloudinary. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Reset password melalui email | Hanya diperlukan untuk pengiriman kode reset; tidak dengan sendirinya mengaktifkan newsletter. |
 | `NEXT_PUBLIC_FAMS_DESKTOP_DOWNLOAD_URL` | Override link installer | Opsional; variabel `NEXT_PUBLIC_` akan tersedia di bundle browser, jadi tidak boleh berisi rahasia. |
@@ -181,13 +178,13 @@ Pada `package.json` yang diperiksa tidak ada script `test` bawaan. Dokumen UAT a
 - Masukkan environment variables pada platform deployment, bukan ke source code.
 - Pastikan MongoDB dapat diakses dari runtime dan kredensialnya memiliki hak minimum yang dibutuhkan.
 - Konfigurasi Cloudinary untuk media persisten dan SMTP untuk reset password jika fitur tersebut akan dipakai.
-- Gunakan HTTPS pada deployment dan token perangkat unik/rahasia.
-- Uji build, login tiap role, akses data, transaksi, upload, email dan perangkat pada environment sasaran.
+- Gunakan HTTPS pada deployment.
+- Uji build, login tiap role, akses data, transaksi, upload, dan email pada environment sasaran.
 - Jangan menganggap deployment tersedia/berhasil hanya berdasarkan konfigurasi lokal atau keberhasilan build.
 
 ## 7. Batasan teknis dan catatan operasional
 
-1. **Tidak ada klaim integrasi penuh perangkat.** API RFID/IoT dan tampilan dapat tersedia sementara perangkat fisik tetap belum dikonfigurasi atau diuji.
+1. **Pemrosesan QR memerlukan sesi pengelola/admin.** Proses ini tetap memvalidasi status persetujuan, pengembalian, dan kondisi aset.
 2. **Subscriber bukan mailer newsletter.** Subscription menyimpan alamat/consent; SMTP pada aplikasi dipakai untuk fungsi reset password.
 3. **Data lama tidak bermigrasi otomatis.** MySQL/Laravel terdahulu perlu proses ekspor, pemetaan, migrasi, dan verifikasi terpisah.
 4. **Foto membutuhkan object storage untuk deployment persisten.** Konfigurasi Cloudinary harus diuji; environment tanpa kredensial tidak boleh dianggap siap untuk unggah.

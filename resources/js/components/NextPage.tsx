@@ -28,10 +28,9 @@ import ReportDashboard, {
 import Borrowing from '../pages/dashboard/peminjaman/index';
 import BorrowingCalendar from '../pages/dashboard/peminjaman/kalender';
 import BorrowingApproval from '../pages/dashboard/peminjaman/persetujuan';
+import BorrowingQrScan from '../pages/dashboard/peminjaman/qr-scan';
 import Returns from '../pages/dashboard/pengembalian/index';
 import ReturnInspection from '../pages/dashboard/pengembalian/pemeriksaan';
-import RfidManagement from '../pages/dashboard/rfid';
-import RfidHistory from '../pages/dashboard/rfid/history';
 import Complaints from '../pages/dashboard/pengaduan/index';
 import ComplaintHistory from '../pages/dashboard/pengaduan/riwayat';
 import Maintenance from '../pages/dashboard/pemeliharaan/index';
@@ -96,11 +95,10 @@ const pages: Record<string, ComponentType<PageProps>> = {
     '/dashboard/peminjaman': () => <Borrowing />,
     '/dashboard/peminjaman/kalender': BorrowingCalendar,
     '/dashboard/peminjaman/persetujuan': BorrowingApproval,
+    '/dashboard/peminjaman/qr-scan': BorrowingQrScan,
     '/dashboard/pengembalian': Returns,
     '/dashboard/pengembalian/pemeriksaan': ReturnInspection,
     '/dashboard/pengembalian/testimoni': TestimonialSubmission,
-    '/dashboard/rfid': RfidManagement,
-    '/dashboard/rfid/pemindaian': RfidHistory,
     '/dashboard/pengaduan': Complaints,
     '/dashboard/pengaduan/riwayat': ComplaintHistory,
     '/dashboard/pengguna': () => <Users />,
@@ -114,8 +112,6 @@ const pages: Record<string, ComponentType<PageProps>> = {
     '/dashboard/laporan/pengembalian': reportPage('returns'),
     '/dashboard/laporan/kerusakan': reportPage('damages'),
     '/dashboard/laporan/pemeliharaan': reportPage('maintenance'),
-    '/dashboard/laporan/rfid': reportPage('rfidAssets'),
-    '/dashboard/laporan/pemindaian-rfid': reportPage('rfidScans'),
     '/dashboard/laporan/pengguna': reportPage('users'),
     '/dashboard/laporan/organisasi': reportPage('organizations'),
     '/dashboard/laporan/lokasi': reportPage('locations'),
@@ -134,15 +130,11 @@ const pages: Record<string, ComponentType<PageProps>> = {
 
 const placeholderTitles: Record<string, string> = {
     '/dashboard/pemeliharaan': 'Data Pemeliharaan',
-    '/dashboard/rfid': 'Pemindaian Aset',
-    '/dashboard/rfid/pemindaian': 'Riwayat Pemindaian',
     '/dashboard/laporan/aset': 'Laporan Aset',
     '/dashboard/laporan/peminjaman': 'Laporan Peminjaman',
     '/dashboard/laporan/kerusakan': 'Laporan Kerusakan',
     '/dashboard/laporan/pengembalian': 'Laporan Pengembalian',
     '/dashboard/laporan/pemeliharaan': 'Laporan Pemeliharaan',
-    '/dashboard/laporan/rfid': 'Laporan Perangkat RFID',
-    '/dashboard/laporan/pemindaian-rfid': 'Laporan Pemindaian RFID',
     '/dashboard/laporan/pengguna': 'Laporan Pengguna',
     '/dashboard/laporan/organisasi': 'Laporan Organisasi',
     '/dashboard/laporan/lokasi': 'Laporan Lokasi',

@@ -8,12 +8,21 @@ type Props = {
     status?: string;
 };
 
+function initialNextUrl() {
+    if (typeof window === 'undefined') return '/dashboard';
+
+    return new URLSearchParams(window.location.search).get('next_url') ===
+        '/dashboard/peminjaman?openForm=1'
+        ? '/dashboard/peminjaman?openForm=1'
+        : '/dashboard';
+}
+
 export default function Login({ status }: Props) {
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
         remember: false,
-        next_url: '/dashboard',
+        next_url: initialNextUrl(),
     });
 
     function submit(e: React.FormEvent) {

@@ -31,7 +31,7 @@ export default function FloatingActions() {
                         ? 'Chat WhatsApp'
                         : 'Atur nomor WhatsApp di FloatingActions.tsx'
                 }
-                className="fixed right-5 bottom-5 z-40 flex h-14 w-14 items-center justify-center rounded-pill bg-gray-950 text-white shadow-xl transition hover:scale-105 hover:bg-gray-700 sm:right-7 sm:bottom-7"
+                className="fixed right-3 bottom-3 z-40 flex h-12 w-12 items-center justify-center rounded-pill bg-gray-950 text-white shadow-xl transition hover:scale-105 hover:bg-gray-700 sm:right-7 sm:bottom-7 sm:h-14 sm:w-14"
             >
                 <Icon name="message" size={24} />
             </a>
@@ -44,7 +44,7 @@ export default function FloatingActions() {
                     }
                     aria-label="Kembali ke bagian Hero"
                     title="Kembali ke atas"
-                    className="fixed bottom-5 left-5 z-40 flex h-12 w-12 items-center justify-center rounded-pill border border-gray-300 bg-white text-gray-950 shadow-lg transition hover:-translate-y-1 sm:bottom-7 sm:left-7"
+                    className="fixed bottom-3 left-3 z-40 flex h-11 w-11 items-center justify-center rounded-pill border border-gray-300 bg-white text-gray-950 shadow-lg transition hover:-translate-y-1 sm:bottom-7 sm:left-7 sm:h-12 sm:w-12"
                 >
                     <Icon name="arrow-up" size={21} />
                 </button>

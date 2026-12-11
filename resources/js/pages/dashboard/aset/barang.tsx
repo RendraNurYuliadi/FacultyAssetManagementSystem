@@ -66,7 +66,6 @@ type Item = {
     responsiblePerson: string;
     description: string;
     status: ItemStatus;
-    rfidCode: string;
     images: string[];
     uploadedImages: string[];
     imageUrls: string[];
@@ -92,7 +91,6 @@ type ItemForm = {
     responsiblePerson: string;
     description: string;
     status: ItemStatus;
-    rfidCode: string;
     images: ItemFormImage[];
     imageUrls: string[];
 };
@@ -125,7 +123,6 @@ const emptyForm: ItemForm = {
     responsiblePerson: '',
     description: '',
     status: 'Aktif',
-    rfidCode: '',
     images: [],
     imageUrls: [],
 };
@@ -248,7 +245,6 @@ export default function DataBarang() {
                 item.responsiblePerson,
                 item.description,
                 item.status,
-                item.rfidCode,
                 getLocationName(item.locationId),
             ].some((value) => value.toLowerCase().includes(keyword));
 
@@ -353,7 +349,6 @@ export default function DataBarang() {
             responsiblePerson: item.responsiblePerson,
             description: item.description,
             status: item.status,
-            rfidCode: item.rfidCode,
             images: item.uploadedImages.map((src, index) => ({
                 src,
                 name: `Foto ${index + 1}`,
@@ -428,7 +423,6 @@ export default function DataBarang() {
             responsiblePerson: item.responsiblePerson,
             description: item.description,
             status: item.status,
-            rfidCode: '',
             images,
             imageUrls: item.imageUrls,
         });
@@ -521,10 +515,6 @@ export default function DataBarang() {
             alert('Penanggung jawab barang wajib diisi.');
             return;
         }
-        if (!form.rfidCode.trim()) {
-            alert('Kode RFID barang wajib diisi.');
-            return;
-        }
         if (!form.locationId) {
             alert('Silakan pilih lokasi barang.');
             return;
@@ -541,17 +531,6 @@ export default function DataBarang() {
             return;
         }
 
-        const duplicateRfid = items.some(
-            (item) =>
-                item.id !== editingId &&
-                item.rfidCode.toLowerCase() ===
-                    form.rfidCode.trim().toLowerCase(),
-        );
-        if (duplicateRfid) {
-            alert('Kode RFID sudah terdaftar pada barang lain.');
-            return;
-        }
-
         const data = new FormData();
         data.set('code', form.code.trim());
         data.set('name', form.name.trim());
@@ -564,7 +543,6 @@ export default function DataBarang() {
         data.set('responsiblePerson', form.responsiblePerson.trim());
         data.set('description', form.description.trim());
         data.set('status', form.status);
-        data.set('rfidCode', form.rfidCode.trim());
         data.set('imageUrls', JSON.stringify(form.imageUrls));
         data.set(
             'retainedImages',
@@ -654,7 +632,7 @@ export default function DataBarang() {
                                 type="button"
                                 onClick={openCreateModal}
                                 disabled={loading}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600"
                             >
                                 <Icon name="plus" size={17} />
                                 Tambah Barang
@@ -699,7 +677,7 @@ export default function DataBarang() {
                                         setSearch(event.target.value);
                                         setCurrentPage(1);
                                     }}
-                                    placeholder="Cari kode, nama, RFID, atau model barang..."
+                                    placeholder="Cari kode, nama, atau model barang..."
                                     className={`${inputClass} pl-9 sm:w-64`}
                                 />
                             </div>
@@ -829,7 +807,6 @@ export default function DataBarang() {
                                     <th className="px-5 py-4 font-semibold">Penanggung Jawab</th>
                                     <th className="px-5 py-4 font-semibold">Deskripsi</th>
                                     <th className="px-5 py-4 font-semibold">Status</th>
-                                    <th className="px-5 py-4 font-semibold">Kode RFID</th>
                                     <th className="px-5 py-4 font-semibold">Dibuat</th>
                                     <th className="px-5 py-4 font-semibold">Diperbarui</th>
                                     <th className="dashboard-table-action-cell dashboard-table-action-header px-5 py-4 text-right font-semibold">Aksi</th>
@@ -950,10 +927,6 @@ export default function DataBarang() {
                                         </td>
 
                                         <td className="whitespace-nowrap px-5 py-4 text-xs text-neutral-600">
-                                            {item.rfidCode || '-'}
-                                        </td>
-
-                                        <td className="whitespace-nowrap px-5 py-4 text-xs text-neutral-600">
                                             {formatDate(item.createdAt)}
                                         </td>
 
@@ -1052,7 +1025,7 @@ export default function DataBarang() {
 
                 <p className="text-xs text-neutral-400">
                     Data barang dan foto tersimpan di database FAMS. Setiap barang memiliki
-                    kode RFID unik untuk identifikasi aset.
+                    kode barang unik untuk identifikasi aset.
                 </p>
             </div>
 
@@ -1277,25 +1250,6 @@ export default function DataBarang() {
                                         />
                                     </Field>
 
-                                    <Field label="Kode RFID (UID Tag)" required>
-                                        <input
-                                            required
-                                            value={form.rfidCode}
-                                            onChange={(event) =>
-                                                updateForm(
-                                                    'rfidCode',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className={inputClass}
-                                            placeholder="Scan atau masukkan UID tag RFID"
-                                            maxLength={100}
-                                        />
-                                        <p className="text-[11px] text-neutral-400">
-                                            Gunakan UID yang sama dengan tag fisik. Kode
-                                            RFID tidak dapat digunakan oleh barang atau ruangan lain.
-                                        </p>
-                                    </Field>
                                 </div>
                             </section>
 
@@ -1529,7 +1483,11 @@ export default function DataBarang() {
                             <button
                                 type="submit"
                                 disabled={saving}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:cursor-wait disabled:opacity-60"
+                                className={`inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-60 ${
+                                    editingId !== null
+                                        ? 'bg-neutral-950 hover:bg-neutral-800'
+                                        : 'bg-primary-500 hover:bg-primary-600'
+                                }`}
                             >
                                 <Icon name="save" size={16} />
                                 {saving
@@ -1609,7 +1567,6 @@ export default function DataBarang() {
 
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     <DetailBox label="Kode Barang" value={detailItem.code} />
-                                    <DetailBox label="Kode RFID" value={detailItem.rfidCode} />
                                     <DetailBox label="Nama Barang" value={detailItem.name} />
                                     <DetailBox
                                         label="Kategori"

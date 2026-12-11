@@ -2,14 +2,13 @@
 
 ## Tujuan dan ruang lingkup
 
-Buat Activity Diagram proses inti FAMS dari peminjaman sampai pengembalian, dengan cabang keputusan persetujuan dan kondisi aset. Gunakan swimlane agar tanggung jawab pengguna, aplikasi, pengelola, dan perangkat RFID terlihat.
+Buat Activity Diagram proses inti FAMS dari peminjaman sampai pengembalian, dengan cabang keputusan persetujuan dan kondisi aset. Gunakan swimlane agar tanggung jawab pengguna, aplikasi, dan pengelola terlihat.
 
 ## Swimlane
 
 1. **Peminjam**
 2. **Aplikasi FAMS (UI/API)**
 3. **Pengelola/Admin**
-4. **Perangkat RFID** (hanya untuk serah terima/pemindaian yang memakai RFID)
 
 ## Alur aktivitas
 
@@ -41,12 +40,10 @@ Buat Activity Diagram proses inti FAMS dari peminjaman sampai pengembalian, deng
 
 ### C. Serah terima aset
 
-10. Serah terima diproses dengan salah satu cara:
-    - perangkat ESP membaca UID RFID dan mengirimkannya ke API IoT; atau
-    - Pengelola/Admin memilih aset dan metode manual pada dashboard RFID.
-11. Aplikasi memeriksa UID/aset, status, dan—untuk metode manual—bahwa aset terhubung dengan peminjaman yang disetujui.
+10. Pengelola/Admin memindai QR peminjaman melalui halaman Proses QR Peminjaman.
+11. Aplikasi memeriksa QR, status persetujuan, keterkaitan aset, dan status setiap aset.
 12. Jika valid dan status aset `Diproses Peminjam`, aplikasi mengubah status menjadi `Dipinjam`.
-13. Jika UID tidak dikenal, aset tidak cocok, atau status tidak memenuhi syarat, aplikasi menolak perubahan dan tidak mengubah status aset.
+13. Jika QR atau status tidak memenuhi syarat, aplikasi menolak perubahan dan tidak mengubah status aset.
 
 ### D. Mengajukan dan memeriksa pengembalian
 
@@ -56,9 +53,9 @@ Buat Activity Diagram proses inti FAMS dari peminjaman sampai pengembalian, deng
 17. Aplikasi mengubah aset yang diajukan menjadi `Diproses Pengembalian`.
 18. Pengelola memeriksa tiap aset, lalu menyimpan kondisi dan catatan inspeksi.
 19. **Kondisi setelah inspeksi `Baik`?**
-   - Ya → aset dapat dilepas menjadi `Tersedia` secara manual oleh pengelola atau melalui scan RFID yang valid.
+   - Ya → aset dapat dilepas menjadi `Tersedia` dengan pemindaian QR peminjaman yang valid.
    - Tidak → aset tidak boleh ditandai tersedia; perlu tindak lanjut perbaikan/pemeliharaan.
-20. Jika pelepasan manual/RFID gagal karena status sudah berubah, aplikasi meminta pemuatan ulang dan tidak menganggap proses berhasil.
+20. Jika pemrosesan QR gagal karena status sudah berubah, aplikasi meminta pemuatan ulang dan tidak menganggap proses berhasil.
 
 ## Aturan menggambar
 

@@ -2,7 +2,7 @@
 
 ## Tujuan
 
-Gambarkan node saat aplikasi dijalankan/deploy dan koneksi di antara node. Diagram harus membedakan perangkat pengguna, server aplikasi, database, layanan eksternal, dan perangkat RFID. Jangan masukkan kredensial atau nilai environment variable aktual.
+Gambarkan node saat aplikasi dijalankan/deploy dan koneksi di antara node. Diagram harus membedakan perangkat pengguna, server aplikasi, database, dan layanan eksternal. Jangan masukkan kredensial atau nilai environment variable aktual.
 
 ## Node
 
@@ -22,13 +22,13 @@ Gambarkan node saat aplikasi dijalankan/deploy dan koneksi di antara node. Diagr
   - API autentikasi dan profil;
   - API aset, peminjaman, pengembalian, dan pengaduan;
   - API konten landing, notifikasi, laporan, aktivitas;
-  - API IoT/RFID.
-- Memegang konfigurasi server seperti `MONGODB_URI`, `SESSION_SECRET`, SMTP, Cloudinary, dan token RFID. Diagram cukup menulis nama variabel, bukan nilainya.
+  - API pemrosesan QR peminjaman.
+- Memegang konfigurasi server seperti `MONGODB_URI`, `SESSION_SECRET`, SMTP, dan Cloudinary. Diagram cukup menulis nama variabel, bukan nilainya.
 
 ### 3. MongoDB
 
 - Database `FAMS` yang dikonfigurasi oleh `MONGODB_URI`/`MONGODB_DB`.
-- Menyimpan akun dan sesi, data organisasi/katalog/aset, peminjaman/pengembalian, pengaduan, notifikasi, aktivitas, RFID, serta konten landing.
+- Menyimpan akun dan sesi, data organisasi/katalog/aset, peminjaman/pengembalian, pengaduan, notifikasi, aktivitas, serta konten landing.
 - Di production, database harus dapat dijangkau dari Vercel; jangan gambarkan `localhost` sebagai database production.
 
 ### 4. Gmail SMTP
@@ -43,20 +43,12 @@ Gambarkan node saat aplikasi dijalankan/deploy dan koneksi di antara node. Diagr
 - FAMS server melakukan upload dan penghapusan gambar melalui API Cloudinary.
 - Kredensial Cloudinary hanya berada di environment server.
 
-### 6. Perangkat RFID
-
-- Perangkat ESP/ESP12F dengan reader RFID, berjalan pada jaringan yang dapat mengakses server.
-- Mengirim heartbeat/status dan hasil scan ke endpoint IoT FAMS.
-- Mengambil command restart yang diantrekan oleh aplikasi.
-- Menggunakan HTTPS dan `RFID_DEVICE_TOKEN`; token tidak dibagikan ke browser.
-
 ## Koneksi yang digambar
 
 - Browser ⇄ Vercel: HTTPS, halaman aplikasi dan REST/JSON atau multipart API.
 - Vercel ⇄ MongoDB: koneksi server ke database menggunakan konfigurasi MongoDB.
 - Vercel → Gmail SMTP: pengiriman email reset password.
 - Vercel ⇄ Cloudinary: upload/hapus gambar lewat server.
-- ESP RFID ⇄ Vercel: HTTPS IoT API dengan token perangkat.
 - Vercel → browser: halaman, data JSON, serta status/notification yang diizinkan.
 
 ## Catatan penyimpanan file dan batas deployment
@@ -68,4 +60,4 @@ Gambarkan node saat aplikasi dijalankan/deploy dan koneksi di antara node. Diagr
 
 ## Tata letak yang disarankan
 
-Tempatkan Browser dan perangkat RFID di sisi klien, Vercel di tengah, dan MongoDB, Gmail SMTP, serta Cloudinary sebagai layanan eksternal di sisi kanan. Beri garis berbeda untuk HTTP aplikasi, database, SMTP, penyimpanan gambar, dan API IoT agar jalur komunikasi jelas.
+Tempatkan Browser di sisi klien, Vercel di tengah, dan MongoDB, Gmail SMTP, serta Cloudinary sebagai layanan eksternal di sisi kanan. Beri garis berbeda untuk HTTP aplikasi, database, SMTP, dan penyimpanan gambar agar jalur komunikasi jelas.

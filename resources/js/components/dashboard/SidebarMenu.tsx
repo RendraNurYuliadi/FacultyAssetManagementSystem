@@ -74,7 +74,11 @@ export default function SidebarMenu({
                 {badgeCount > 0 && (
                     <span
                         aria-label={`${badgeCount} pengingat`}
-                        className={`flex min-w-5 items-center justify-center rounded-full bg-primary-500 px-1.5 py-0.5 text-[9px] font-bold leading-none text-white ${
+                        className={`flex min-w-5 items-center justify-center bg-primary-500 px-1.5 py-0.5 text-[9px] font-bold leading-none text-white ${
+                            active
+                                ? 'rounded-md border border-white/90'
+                                : 'rounded-full'
+                        } ${
                             collapsed
                                 ? 'absolute -top-1 -right-1 ring-2 ring-charcoal-900'
                                 : 'ml-auto'

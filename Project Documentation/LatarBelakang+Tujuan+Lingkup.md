@@ -10,7 +10,7 @@ FAMS (Faculty Asset Management System) dibangun sebagai aplikasi untuk menyatuka
 
 FAMS juga menyediakan halaman publik untuk mengenalkan sistem serta menayangkan informasi seperti katalog, jadwal peminjaman, artikel, FAQ, dan testimoni. Halaman publik memberi jalur interaksi melalui formulir kontak dan pendaftaran email. Konten yang memerlukan moderasi dikelola melalui area admin.
 
-Dokumen ini menggambarkan **tujuan dan cakupan berdasarkan kondisi aplikasi web pada repository**. Dokumen ini tidak mengklaim bahwa data inventaris nyata sudah dimasukkan, bahwa setiap deployment telah dikonfigurasi, atau bahwa perangkat fisik RFID sudah terhubung.
+Dokumen ini menggambarkan **tujuan dan cakupan berdasarkan kondisi aplikasi web pada repository**. Dokumen ini tidak mengklaim bahwa data inventaris nyata sudah dimasukkan atau bahwa setiap deployment telah dikonfigurasi.
 
 ## 2. Identifikasi masalah
 
@@ -43,7 +43,6 @@ Mengembangkan aplikasi web yang membantu pencatatan aset fakultas dan pengelolaa
 - Mengatur akses halaman dan endpoint yang relevan berdasarkan sesi serta peran.
 - Menyediakan notifikasi per akun, histori aktivitas yang sesuai kewenangan, dan laporan operasional.
 - Menyajikan landing page dengan konten publik dan formulir interaksi.
-- Menyediakan titik integrasi RFID/IoT tanpa mengklaim keberhasilan perangkat fisik sebelum konfigurasi dan pengujiannya dilakukan.
 
 ### 3.3 Hasil yang diharapkan
 
@@ -87,7 +86,7 @@ Mengembangkan aplikasi web yang membantu pencatatan aset fakultas dan pengelolaa
 - Pengelolaan lokasi, barang, ruangan, dan data aset.
 - Relasi barang/ruangan ke lokasi dan relasi aset ke master sumber.
 - Informasi kode, kategori/jenis, jumlah, kondisi, status, foto, spesifikasi atau fasilitas, penanggung jawab, tanggal/nilai perolehan, sumber dana, dan keterangan yang tersedia pada tiap form.
-- Validasi kode unik dan UID RFID pada master yang relevan.
+- Validasi kode unik pada master data.
 - Katalog aset dan pencarian/filter yang disediakan antarmuka.
 
 #### E. Transaksi peminjaman
@@ -111,16 +110,7 @@ Mengembangkan aplikasi web yang membantu pencatatan aset fakultas dan pengelolaa
 - Tinjauan/persetujuan/penolakan oleh admin atau pengelola.
 - Penugasan teknisi, jadwal, catatan tindak lanjut, dan penyelesaian pekerjaan.
 
-#### H. RFID/IoT
-
-- Kode UID RFID pada master barang dan ruangan.
-- Halaman pengelolaan RFID, aksi manual, endpoint scan/status/command, serta histori scan.
-- Pengamanan endpoint perangkat dengan konfigurasi token.
-- Pemantauan status aset sesuai alur aplikasi.
-
-**Batas lingkup RFID:** integrasi perangkat fisik, firmware, konektivitas Wi-Fi, akurasi antena/reader, serta validasi operasi perangkat harus diuji terpisah. Kode endpoint atau simulasi keyboard tidak dianggap sebagai bukti perangkat bekerja.
-
-#### I. Notifikasi, laporan, dan audit
+#### H. Notifikasi, laporan, dan audit
 
 - Notifikasi yang dimiliki akun aktif dan status dibaca.
 - Dashboard dan pengingat menu yang tersedia.
@@ -138,7 +128,7 @@ Mengembangkan aplikasi web yang membantu pencatatan aset fakultas dan pengelolaa
 | Role | Tanggung jawab dan akses utama |
 |---|---|
 | **Administrator (`admin`)** | Mengelola akun dan role, data akademik/organisasi, master/inventaris, konten landing page dan pesan, serta log. Juga dapat menjalankan fungsi operasional yang diizinkan. |
-| **Pengelola (`pengelola`)** | Mengelola master dan operasional aset, meninjau peminjaman/pengembalian, melakukan pemeriksaan, menindaklanjuti pengaduan/pemeliharaan, menggunakan fungsi RFID, melihat laporan operasional, notifikasi, dan profil. Tidak memiliki akses ke sejumlah menu admin-only seperti manajemen pengguna, log aktivitas, dan moderasi konten/pesan yang dibatasi. |
+| **Pengelola (`pengelola`)** | Mengelola master dan operasional aset, meninjau peminjaman/pengembalian, memproses QR peminjaman, melakukan pemeriksaan, menindaklanjuti pengaduan/pemeliharaan, melihat laporan operasional, notifikasi, dan profil. Tidak memiliki akses ke sejumlah menu admin-only seperti manajemen pengguna, log aktivitas, dan moderasi konten/pesan yang dibatasi. |
 | **Peminjam (`peminjam`)** | Melihat katalog dan artikel; mengirim/melihat transaksi pribadi, pengembalian, pengaduan, dan testimoni; membaca notifikasi serta memperbarui profil sendiri. Tidak mengelola master, menyetujui transaksi, atau melihat transaksi privat pengguna lain. |
 | **Pengunjung (guest)** | Mengakses halaman publik dan mengirim formulir kontak/subscription. Tidak dapat membuka dashboard atau API privat. |
 
@@ -162,7 +152,7 @@ Pendaftaran publik hanya membuat role `peminjam`. Pembuatan akun admin/pengelola
 2. Peminjam mengajukan return dengan tanggal, catatan, dan bukti yang diizinkan.
 3. Aset masuk status proses pengembalian, bukan langsung tersedia.
 4. Admin/pengelola memeriksa kondisi setiap aset.
-5. Aset yang lolos kondisi pemeriksaan dapat dilepas menjadi tersedia melalui alur yang didukung; aset rusak tetap memerlukan tindak lanjut.
+5. Aset yang lolos kondisi pemeriksaan dapat dilepas menjadi tersedia dengan memproses QR peminjaman; aset rusak tetap memerlukan tindak lanjut.
 
 #### Kerusakan dan pemeliharaan
 
@@ -178,7 +168,6 @@ Pendaftaran publik hanya membuat role `peminjam`. Pembuatan akun admin/pengelola
 - Integrasi email untuk reset password tergantung konfigurasi SMTP dan deliverability penyedia email.
 - Penyimpanan foto persisten bergantung pada Cloudinary; database dan media tidak tersedia secara otomatis tanpa konfigurasi environment.
 - Migrasi otomatis data dari sistem lama Laravel/MySQL tidak disediakan oleh aplikasi Next.js ini.
-- Jaminan konektivitas/operasi perangkat RFID/ESP fisik tidak termasuk tanpa perangkat, firmware, token dan pengujian lapangan.
 - Aplikasi web ini tidak boleh diasumsikan telah terhubung ke seluruh sistem akademik, SSO, inventaris resmi, payment, atau sistem eksternal lain apabila integrasi tidak dibuktikan di kode dan environment.
 - “Laporan” pada aplikasi mencerminkan data yang tersimpan dan fungsi ekspor yang disediakan; dokumen ini tidak menjanjikan format resmi audit institusi di luar implementasi.
 - Proyek installer desktop dan Android di repository tidak otomatis termasuk ke dalam alur teknis aplikasi web utama.
@@ -190,7 +179,6 @@ Pendaftaran publik hanya membuat role `peminjam`. Pembuatan akun admin/pengelola
 - `SESSION_SECRET` memiliki nilai acak minimal 32 karakter.
 - SMTP disediakan bila reset password via email akan diuji.
 - Kredensial Cloudinary tersedia bila upload foto harus diuji pada environment target.
-- `RFID_DEVICE_TOKEN` disepakati dan dikonfigurasi aman bila endpoint perangkat akan digunakan.
 - Data UAT dibuat terpisah dari data produksi; peminjam, email dan nomor identitas pada pengujian adalah data dummy.
 - Kebijakan ketersediaan, persetujuan, dan pengembalian dikonfirmasi pemilik proses institusi sebelum rilis.
 - Pengguna memahami bahwa status dan izin yang tampil harus diverifikasi melalui pengujian role, bukan hanya keberadaan item menu.
@@ -205,7 +193,7 @@ Proyek dapat dipertimbangkan memenuhi tujuan UAT apabila:
 4. Pengajuan dan perubahan status tersimpan konsisten serta ditampilkan dengan benar setelah refresh.
 5. Transisi status penting—persetujuan, pemeriksaan return, pelepasan return, pengaduan, dan maintenance—mengikuti aturan bisnis yang berlaku.
 6. Formulir menolak input invalid/duplikat dan menyampaikan error tanpa mengklaim keberhasilan.
-7. Data demo, pesan, subscriber, upload, email, dan RFID diberi interpretasi yang tepat; tidak ada klaim integrasi yang belum dibuktikan.
+7. Data demo, pesan, subscriber, upload, dan email diberi interpretasi yang tepat; tidak ada klaim integrasi yang belum dibuktikan.
 8. Temuan UAT direkam dengan actual result, bukti, severity/priority, dan status tindak lanjut.
 
 Kriteria ini perlu disepakati oleh pemilik produk/penguji dan dilengkapi hasil aktual dari pelaksanaan dokumen UAT.

@@ -247,7 +247,7 @@ export default function DashboardOverview() {
                                 onClick={() => setActiveRole(tab.key)}
                                 className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
                                     activeRole === tab.key
-                                        ? 'border border-charcoal-900 bg-charcoal-900 text-white shadow-sm'
+                                        ? 'border border-primary-500 bg-primary-500 text-white shadow-sm'
                                         : 'text-neutral-600 hover:bg-white hover:text-neutral-950'
                                 }`}
                             >

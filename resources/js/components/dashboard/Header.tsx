@@ -19,14 +19,14 @@ export default function Header({ onOpenSidebar }: Props) {
     }, [mobileSearchOpen]);
 
     return (
-        <header className="sticky top-0 z-30 bg-white px-4 pt-4 sm:px-6 lg:px-8">
-            <div className="flex h-16 w-full shrink-0 items-center justify-between gap-2 rounded-card border border-white/10 bg-charcoal-900 px-3 text-white shadow-xl shadow-black/15 sm:h-[76px] sm:gap-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 bg-white px-3 pt-3 sm:px-6 sm:pt-4 lg:px-8">
+            <div className="flex h-14 w-full shrink-0 items-center justify-between gap-2 rounded-card border border-white/10 bg-charcoal-900 px-2.5 text-white shadow-xl shadow-black/15 sm:h-[76px] sm:gap-4 sm:px-6 lg:px-8">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                     <button
                         type="button"
                         onClick={onOpenSidebar}
                         aria-label="Buka menu navigasi"
-                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-500 text-white transition hover:bg-primary-600 lg:hidden"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-500 text-white transition hover:bg-primary-600 sm:h-12 sm:w-12 lg:hidden"
                     >
                         <Icon name="menu" size={20} />
                     </button>
@@ -78,7 +78,7 @@ export default function Header({ onOpenSidebar }: Props) {
                                             setMobileSearchOpen(false);
                                         }
                                     }}
-                                    className="h-12 w-[min(34vw,8rem)] rounded-xl border border-white/10 bg-white/5 px-3 text-xs text-white outline-none placeholder:text-white/50 focus:border-white/25 focus:bg-white/10 focus:ring-0"
+                                    className="h-11 w-[min(32vw,7.5rem)] rounded-xl border border-white/10 bg-white/5 px-2.5 text-xs text-white outline-none placeholder:text-white/50 focus:border-white/25 focus:bg-white/10 focus:ring-0 sm:h-12 sm:px-3"
                                 />
                                 <button type="submit" className="sr-only">
                                     Cari katalog aset
@@ -94,7 +94,7 @@ export default function Header({ onOpenSidebar }: Props) {
                             }
                             aria-expanded={mobileSearchOpen}
                             onClick={() => setMobileSearchOpen((open) => !open)}
-                            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white/80 transition hover:bg-white/10 hover:text-white"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white/80 transition hover:bg-white/10 hover:text-white sm:h-12 sm:w-12"
                         >
                             {mobileSearchOpen ? (
                                 <Icon

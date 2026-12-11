@@ -11,21 +11,23 @@ type LogoutUser = {
 };
 
 type LogoutActionProps = {
-    user: LogoutUser;
+    user: LogoutUser | null;
+    redirectTo?: '/' | '/login' | '/splash-login';
     children: (requestLogout: () => void) => ReactNode;
 };
 
 export default function LogoutAction({
     user,
+    redirectTo = '/splash-login',
     children,
 }: LogoutActionProps) {
     const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
     const [loggingOut, setLoggingOut] = useState(false);
     const [logoutError, setLogoutError] = useState('');
     const roleLabel =
-        user.role === 'peminjam'
+        user?.role === 'peminjam'
             ? 'Peminjam'
-            : user.role === 'pengelola'
+            : user?.role === 'pengelola'
               ? 'Pengelola'
               : 'Administrator';
 
@@ -49,6 +51,7 @@ export default function LogoutAction({
     }, [logoutConfirmOpen, loggingOut]);
 
     function requestLogout() {
+        if (!user) return;
         setLogoutError('');
         setLogoutConfirmOpen(true);
     }
@@ -58,7 +61,9 @@ export default function LogoutAction({
         setLogoutError('');
 
         try {
-            await router.post('/logout');
+            await router.post(
+                `/logout?redirectTo=${encodeURIComponent(redirectTo)}`,
+            );
         } catch (error: unknown) {
             setLogoutError(
                 error instanceof Error
@@ -75,6 +80,7 @@ export default function LogoutAction({
             {children(requestLogout)}
 
             {logoutConfirmOpen &&
+                user &&
                 createPortal(
                     <div
                         className="fixed inset-0 z-[150] flex items-center justify-center bg-neutral-950/50 p-4 backdrop-blur-sm"

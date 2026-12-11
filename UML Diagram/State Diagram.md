@@ -38,27 +38,24 @@ Gambarkan perubahan status yang memang ada di aplikasi. Buat tiga state machine 
    - Pemicu: pengelola menyetujui peminjaman yang masih pending.
    - Guard: seluruh aset yang diminta masih `Tersedia`.
 2. `Diproses Peminjam` → `Dipinjam`
-   - Pemicu: scan RFID valid atau Pengelola/Admin mencatat serah terima secara manual.
-   - Guard: untuk metode manual, aset harus terkait dengan peminjaman berstatus `Disetujui`.
-3. `Dipinjam` → `Diproses Peminjam`
-   - Pemicu: Pengelola/Admin melakukan koreksi status manual dari dashboard RFID.
-   - Ini adalah koreksi operasional; bukan proses pengembalian. Pengembalian normal tetap dimulai melalui ReturnRequest.
-4. `Dipinjam` → `Diproses Pengembalian`
+   - Pemicu: Pengelola/Admin memproses QR peminjaman yang valid.
+   - Guard: aset harus terkait dengan peminjaman berstatus `Disetujui`.
+3. `Dipinjam` → `Diproses Pengembalian`
    - Pemicu: peminjam mengirim ReturnRequest untuk aset tersebut.
-5. `Diproses Pengembalian` → `Tersedia`
-   - Pemicu: pengelola menandai tersedia secara manual atau RFID memproses pengembalian.
+4. `Diproses Pengembalian` → `Tersedia`
+   - Pemicu: Pengelola/Admin memproses QR peminjaman yang valid.
    - Guard: pemeriksaan/status valid dan kondisi aset `Baik`.
-6. Status operasional → `Maintenance`
+5. Status operasional → `Maintenance`
    - Pemicu: pengaduan diterima untuk penanganan dan jadwal pemeliharaan ditetapkan.
    - Guard: kondisi aset rusak dan aset tidak sedang `Maintenance`/`Tidak Aktif`.
-7. `Maintenance` → `Tersedia`
+6. `Maintenance` → `Tersedia`
    - Pemicu: perbaikan diselesaikan.
    - Guard: kondisi aset telah dikonfirmasi `Baik`.
 
 ### Batas transisi
 
-- Scan/perubahan manual serah terima hanya menerima status awal `Diproses Peminjam`.
-- Scan RFID pengembalian hanya menerima status awal `Diproses Pengembalian`; aset rusak tidak boleh langsung menjadi `Tersedia`.
+- Pemrosesan QR serah terima hanya menerima status awal `Diproses Peminjam`.
+- Pemrosesan QR pengembalian hanya menerima status awal `Diproses Pengembalian`; aset rusak tidak boleh langsung menjadi `Tersedia`.
 - `Tidak Aktif` adalah status nonaktif. Jangan menambah transisi keluar jika tidak sedang memodelkan fitur yang telah dikonfirmasi.
 - Jika operasi serentak mengubah status aset, API dapat menolak transisi dan meminta pengguna memuat ulang.
 

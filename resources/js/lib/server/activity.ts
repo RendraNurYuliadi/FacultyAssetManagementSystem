@@ -208,7 +208,6 @@ function resourceName(path: string) {
     if (path.startsWith('/api/returns')) return 'pengembalian';
     if (path.startsWith('/api/complaints')) return 'laporan kerusakan';
     if (path.startsWith('/api/profile')) return 'profil akun';
-    if (path.startsWith('/api/rfid')) return 'RFID';
     if (path.startsWith('/api/admin/users')) return 'pengguna';
     if (path.startsWith('/api/admin/organizations')) return 'organisasi';
     if (path.startsWith('/api/admin/locations')) return 'lokasi';
@@ -258,7 +257,6 @@ function notificationDestination(path: string) {
     if (path.startsWith('/api/admin/rooms')) return '/dashboard/aset/ruangan';
     if (path.startsWith('/api/admin/items')) return '/dashboard/aset/barang';
     if (path.startsWith('/api/admin/assets')) return '/dashboard/aset';
-    if (path.startsWith('/api/rfid')) return '/dashboard/rfid';
     return '/dashboard';
 }
 
@@ -626,7 +624,6 @@ function humanResource(path: string) {
             ['/dashboard/log-aktivitas', 'halaman log aktivitas'],
             ['/dashboard/notifikasi', 'halaman notifikasi'],
             ['/dashboard/laporan', 'halaman laporan'],
-            ['/dashboard/rfid', 'halaman RFID'],
             ['/dashboard/pemeliharaan', 'halaman pemeliharaan'],
             ['/dashboard/pengaduan', 'halaman pengaduan'],
             ['/dashboard/pengembalian', 'halaman pengembalian'],
@@ -654,7 +651,6 @@ function humanResource(path: string) {
     if (path.startsWith('/api/returns')) return 'pengembalian aset';
     if (path.startsWith('/api/complaints')) return 'laporan kerusakan';
     if (path.startsWith('/api/maintenance')) return 'jadwal pemeliharaan';
-    if (path.startsWith('/api/rfid')) return 'RFID dan pemindaian aset';
     if (path.startsWith('/api/profile')) return 'profil akun';
     if (path.startsWith('/api/notifications')) return 'notifikasi';
     if (path.startsWith('/api/activity-logs')) return 'log aktivitas';
@@ -694,6 +690,7 @@ export function humanActivityDetail(
     }
     if (method === 'POST') {
         if (path.startsWith('/api/auth')) return 'Menambahkan atau memulai proses akun pada autentikasi.';
+        if (path === '/api/borrowings/qr-scan') return 'Memproses penyerahan atau pengembalian aset melalui QR peminjaman.';
         if (path.startsWith('/api/borrowings')) return 'Mengajukan peminjaman aset baru dan menambahkannya ke daftar menunggu persetujuan.';
         if (path.startsWith('/api/returns')) return 'Mengajukan pengembalian aset untuk pemeriksaan pengelola.';
         if (path.startsWith('/api/complaints')) return 'Mengirim laporan kerusakan atau pengaduan pemeliharaan aset.';
@@ -716,7 +713,6 @@ export function humanActivityDetail(
         if (path.startsWith('/api/returns')) return 'Memperbarui pemeriksaan atau status pengembalian aset.';
         if (path.startsWith('/api/complaints')) return 'Memperbarui status penanganan laporan kerusakan.';
         if (path.startsWith('/api/maintenance')) return 'Memperbarui jadwal atau hasil pemeliharaan aset.';
-        if (path.startsWith('/api/rfid')) return 'Memperbarui status atau riwayat pemindaian aset RFID.';
         if (path.startsWith('/api/profile')) return 'Memperbarui data profil, foto, atau password akun.';
         if (path.startsWith('/api/notifications')) return 'Menandai notifikasi sebagai sudah dibaca.';
         if (path.startsWith('/api/activity-logs/retention')) return 'Mengubah masa penyimpanan log aktivitas.';

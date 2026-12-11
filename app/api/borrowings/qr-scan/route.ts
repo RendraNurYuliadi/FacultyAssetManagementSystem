@@ -16,30 +16,18 @@ import {
     type ReturnDocument,
 } from '@/lib/server/returns';
 import {
-    markRfidReturnAvailable,
-    rollbackRfidReturnAvailability,
-} from '@/lib/server/rfid-returns';
+    markQrReturnAvailable,
+    rollbackQrReturnAvailability,
+} from '@/lib/server/qr-returns';
 import { BORROWING_QR_PREFIX } from '@/lib/borrowing-qr';
 import {
     reportManagementError,
     requireBorrowingManager,
 } from '@/lib/server/management';
+import { getQrReadyBorrowings } from '@/lib/server/qr-ready-borrowings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-type RfidScanDocument = {
-    _id: ObjectId;
-    assetId: string;
-    assetCode: string;
-    assetName: string;
-    rfidCode: string;
-    method: 'qr';
-    previousStatus: string;
-    newStatus: string;
-    actorId: ObjectId;
-    scannedAt: Date;
-};
 
 type ScanTarget = {
     asset: AssetDocument;
@@ -50,6 +38,19 @@ class ScanConflictError extends Error {}
 
 function errorResponse(message: string, status = 422) {
     return NextResponse.json({ message }, { status });
+}
+
+async function GETHandler() {
+    try {
+        const access = await requireBorrowingManager();
+        if (access.response) return access.response;
+
+        const db = await getDb();
+        const readyBorrowings = await getQrReadyBorrowings(db);
+        return NextResponse.json({ readyBorrowings });
+    } catch (error) {
+        return reportManagementError('ready borrowing QR list', error);
+    }
 }
 
 async function POSTHandler(request: Request) {
@@ -242,25 +243,6 @@ async function POSTHandler(request: Request) {
             asset: AssetDocument;
             returnRequest: ReturnDocument;
         }[] = [];
-        const scanCollection =
-            db.collection<RfidScanDocument>('rfid_scans');
-        const scanDocuments = targets.map(({ asset }) => ({
-            _id: new ObjectId(),
-            assetId: asset._id.toString(),
-            assetCode:
-                snapshotsByAssetId.get(asset._id.toString())?.code ??
-                asset.code,
-            assetName:
-                snapshotsByAssetId.get(asset._id.toString())?.name ||
-                asset.name ||
-                asset.code,
-            rfidCode: '',
-            method: 'qr' as const,
-            previousStatus,
-            newStatus,
-            actorId: new ObjectId(access.user.id),
-            scannedAt: now,
-        }));
         try {
             for (const target of targets) {
                 const result = await assetCollection.updateOne(
@@ -279,13 +261,12 @@ async function POSTHandler(request: Request) {
                 updatedAssets.push(target.asset);
 
                 if (target.returnRequest) {
-                    const markedAvailable = await markRfidReturnAvailable(
+                    const markedAvailable = await markQrReturnAvailable(
                         db,
                         target.returnRequest._id,
                         target.asset._id.toString(),
                         now,
                         new ObjectId(access.user.id),
-                        'qr',
                     );
                     if (!markedAvailable) {
                         throw new ScanConflictError(
@@ -299,25 +280,16 @@ async function POSTHandler(request: Request) {
                 }
             }
 
-            await scanCollection.insertMany(scanDocuments);
         } catch (error) {
             const rollbackErrors: unknown[] = [];
-            try {
-                await scanCollection.deleteMany({
-                    _id: { $in: scanDocuments.map((scan) => scan._id) },
-                });
-            } catch (rollbackError) {
-                rollbackErrors.push(rollbackError);
-            }
             for (const target of [...updatedReturns].reverse()) {
                 try {
-                    await rollbackRfidReturnAvailability(
+                    await rollbackQrReturnAvailability(
                         db,
                         target.returnRequest._id,
                         target.asset._id.toString(),
                         now,
                         true,
-                        'qr',
                     );
                 } catch (rollbackError) {
                     rollbackErrors.push(rollbackError);
@@ -384,4 +356,5 @@ async function POSTHandler(request: Request) {
     }
 }
 
+export const GET = withActivity(GETHandler);
 export const POST = withActivity(POSTHandler);

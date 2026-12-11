@@ -13,6 +13,7 @@ import {
 } from '@/lib/server/returns';
 import { reportManagementError } from '@/lib/server/management';
 import type { ContactSubmissionDocument } from '@/lib/server/landing-content';
+import { getQrReadyBorrowings } from '@/lib/server/qr-ready-borrowings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -93,6 +94,7 @@ async function GETHandler() {
                 pendingComplaints,
                 maintenanceCases,
                 returnsWaitingForInspection,
+                qrReadyBorrowings,
                 newContactSubmissions,
             ] = await Promise.all([
                 borrowings.countDocuments({
@@ -107,6 +109,7 @@ async function GETHandler() {
                         },
                     },
                 }),
+                getQrReadyBorrowings(db),
                 user.role === 'admin'
                     ? db
                           .collection<ContactSubmissionDocument>(
@@ -122,6 +125,8 @@ async function GETHandler() {
             counts['/dashboard/pemeliharaan'] = maintenanceCases;
             counts['/dashboard/pengembalian/pemeriksaan'] =
                 returnsWaitingForInspection;
+            counts['/dashboard/peminjaman/qr-scan'] =
+                qrReadyBorrowings.length;
             if (user.role === 'admin') {
                 counts['/dashboard/pengaturan/pesan-kontak'] =
                     newContactSubmissions;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import SectionHeading from '../components/SectionHeading';
 import Icon from '../components/Icon';
 
@@ -212,41 +213,6 @@ export default function HowItWorksSection() {
                     </div>
                 </div>
 
-                {/* RFID Information */}
-                <div className="mt-12 grid overflow-hidden rounded-2xl border border-white/10 bg-[#202020] lg:grid-cols-[auto_1fr_auto] lg:items-center">
-                    <div className="flex h-full min-h-36 items-center justify-center bg-[#F97316] px-9 py-7 text-white">
-                        <Icon name="rfid" size={38} />
-                    </div>
-
-                    <div className="p-6 sm:p-8">
-                        <div className="flex items-center gap-3">
-                            <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
-                            <span className="text-[10px] font-bold tracking-[0.18em] text-orange-400 uppercase">
-                                Technology Integration
-                            </span>
-                        </div>
-
-                        <h3 className="mt-3 text-lg font-bold text-white">
-                            Integrasi RFID & IoT
-                        </h3>
-
-                        <p className="mt-2 max-w-2xl text-sm leading-7 text-gray-400">
-                            Teknologi RFID direncanakan untuk membantu
-                            identifikasi aset, pencatatan serah terima, dan
-                            pemantauan inventaris secara lebih efisien.
-                            Implementasi memerlukan perangkat serta pengujian
-                            teknis.
-                        </p>
-                    </div>
-
-                    <div className="px-6 pb-6 lg:px-8 lg:py-8">
-                        <span className="inline-flex w-fit items-center gap-2 rounded-full border border-orange-500/25 bg-orange-500/[0.08] px-4 py-2 text-[10px] font-semibold tracking-wider text-orange-400 uppercase">
-                            <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
-                            Pengembangan
-                        </span>
-                    </div>
-                </div>
-
                 {/* Bottom Note */}
                 <div className="mt-space-2xl flex flex-col gap-space-sm border-t border-white/10 pt-space-xl sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-caption leading-6 text-gray-500">
@@ -261,9 +227,10 @@ export default function HowItWorksSection() {
             </div>
 
             {/* Detail Modal */}
-            {selectedStep && (
-                <div
-                    className="animate-in fade-in fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/75 p-space-lg backdrop-blur-sm duration-200 sm:p-space-xl"
+            {selectedStep &&
+                createPortal(
+                    <div
+                    className="animate-in fade-in fixed inset-0 z-[10000] flex items-center justify-center overflow-y-auto bg-black/75 p-space-lg backdrop-blur-sm duration-200 sm:p-space-xl"
                     onMouseDown={(event) => {
                         if (event.target === event.currentTarget) {
                             setSelectedStep(null);
@@ -441,8 +408,9 @@ export default function HowItWorksSection() {
                             </div>
                         </div>
                     </div>
-                </div>
-            )}
+                    </div>,
+                    document.body,
+                )}
         </section>
     );
 }

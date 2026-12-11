@@ -62,7 +62,6 @@ type ItemDocument = {
     responsiblePerson: string;
     description: string;
     status: (typeof statuses)[number];
-    rfidCode: string;
     images: string[];
     imageUrls?: string[];
     createdAt?: Date | string;
@@ -89,7 +88,6 @@ function readItem(form: FormData) {
         responsiblePerson: readText(form, 'responsiblePerson'),
         description: readText(form, 'description'),
         status: readText(form, 'status'),
-        rfidCode: readText(form, 'rfidCode').toUpperCase(),
     };
 }
 
@@ -120,9 +118,6 @@ function validateItem(item: ReturnType<typeof readItem>) {
     }
     if (!statuses.some((status) => status === item.status)) {
         return 'Status barang tidak valid.';
-    }
-    if (!item.rfidCode || item.rfidCode.length > 100) {
-        return 'Kode RFID wajib diisi (maksimal 100 karakter).';
     }
     return null;
 }
@@ -199,7 +194,6 @@ function displayItem(
         responsiblePerson: item.responsiblePerson,
         description: item.description,
         status: item.status,
-        rfidCode: item.rfidCode,
         images: uploadedImages.length > 0 ? uploadedImages : imageUrls,
         uploadedImages,
         imageUrls,
@@ -260,13 +254,10 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         if (
             await items.findOne({
                 _id: { $ne: itemId },
-                $or: [{ code: item.code }, { rfidCode: item.rfidCode }],
+                code: item.code,
             })
         ) {
-            return errorResponse('Kode barang atau kode RFID sudah digunakan.', 409);
-        }
-        if (await db.collection('rooms').findOne({ rfidCode: item.rfidCode })) {
-            return errorResponse('Kode RFID sudah digunakan oleh ruangan lain.', 409);
+            return errorResponse('Kode barang sudah digunakan.', 409);
         }
 
         const existingImages = Array.isArray(existing.images)
@@ -323,7 +314,7 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         const imageError = handleManagementImageError(error);
         if (imageError) return imageError;
         if (isDuplicateKey(error)) {
-            return errorResponse('Kode barang atau kode RFID sudah digunakan.', 409);
+            return errorResponse('Kode barang sudah digunakan.', 409);
         }
         return reportManagementError('item update', error);
     }

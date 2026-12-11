@@ -226,27 +226,6 @@ export default function HeroSection() {
                         </div>
                     </div>
 
-                    {/* Floating Card - RFID */}
-                    <div className="group absolute right-3 -bottom-5 hidden overflow-hidden rounded-xl border border-white/10 bg-charcoal-900 p-3 text-white shadow-[0_12px_30px_rgba(0,0,0,0.25)] transition duration-300 hover:-translate-y-1 hover:border-orange-500/50 hover:shadow-[0_16px_34px_rgba(234,88,12,0.22)] sm:block lg:-right-6">
-                        <div className="pointer-events-none absolute -top-9 -right-7 size-24 rounded-full border border-orange-500/40" />
-
-                        <div className="flex items-center gap-3">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F97316] text-lg text-white transition duration-300 group-hover:scale-105 group-hover:bg-[#EA580C]">
-                                ⌁
-                            </div>
-
-                            <div>
-                                <p className="text-caption font-semibold text-white">
-                                    RFID Integration
-                                </p>
-
-                                <p className="mt-space-xs text-micro text-gray-400">
-                                    Identifikasi aset
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
                     {/* Decorative Dots */}
                     <div className="absolute top-1/2 -right-5 hidden grid-cols-3 gap-space-sm sm:grid">
                         {Array.from({ length: 9 }).map((_, index) => (

@@ -252,7 +252,7 @@ export default function PemeriksaanPengembalian() {
             );
             setSelectedAsset(null);
             setNotice(
-                'Pemeriksaan tersimpan. Aset masih Diproses Pengembalian. Lanjutkan lewat menu Pemindaian Aset.',
+                'Pemeriksaan tersimpan. Aset masih Diproses Pengembalian. Lanjutkan melalui menu Proses QR Peminjaman.',
             );
             setReloadKey((value) => value + 1);
         } catch (error) {
@@ -267,7 +267,7 @@ export default function PemeriksaanPengembalian() {
             <div className="w-full min-w-0 space-y-6">
                 <AssetManagementBanner
                     title="Pemeriksaan Aset."
-                    description="Periksa aset dulu. Jika kondisinya Baik, buka Pemindaian Aset lalu pilih RFID, QR Peminjaman, atau Ubah Manual."
+                    description="Periksa kondisi aset terlebih dahulu. Jika kondisinya Baik, selesaikan pengembalian melalui QR Peminjaman."
                     contextLabel="Pemeriksaan pengembalian"
                     icon="clipboard-check"
                     statusLabel="Data berasal dari pengembalian"
@@ -504,9 +504,9 @@ export default function PemeriksaanPengembalian() {
                                         aset untuk mencatat kondisinya.
                                     </p>
                                     <p className="text-xs text-neutral-500">
-                                        Setelah diperiksa, pilih RFID, QR
-                                        Peminjaman, atau Ubah Manual di menu
-                                        Pemindaian Aset untuk menyelesaikan.
+                                        Setelah diperiksa, selesaikan
+                                        pengembalian melalui menu Proses QR
+                                        Peminjaman.
                                     </p>
                                 </div>
                                 <div className="space-y-3">
@@ -686,7 +686,7 @@ export default function PemeriksaanPengembalian() {
                                 <p className="text-xs leading-5 text-neutral-500">
                                     Menyimpan pemeriksaan belum mengubah
                                     status aset. Jika kondisinya Baik, lanjutkan
-                                    melalui menu Pemindaian Aset.
+                                    melalui menu Proses QR Peminjaman.
                                 </p>
                                 {formError && (
                                     <p

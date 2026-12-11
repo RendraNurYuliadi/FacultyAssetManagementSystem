@@ -107,7 +107,8 @@ export default function BorrowingQrCode({
                                     className="mx-auto size-64 rounded-xl border border-neutral-200 bg-white p-3"
                                 />
                                 <p className="text-xs leading-5 text-neutral-600">
-                                    Tunjukkan QR ini di menu RFID &amp; IoT.
+                                    Tunjukkan QR ini pada menu Proses QR
+                                    Peminjaman.
                                     QR yang sama digunakan untuk penyerahan
                                     setelah disetujui dan pengembalian setelah
                                     diajukan serta diperiksa.

@@ -46,7 +46,7 @@ function attachCacheInvalidationListener() {
 function getMutationMessage(method: string, url: string, succeeded: boolean) {
     const path = url.split('?')[0].replace(/\/+$/, '');
     const isAction =
-        /\/(approval|inspection|release|read-all|rfid)(\/|$)/i.test(path);
+        /\/(approval|inspection|read-all|qr-scan)(\/|$)/i.test(path);
     const isSubmission =
         path === '/api/borrowings' ||
         path === '/api/complaints' ||

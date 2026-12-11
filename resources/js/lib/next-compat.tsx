@@ -247,7 +247,12 @@ export const router = {
         window.location.assign(url);
     },
     async post(url: string) {
-        const response = await fetch(apiPaths[url] ?? url, {
+        const queryIndex = url.indexOf('?');
+        const pathname = queryIndex === -1 ? url : url.slice(0, queryIndex);
+        const endpoint = apiPaths[pathname] ?? pathname;
+        const requestUrl =
+            queryIndex === -1 ? endpoint : `${endpoint}${url.slice(queryIndex)}`;
+        const response = await fetch(requestUrl, {
             method: 'POST',
             headers: { Accept: 'application/json' },
         });

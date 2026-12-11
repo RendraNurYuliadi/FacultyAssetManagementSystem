@@ -64,7 +64,6 @@ type AssetSource = {
     code: string;
     name: string;
     kind: string;
-    rfidCode: string;
     brand: string;
     model: string;
     specification: string;
@@ -92,7 +91,6 @@ type Asset = {
     locationId: string;
     location: LocationSnapshot | null;
     source: AssetSource | null;
-    rfidCode: string;
     quantity: number;
     condition: AssetCondition;
     status: AssetStatus;
@@ -129,7 +127,6 @@ type MasterRecord = {
     code: string;
     name: string;
     locationId: string;
-    rfidCode: string;
     images: string[];
     category?: string;
     type?: string;
@@ -298,7 +295,6 @@ export default function DataAset() {
                 asset.name,
                 asset.code,
                 asset.category,
-                asset.rfidCode,
                 getLocationName(asset.locationId),
                 asset.quantity.toString(),
                 asset.condition,
@@ -605,7 +601,7 @@ export default function DataAset() {
                                 type="button"
                                 onClick={openCreateModal}
                                 disabled={loading}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600"
                             >
                                 <Icon name="plus" size={17} />
                                 Tambah Aset
@@ -650,7 +646,7 @@ export default function DataAset() {
                                         setSearch(event.target.value);
                                         setCurrentPage(1);
                                     }}
-                                    placeholder="Cari kode, nama, RFID, atau lokasi aset..."
+                                    placeholder="Cari kode, nama, atau lokasi aset..."
                                     className={`${inputClass} pl-9 sm:w-64`}
                                 />
                             </div>
@@ -768,9 +764,6 @@ export default function DataAset() {
                                             <h3 className="mt-1 line-clamp-1 text-base font-bold text-neutral-900">
                                                 {asset.name}
                                             </h3>
-                                            <p className="mt-1 line-clamp-1 text-xs text-neutral-500">
-                                                RFID: {asset.rfidCode || '-'}
-                                            </p>
                                         </div>
                                         <div className="grid grid-cols-2 gap-3 border-y border-neutral-100 py-3">
                                             <div>
@@ -900,9 +893,6 @@ export default function DataAset() {
                                                     <p className="mt-1 text-xs text-neutral-400">
                                                         {asset.code}
                                                     </p>
-                                                    <p className="mt-1 text-[10px] text-neutral-400">
-                                                        RFID: {asset.rfidCode}
-                                                    </p>
 
                                                     {asset.images.length > 0 && (
                                                         <p className="mt-1 text-[10px] text-neutral-400">
@@ -956,7 +946,7 @@ export default function DataAset() {
                                                     <p className="font-semibold text-neutral-800">
                                                         ID: {asset.source.id} · {asset.source.code} · {asset.source.name}
                                                     </p>
-                                                    <p>Jenis sumber: {asset.source.kind || '-'} · RFID: {asset.rfidCode || '-'}</p>
+                                                    <p>Jenis sumber: {asset.source.kind || '-'}</p>
                                                     <p>ID lokasi sumber: {asset.source.locationId || '-'}</p>
                                                     {asset.category === 'Barang' ? (
                                                         <>
@@ -1304,25 +1294,6 @@ export default function DataAset() {
                                         />
                                     </Field>
 
-                                    <Field label="Kode RFID Sumber">
-                                        <input
-                                            readOnly
-                                            value={
-                                                (form.category === 'Barang'
-                                                    ? items.find(
-                                                          (item) =>
-                                                              item.id === form.itemId,
-                                                      )
-                                                    : rooms.find(
-                                                          (room) =>
-                                                              room.id === form.roomId,
-                                                      )
-                                                )?.rfidCode ?? ''
-                                            }
-                                            className={`${inputClass} bg-neutral-50`}
-                                            placeholder="Otomatis dari data barang/ruangan"
-                                        />
-                                    </Field>
                                 </div>
                                 {selectedMaster && (
                                     <div className="grid gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-xs text-neutral-600 sm:grid-cols-2">
@@ -1342,7 +1313,6 @@ export default function DataAset() {
                                             </>
                                         )}
                                         <p><span className="font-semibold text-neutral-800">Penanggung jawab:</span> {selectedMaster.responsiblePerson || '-'}</p>
-                                        <p><span className="font-semibold text-neutral-800">Kode RFID:</span> {selectedMaster.rfidCode}</p>
                                         <p className="sm:col-span-2"><span className="font-semibold text-neutral-800">Deskripsi:</span> {selectedMaster.description || '-'}</p>
                                         <p><span className="font-semibold text-neutral-800">Dibuat / diperbarui:</span> {selectedMaster.createdAt || '-'} / {selectedMaster.updatedAt || '-'}</p>
                                     </div>
@@ -1586,7 +1556,11 @@ export default function DataAset() {
 
                             <button
                                 type="submit"
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-800"
+                                className={`inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white ${
+                                    editingId !== null
+                                        ? 'bg-neutral-950 hover:bg-neutral-800'
+                                        : 'bg-primary-500 hover:bg-primary-600'
+                                }`}
                             >
                                 <Icon name="save" size={16} />
                                 {editingId !== null
@@ -1659,7 +1633,6 @@ export default function DataAset() {
                                     />
                                 </div>
                                 {[
-                                    ['Kode RFID', detailAsset.rfidCode],
                                     ['Lokasi', getLocationName(detailAsset.locationId)],
                                     ['Jumlah', `${detailAsset.quantity} unit`],
                                     ['Kondisi', detailAsset.condition],
@@ -1708,7 +1681,6 @@ export default function DataAset() {
                                             ['Kode sumber', detailAsset.source.code],
                                             ['Nama sumber', detailAsset.source.name],
                                             ['Jenis sumber', detailAsset.source.kind],
-                                            ['Kode RFID', detailAsset.source.rfidCode],
                                             ['ID lokasi sumber', detailAsset.source.locationId],
                                             ...(detailAsset.category === 'Barang'
                                                 ? [

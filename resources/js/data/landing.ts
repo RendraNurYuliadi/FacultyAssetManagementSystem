@@ -17,7 +17,6 @@ export type Asset = {
     source?: {
         id?: string;
         locationId?: string;
-        rfidCode?: string;
         kind?: string;
         code?: string;
         name?: string;
@@ -176,18 +175,6 @@ export const articles = [
     },
     {
         id: 4,
-        category: 'Teknologi',
-        title: 'Pemanfaatan RFID untuk Identifikasi dan Pelacakan Aset',
-        description: `Radio Frequency Identification (RFID) merupakan teknologi yang memungkinkan identifikasi objek menggunakan gelombang radio.
-
-        Dalam pengelolaan aset, RFID dapat digunakan untuk membantu proses identifikasi barang secara lebih praktis melalui tag dan perangkat pembaca.
-
-        Penerapan teknologi ini berpotensi mendukung pencatatan inventaris, mempercepat pemeriksaan aset, dan meningkatkan keteraturan pengelolaan fasilitas.`,
-        image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200',
-        href: '#',
-    },
-    {
-        id: 5,
         category: 'Tata Kelola',
         title: 'Membangun Pengelolaan Fasilitas yang Transparan dan Teratur',
         description: `Pengelolaan fasilitas yang baik tidak hanya berkaitan dengan pencatatan barang, tetapi juga bagaimana informasi aset dapat dikelola secara transparan.
@@ -224,10 +211,6 @@ export const faqs = [
     {
         question: 'Apakah FAMS mendukung peminjaman ruangan?',
         answer: 'Ya, pengelolaan barang dan ruangan termasuk dalam rancangan sistem. Detail aturan jadwal, kapasitas, dan persetujuan perlu ditetapkan oleh fakultas.',
-    },
-    {
-        question: 'Apa fungsi RFID di FAMS?',
-        answer: 'RFID direncanakan untuk membantu identifikasi aset pada proses pengambilan dan pengembalian. Fungsinya memerlukan perangkat RFID serta integrasi teknis yang sesuai.',
     },
     {
         question: 'Bagaimana jika aset mengalami kerusakan?',

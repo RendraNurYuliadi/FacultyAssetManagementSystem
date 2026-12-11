@@ -10,6 +10,7 @@ import DashboardLayout from '@/components/layouts/DashboardLayout';
 import FallbackImage from '@/components/FallbackImage';
 import Icon, { type IconName } from '@/components/Icon';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
+import AssetClassificationBadge from '@/components/dashboard/AssetClassificationBadge';
 import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
 import AccountScopeSelect from '@/components/dashboard/AccountScopeSelect';
 import ImageUrlInputList from '@/components/dashboard/ImageUrlInputList';
@@ -621,14 +622,16 @@ export default function PeminjamanIndex() {
                     setBorrowableAssetRecords(response.borrowableAssets);
                     setLoadError('');
 
-                    const assetId = new URLSearchParams(
+                    const params = new URLSearchParams(
                         window.location.search,
-                    ).get('assetId');
+                    );
+                    const assetId = params.get('assetId');
                     const selectedAsset = response.borrowableAssets.find(
                         (asset) => asset.id === assetId,
                     );
+                    const openRequest = params.get('openForm') === '1';
 
-                    if (selectedAsset) {
+                    if (selectedAsset || openRequest) {
                         setForm({
                             ...emptyForm,
                             borrower: response.profile.name ?? '',
@@ -651,21 +654,34 @@ export default function PeminjamanIndex() {
                                 response.profile.organizationName ?? '',
                             responsiblePerson: response.profile.name ?? '',
                             responsiblePhone: response.profile.phone ?? '',
-                            assetType: selectedAsset.type,
-                            selectedAssets: [
-                                {
-                                    ...selectedAsset,
-                                    quantity: 1,
-                                },
-                            ],
-                            asset: selectedAsset.name,
-                            quantity: 1,
+                            ...(selectedAsset
+                                ? {
+                                      assetType: selectedAsset.type,
+                                      selectedAssets: [
+                                          {
+                                              ...selectedAsset,
+                                              quantity: 1,
+                                          },
+                                      ],
+                                      asset: selectedAsset.name,
+                                      quantity: 1,
+                                  }
+                                : {}),
                         });
                         setCurrentStep(0);
                         setCompletedSteps([]);
                         setFormError('');
                         setCloseConfirmationOpen(false);
                         setModalOpen(true);
+                        if (openRequest) {
+                            params.delete('openForm');
+                            const query = params.toString();
+                            window.history.replaceState(
+                                window.history.state,
+                                '',
+                                `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`,
+                            );
+                        }
                     }
                 }
             })
@@ -1697,8 +1713,8 @@ export default function PeminjamanIndex() {
                                 Tidak ada {form.assetType.toLowerCase()} yang cocok dengan pencarian.
                             </div>
                         ) : (
-                        <div className="max-h-[560px] overflow-y-auto overscroll-contain pr-1">
-                            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        <div className="max-h-[440px] overflow-y-auto overscroll-contain pr-2">
+                            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                 {filteredBorrowableAssets.map((asset) => {
                                     const selectedAsset =
                                         form.selectedAssets.find(
@@ -1722,12 +1738,14 @@ export default function PeminjamanIndex() {
                                                 alt={asset.name}
                                                 className="h-full w-full object-cover transition duration-500 hover:scale-105"
                                             />
-                                            <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-gray-700 shadow-sm">
-                                                {asset.type}
-                                            </span>
-                                            <span className="absolute right-3 top-3 rounded-full bg-gray-950/85 px-2.5 py-1 text-[10px] font-semibold text-white">
-                                                Tersedia
-                                            </span>
+                                            <AssetClassificationBadge
+                                                value={asset.type}
+                                                className="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold shadow-sm"
+                                            />
+                                            <StatusBadge
+                                                status="Tersedia"
+                                                className="absolute top-3 right-3 rounded-full px-2.5 py-1 text-[10px] font-semibold shadow-sm"
+                                            />
                                         </div>
 
                                         <div className="space-y-3 p-4">
@@ -1851,7 +1869,7 @@ export default function PeminjamanIndex() {
                                                             asset,
                                                         )
                                                     }
-                                                    className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gray-950 text-xs font-semibold text-white transition hover:bg-gray-700"
+                                                    className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary-500 text-xs font-semibold text-white transition hover:bg-primary-600"
                                                 >
                                                     <Icon
                                                         name="plus"
@@ -2778,7 +2796,7 @@ export default function PeminjamanIndex() {
                             type="button"
                             onClick={openCreateModal}
                             disabled={dataLoading || Boolean(loadError)}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-700"
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-600"
                         >
                             <Icon name="plus" size={15} />
                             Ajukan Peminjaman
@@ -3296,7 +3314,7 @@ export default function PeminjamanIndex() {
                                         <button
                                             type="button"
                                             onClick={goNext}
-                                            className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-gray-700"
+                                            className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-600"
                                         >
                                             Selanjutnya
                                             <Icon
@@ -3313,7 +3331,7 @@ export default function PeminjamanIndex() {
                                                     'loading' ||
                                                 hasAvailabilityConflict
                                             }
-                                            className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                            className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
                                         >
                                             <Icon name="send" size={16} />
                                             {submitting

@@ -40,7 +40,6 @@ Tampilkan atribut inti, tipe/status penting, multiplicity, dan penanda bahwa seb
 - `model?: string`
 - `unit: string`
 - `locationId: string`
-- `rfidCode: string`
 - `status: Aktif | Tidak Aktif`
 
 ### Room (Ruangan)
@@ -52,7 +51,6 @@ Tampilkan atribut inti, tipe/status penting, multiplicity, dan penanda bahwa seb
 - `locationId: string`
 - `floor?: string`
 - `roomNumber?: string`
-- `rfidCode: string`
 - `capacity?: number`
 
 ### Asset
@@ -131,7 +129,7 @@ Snapshot menyimpan gambaran aset saat pengajuan dibuat; bukan salinan object ref
 - `inspectedBy?: ObjectId`
 - `availableAt?: Date`
 - `availableBy?: ObjectId`
-- `availabilityMethod?: rfid | manual`
+- `availabilityMethod?: qr`
 
 ### Complaint
 
@@ -153,9 +151,6 @@ Snapshot menyimpan gambaran aset saat pengajuan dibuat; bukan salinan object ref
 ## Kelas pendukung yang relevan
 
 - `UserNotification`: dimiliki pengguna melalui `userId`; memiliki status `unread | read`.
-- `RfidScan`: catatan pemindaian, berisi `assetId`, UID, status sebelum/sesudah, waktu, dan jenis aktor.
-- `RfidDeviceStatus`: status online/perangkat dan daftar event terbaru.
-- `RfidDeviceCommand`: command restart dengan waktu permintaan dan kedaluwarsa.
 - `LandingArticle`, `LandingFAQ`, `LandingTestimonial`: data konten landing.
 - `ContactSubmission`, `EmailSubscription`: pesan kontak dan pendaftaran email.
 - `AuthSession`, `PasswordResetCode`: data teknis autentikasi dan reset password.
@@ -172,7 +167,6 @@ Snapshot menyimpan gambaran aset saat pengajuan dibuat; bukan salinan object ref
 - `Asset` mereferensikan Barang (`itemId`) atau Ruangan (`roomId`), sesuai `category`. Tampilkan kedua relasi sebagai pilihan, bukan kewajiban simultan.
 - `User 1 — 0..* Complaint`; setiap `Complaint` mengacu pada satu `Asset`.
 - `Complaint 1 *— 0..* ComplaintHistoryEvent` dan `Complaint 1 *— 0..1 MaintenanceSchedule`.
-- `Asset 1 — 0..* RfidScan`.
 - `User 1 — 0..* UserNotification`.
 
 ## Batas model yang penting

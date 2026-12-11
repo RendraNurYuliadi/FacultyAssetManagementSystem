@@ -117,7 +117,7 @@ export default function TestimonialSubmission() {
                         <button
                             type="button"
                             onClick={submitAnother}
-                            className="mt-6 rounded-xl bg-charcoal-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-charcoal-700"
+                            className="mt-6 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600"
                         >
                             Kirim testimoni lain
                         </button>

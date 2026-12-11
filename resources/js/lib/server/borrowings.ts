@@ -22,7 +22,6 @@ export type BorrowingAssetSourceSnapshot = {
     id?: string;
     category?: 'Barang' | 'Ruangan';
     locationId?: string;
-    rfidCode?: string;
     code?: string;
     name?: string;
     kind?: string;
