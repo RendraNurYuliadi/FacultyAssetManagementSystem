@@ -23,6 +23,24 @@ type ComplaintCountDocument = {
     status: 'Menunggu' | 'Diproses' | 'Selesai' | 'Ditolak';
 };
 
+type DashboardSummary = {
+    assets: number;
+    items: number;
+    rooms: number;
+    locations: number;
+    users: number;
+    organizations: number;
+    borrowings: number;
+    returns: number;
+    complaints: number;
+    unreadNotifications: number;
+    contactSubmissions: number;
+    articles: number;
+    faqs: number;
+    testimonials: number;
+    subscribers: number;
+};
+
 async function GETHandler() {
     try {
         const user = await getSessionUser();
@@ -54,11 +72,28 @@ async function GETHandler() {
             ensureReturnDataModel(db),
         ]);
 
-        const unreadNotifications = db
+        const unreadNotificationCount = await db
             .collection<{ userId: ObjectId; status: string }>('notifications')
             .countDocuments({ userId, status: 'unread' });
+        const summary: DashboardSummary = {
+            assets: 0,
+            items: 0,
+            rooms: 0,
+            locations: 0,
+            users: 0,
+            organizations: 0,
+            borrowings: 0,
+            returns: 0,
+            complaints: 0,
+            unreadNotifications: unreadNotificationCount,
+            contactSubmissions: 0,
+            articles: 0,
+            faqs: 0,
+            testimonials: 0,
+            subscribers: 0,
+        };
         const counts: Record<string, number> = {
-            '/dashboard/notifikasi': await unreadNotifications,
+            '/dashboard/notifikasi': unreadNotificationCount,
         };
 
         if (user.role === 'admin' || user.role === 'pengelola') {
@@ -105,33 +140,97 @@ async function GETHandler() {
                     newContactSubmissions;
             }
 
-        } else {
-            const [pendingBorrowings, pendingComplaints, openReturns] =
-                await Promise.all([
-                    borrowings.countDocuments({
-                        userId,
-                        approvalStatus: 'Menunggu Persetujuan',
-                    }),
-                    complaints.countDocuments({
-                        userId,
-                        status: 'Menunggu',
-                    }),
-                    returns.countDocuments({
-                        userId,
-                        assets: {
-                            $elemMatch: {
-                                availableAt: { $in: [null, ''] },
-                            },
-                        },
-                    }),
+            const [assets, items, rooms, locations] = await Promise.all([
+                db.collection('assets').countDocuments(),
+                db.collection('items').countDocuments(),
+                db.collection('rooms').countDocuments(),
+                db.collection('locations').countDocuments(),
+            ]);
+            Object.assign(summary, { assets, items, rooms, locations });
+
+            if (user.role === 'admin') {
+                const [
+                    users,
+                    organizations,
+                    borrowingsTotal,
+                    returnsTotal,
+                    complaintsTotal,
+                    contactSubmissions,
+                    articles,
+                    faqs,
+                    testimonials,
+                    subscribers,
+                ] = await Promise.all([
+                    db.collection('users').countDocuments(),
+                    db.collection('organizations').countDocuments(),
+                    borrowings.countDocuments(),
+                    returns.countDocuments(),
+                    complaints.countDocuments(),
+                    db.collection('contact_submissions').countDocuments(),
+                    db.collection('landing_articles').countDocuments(),
+                    db.collection('landing_faqs').countDocuments(),
+                    db.collection('landing_testimonials').countDocuments(),
+                    db.collection('landing_subscribers').countDocuments(),
                 ]);
+                Object.assign(summary, {
+                    users,
+                    organizations,
+                    borrowings: borrowingsTotal,
+                    returns: returnsTotal,
+                    complaints: complaintsTotal,
+                    contactSubmissions,
+                    articles,
+                    faqs,
+                    testimonials,
+                    subscribers,
+                });
+            }
+        } else {
+            const [
+                pendingBorrowings,
+                pendingComplaints,
+                openReturns,
+                borrowingsTotal,
+                returnsTotal,
+                complaintsTotal,
+                availableAssets,
+            ] = await Promise.all([
+                borrowings.countDocuments({
+                    userId,
+                    approvalStatus: 'Menunggu Persetujuan',
+                }),
+                complaints.countDocuments({
+                    userId,
+                    status: 'Menunggu',
+                }),
+                returns.countDocuments({
+                    userId,
+                    assets: {
+                        $elemMatch: {
+                            availableAt: { $in: [null, ''] },
+                        },
+                    },
+                }),
+                borrowings.countDocuments({ userId }),
+                returns.countDocuments({ userId }),
+                complaints.countDocuments({ userId }),
+                db
+                    .collection('assets')
+                    .countDocuments({ status: 'Tersedia' }),
+            ]);
 
             counts['/dashboard/peminjaman'] = pendingBorrowings;
             counts['/dashboard/pengaduan'] = pendingComplaints;
             counts['/dashboard/pengembalian'] = openReturns;
+            Object.assign(summary, {
+                assets: availableAssets,
+                borrowings: borrowingsTotal,
+                returns: returnsTotal,
+                complaints: complaintsTotal,
+            });
         }
 
-        return NextResponse.json({ counts });
+        return NextResponse.json({ counts, summary });
     } catch (error) {
         return reportManagementError('dashboard menu counts', error);
     }

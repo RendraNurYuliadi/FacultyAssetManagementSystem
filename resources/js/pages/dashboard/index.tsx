@@ -160,6 +160,39 @@ type DashboardSummary = {
     testimonials?: number;
     subscribers?: number;
 };
+const requiredSummaryCounts = [
+    'assets',
+    'items',
+    'rooms',
+    'locations',
+    'users',
+    'organizations',
+    'borrowings',
+    'returns',
+    'complaints',
+    'unreadNotifications',
+] as const;
+
+function isDashboardSummary(value: unknown): value is DashboardSummary {
+    if (
+        typeof value !== 'object' ||
+        value === null ||
+        Array.isArray(value)
+    ) {
+        return false;
+    }
+
+    const summary = value as Record<string, unknown>;
+    return requiredSummaryCounts.every((key) => {
+        const count = summary[key];
+        return (
+            typeof count === 'number' &&
+            Number.isSafeInteger(count) &&
+            count >= 0
+        );
+    });
+}
+
 export type Booking = {
     id: string;
     code: string;
@@ -236,6 +269,31 @@ function localDateString(date: Date) {
     return `${year}-${month}-${day}`;
 }
 
+function jakartaDateParts() {
+    const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(new Date());
+    const getPart = (type: Intl.DateTimeFormatPartTypes) =>
+        Number(parts.find((part) => part.type === type)?.value);
+
+    return {
+        year: getPart('year'),
+        month: getPart('month'),
+        day: getPart('day'),
+        hour: getPart('hour'),
+    };
+}
+
+function jakartaToday() {
+    const { year, month, day } = jakartaDateParts();
+    return new Date(year, month - 1, day);
+}
+
 function dateOnly(value?: string) {
     if (!value) return '';
     const candidate = value.slice(0, 10);
@@ -252,8 +310,7 @@ function formatDate(value: string) {
     });
 }
 
-function greeting() {
-    const hour = new Date().getHours();
+function greeting(hour: number) {
     if (hour < 11) return 'Selamat pagi';
     if (hour < 15) return 'Selamat siang';
     if (hour < 18) return 'Selamat sore';
@@ -437,8 +494,8 @@ function getBorrowingAssetDetails(asset: BorrowedAsset) {
 }
 
 export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
-    const [today] = useState(() => localDateString(new Date()));
-    const [currentDate, setCurrentDate] = useState(() => new Date());
+    const [currentDate, setCurrentDate] = useState(() => jakartaToday());
+    const [today] = useState(() => localDateString(currentDate));
     const [selectedDate, setSelectedDate] = useState(today);
     const [selectedBookingId, setSelectedBookingId] = useState('');
     const [isDetailOpen, setIsDetailOpen] = useState(false);
@@ -504,7 +561,7 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
     }
 
     function goToToday() {
-        const now = new Date();
+        const now = jakartaToday();
         const date = localDateString(now);
         setCurrentDate(new Date(now.getFullYear(), now.getMonth(), 1));
         selectDate(date);
@@ -1270,7 +1327,7 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
 
 function BorrowingChart({ borrowings }: { borrowings: Borrowing[] }) {
     const [period, setPeriod] = useState<'mingguan' | 'bulanan'>('bulanan');
-    const now = new Date();
+    const now = jakartaToday();
     const data = useMemo(() => {
         if (period === 'mingguan') {
             return Array.from({ length: 7 }, (_, index) => {
@@ -2011,6 +2068,9 @@ export default function DashboardIndex() {
                 returns: returnResult.returns,
                 complaints: complaintResult.complaints,
             });
+            if (!isDashboardSummary(dashboardSummary.summary)) {
+                throw new Error('Ringkasan dashboard tidak valid.');
+            }
             setSummary(dashboardSummary.summary);
         } catch (requestError) {
             setError(managementErrorMessage(requestError));
@@ -2037,11 +2097,20 @@ export default function DashboardIndex() {
     const pendingBorrowings = data.borrowings.filter(
         (borrowing) => borrowing.approvalStatus === 'Menunggu Persetujuan',
     ).length;
-    const formattedDate = new Date().toLocaleDateString('id-ID', {
+    const currentJakartaDate = jakartaDateParts();
+    const formattedDate = new Date(
+        Date.UTC(
+            currentJakartaDate.year,
+            currentJakartaDate.month - 1,
+            currentJakartaDate.day,
+            12,
+        ),
+    ).toLocaleDateString('id-ID', {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
         year: 'numeric',
+        timeZone: 'Asia/Jakarta',
     });
     const manager = role === 'admin' || role === 'pengelola';
     const stats: {
@@ -2368,7 +2437,9 @@ export default function DashboardIndex() {
             <Head title="Dashboard — FAMS" />
             <div className="w-full min-w-0 space-y-6">
                 <AssetManagementBanner
-                    title={`${greeting()}, ${user?.name ?? 'Pengguna'}!`}
+                    title={`${greeting(currentJakartaDate.hour)}, ${
+                        user?.name ?? 'Pengguna'
+                    }!`}
                     description={
                         role === 'peminjam'
                             ? 'Pantau status peminjaman, pengembalian, dan laporan Anda dalam satu tempat.'
