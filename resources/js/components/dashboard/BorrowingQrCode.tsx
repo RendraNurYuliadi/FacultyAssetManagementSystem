@@ -15,6 +15,7 @@ export default function BorrowingQrCode({
 }: Props) {
     const [dataUrl, setDataUrl] = useState('');
     const [error, setError] = useState('');
+    const [actionError, setActionError] = useState('');
     const [open, setOpen] = useState(false);
 
     useEffect(() => {
@@ -40,11 +41,77 @@ export default function BorrowingQrCode({
         };
     }, [borrowingId]);
 
+    function downloadPng() {
+        if (!dataUrl) return;
+        setActionError('');
+        const anchor = document.createElement('a');
+        const fileCode = borrowingCode.replace(/[^a-zA-Z0-9_-]/g, '-');
+        anchor.href = dataUrl;
+        anchor.download = `QR-${fileCode}.png`;
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+    }
+
+    function printPdf() {
+        if (!dataUrl) return;
+        setActionError('');
+        const printWindow = window.open('', '_blank');
+        if (!printWindow) {
+            setActionError(
+                'Izinkan pop-up untuk mencetak atau menyimpan QR sebagai PDF.',
+            );
+            return;
+        }
+
+        printWindow.opener = null;
+        const printDocument = printWindow.document;
+        printDocument.title = `QR Peminjaman ${borrowingCode}`;
+        const style = printDocument.createElement('style');
+        style.textContent = `
+            @page { size: A4; margin: 20mm; }
+            body { margin: 0; color: #171717; font-family: Arial, sans-serif; }
+            main { min-height: calc(100vh - 40mm); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+            img { width: 280px; height: 280px; border: 1px solid #d4d4d4; padding: 16px; }
+            h1 { margin: 20px 0 6px; font-size: 20px; }
+            p { margin: 0; color: #525252; font-size: 12px; }
+        `;
+        printDocument.head.append(style);
+
+        const main = printDocument.createElement('main');
+        const image = printDocument.createElement('img');
+        image.src = dataUrl;
+        image.alt = `QR peminjaman ${borrowingCode}`;
+        const heading = printDocument.createElement('h1');
+        heading.textContent = borrowingCode;
+        const caption = printDocument.createElement('p');
+        caption.textContent = 'Faculty Asset Management System';
+        main.append(image, heading, caption);
+        printDocument.body.replaceChildren(main);
+
+        image.onload = () => {
+            printWindow.addEventListener(
+                'afterprint',
+                () => printWindow.close(),
+                { once: true },
+            );
+            printWindow.focus();
+            printWindow.print();
+        };
+        image.onerror = () => {
+            setActionError('QR peminjaman gagal disiapkan untuk dicetak.');
+            printWindow.close();
+        };
+    }
+
     return (
         <>
             <button
                 type="button"
-                onClick={() => setOpen(true)}
+                onClick={() => {
+                    setActionError('');
+                    setOpen(true);
+                }}
                 disabled={!dataUrl}
                 aria-label={`Tampilkan QR peminjaman ${borrowingCode}`}
                 title={error || `Tampilkan QR ${borrowingCode}`}
@@ -113,6 +180,32 @@ export default function BorrowingQrCode({
                                     setelah disetujui dan pengembalian setelah
                                     diajukan serta diperiksa.
                                 </p>
+                                {actionError && (
+                                    <p
+                                        role="alert"
+                                        className="text-left text-xs text-red-700"
+                                    >
+                                        {actionError}
+                                    </p>
+                                )}
+                                <div className="grid grid-cols-2 gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={printPdf}
+                                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-600"
+                                    >
+                                        <Icon name="file-text" size={15} />
+                                        Cetak PDF
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={downloadPng}
+                                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
+                                    >
+                                        <Icon name="download" size={15} />
+                                        Unduh PNG
+                                    </button>
+                                </div>
                             </div>
                         </section>
                     </div>,

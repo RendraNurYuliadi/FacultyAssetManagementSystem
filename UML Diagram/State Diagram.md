@@ -50,7 +50,7 @@ Gambarkan perubahan status yang memang ada di aplikasi. Buat tiga state machine 
    - Guard: pemeriksaan/status valid dan kondisi aset `Baik`.
 6. Status operasional → `Maintenance`
    - Pemicu: pengaduan diterima untuk penanganan dan jadwal pemeliharaan ditetapkan.
-   - Guard: kondisi aset rusak dan aset tidak sedang `Maintenance`/`Tidak Aktif`.
+   - Guard: aset tidak sedang `Maintenance`/`Tidak Aktif`; pengajuan baru hanya tersedia untuk aset berkondisi `Baik`.
 7. `Maintenance` → `Tersedia`
    - Pemicu: perbaikan diselesaikan.
    - Guard: kondisi aset telah dikonfirmasi `Baik`.

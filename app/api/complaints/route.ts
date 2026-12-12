@@ -181,8 +181,7 @@ async function GETHandler(_request: Request) {
             reportableAssets: assetDisplays
                 .filter(
                     (asset) =>
-                        (asset.condition === 'Rusak Ringan' ||
-                            asset.condition === 'Rusak Berat') &&
+                        asset.condition === 'Baik' &&
                         asset.status !== 'Maintenance' &&
                         asset.status !== 'Tidak Aktif',
                 )
@@ -280,13 +279,12 @@ async function POSTHandler(request: Request) {
             return errorResponse('Data akun pelapor tidak ditemukan.', 404);
         }
         if (
-            (asset.condition !== 'Rusak Ringan' &&
-                asset.condition !== 'Rusak Berat') ||
+            asset.condition !== 'Baik' ||
             asset.status === 'Maintenance' ||
             asset.status === 'Tidak Aktif'
         ) {
             return errorResponse(
-                'Laporan hanya dapat dibuat untuk aset rusak ringan atau rusak berat yang belum dalam maintenance.',
+                'Laporan hanya dapat dibuat untuk aset berkondisi Baik yang bukan Maintenance atau Tidak Aktif.',
                 409,
             );
         }

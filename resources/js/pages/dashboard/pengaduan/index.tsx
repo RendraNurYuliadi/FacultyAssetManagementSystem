@@ -390,8 +390,7 @@ export default function PengaduanIndex() {
         () =>
             assets.filter(
                 (asset) =>
-                    (asset.condition === 'Rusak Ringan' ||
-                        asset.condition === 'Rusak Berat') &&
+                    asset.condition === 'Baik' &&
                     asset.status !== 'Maintenance' &&
                     asset.status !== 'Tidak Aktif' &&
                     !activeAssetIds.has(asset.id),
@@ -487,10 +486,10 @@ export default function PengaduanIndex() {
             description: 'Sedang ditangani',
         },
         {
-            label: 'Aset rusak dapat dilaporkan',
+            label: 'Aset dapat dilaporkan',
             value: reportableAssets.length,
             icon: 'alert-circle' as const,
-            description: 'Rusak ringan atau berat',
+            description: 'Kondisi baik, bukan Maintenance atau Tidak Aktif',
         },
     ];
 
@@ -755,7 +754,7 @@ export default function PengaduanIndex() {
                             </h2>
                             <p className="mt-1 text-sm text-neutral-500">
                                 {activeTab === 'laporkan'
-                                    ? 'Aset dengan kondisi Rusak Ringan atau Rusak Berat dapat diajukan.'
+                                    ? 'Aset berkondisi Baik yang bukan Maintenance atau Tidak Aktif dapat dilaporkan.'
                                     : activeTab === 'menunggu'
                                       ? canManage
                                           ? 'Periksa detail dan jadwal sebelum menyetujui pengajuan.'
@@ -806,8 +805,8 @@ export default function PengaduanIndex() {
                         ) : (
                             <EmptyState
                                 icon="check-circle"
-                                title="Tidak ada aset rusak yang dapat diajukan"
-                                description="Aset yang sudah menunggu persetujuan atau sedang Maintenance tidak ditampilkan di tab ini."
+                                title="Tidak ada aset yang dapat dilaporkan"
+                                description="Tab ini menampilkan aset berkondisi Baik selain aset Maintenance atau Tidak Aktif."
                             />
                         )
                     ) : activeTab === 'menunggu' ? (

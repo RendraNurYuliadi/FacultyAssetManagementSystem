@@ -224,8 +224,6 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
             | undefined;
         if (isStartingMaintenance) {
             if (
-                (asset.condition !== 'Rusak Ringan' &&
-                    asset.condition !== 'Rusak Berat') ||
                 asset.status === 'Maintenance' ||
                 asset.status === 'Tidak Aktif'
             ) {
@@ -268,13 +266,9 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
                 409,
             );
         } else if (status === 'Selesai') {
-            if (
-                asset.status !== 'Maintenance' ||
-                (asset.condition !== 'Rusak Ringan' &&
-                    asset.condition !== 'Rusak Berat')
-            ) {
+            if (asset.status !== 'Maintenance') {
                 return errorResponse(
-                    'Aset harus berstatus Maintenance dan masih dalam kondisi rusak sebelum perbaikan diselesaikan.',
+                    'Aset harus berstatus Maintenance sebelum perbaikan diselesaikan.',
                     409,
                 );
             }
