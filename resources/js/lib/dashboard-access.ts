@@ -32,11 +32,9 @@ const managerPaths = new Set([
     '/dashboard/aset/barang',
     '/dashboard/aset/ruangan',
     '/dashboard/aset/lokasi',
-    '/dashboard/peminjaman',
     '/dashboard/peminjaman/kalender',
     '/dashboard/peminjaman/persetujuan',
     '/dashboard/peminjaman/qr-scan',
-    '/dashboard/pengembalian',
     '/dashboard/pengembalian/pemeriksaan',
     '/dashboard/pengaduan',
     '/dashboard/pengaduan/riwayat',
@@ -50,6 +48,13 @@ export function canAccessDashboardPath(
     pathname: string,
 ) {
     if (pathname === '/') return true;
+    if (
+        (role === 'admin' || role === 'pengelola') &&
+        (pathname === '/dashboard/peminjaman' ||
+            pathname === '/dashboard/pengembalian')
+    ) {
+        return false;
+    }
     if (role === 'admin') return true;
     if (role === 'peminjam') return borrowerPaths.has(pathname);
     if (role === 'pengelola') return managerPaths.has(pathname);

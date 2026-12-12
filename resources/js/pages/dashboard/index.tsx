@@ -1876,7 +1876,15 @@ function PopularAssets({ borrowings }: { borrowings: Borrowing[] }) {
     );
 }
 
-function buildActivities(data: DashboardData): Activity[] {
+function buildActivities(data: DashboardData, role: UserRole): Activity[] {
+    const borrowingHref =
+        role === 'peminjam'
+            ? '/dashboard/peminjaman'
+            : '/dashboard/peminjaman/persetujuan';
+    const returnHref =
+        role === 'peminjam'
+            ? '/dashboard/pengembalian'
+            : '/dashboard/pengembalian/pemeriksaan';
     const activities: Activity[] = [
         ...data.borrowings.map((borrowing) => ({
             id: `borrowing-${borrowing.id}`,
@@ -1887,7 +1895,7 @@ function buildActivities(data: DashboardData): Activity[] {
             status: borrowing.approvalStatus,
             color: '#F97316',
             icon: 'clipboard-list' as const,
-            href: '/dashboard/peminjaman',
+            href: borrowingHref,
         })),
         ...data.returns.map((request) => ({
             id: `return-${request.id}`,
@@ -1900,7 +1908,7 @@ function buildActivities(data: DashboardData): Activity[] {
                 : 'Menunggu Pemeriksaan',
             color: '#EA580C',
             icon: 'package' as const,
-            href: '/dashboard/pengembalian',
+            href: returnHref,
         })),
         ...data.complaints.flatMap((complaint) =>
             complaint.history?.length
@@ -2136,7 +2144,10 @@ export default function DashboardIndex() {
         void refresh();
     }, [refresh, refreshKey]);
 
-    const activities = useMemo(() => buildActivities(data), [data]);
+    const activities = useMemo(
+        () => buildActivities(data, role),
+        [data, role],
+    );
     const totalAssets = data.assets.length;
     const availableAssets = data.assets.filter(
         (asset) => asset.status === 'Tersedia',
@@ -2330,14 +2341,14 @@ export default function DashboardIndex() {
             description: 'pengajuan peminjaman tercatat.',
             value: summary.borrowings,
             icon: 'clipboard-list',
-            href: '/dashboard/peminjaman',
+            href: '/dashboard/laporan/peminjaman',
         },
         {
             title: 'Pengembalian',
             description: 'pengembalian aset tercatat.',
             value: summary.returns,
             icon: 'rotate-ccw',
-            href: '/dashboard/pengembalian',
+            href: '/dashboard/laporan/pengembalian',
         },
         {
             title: 'Pengaduan',

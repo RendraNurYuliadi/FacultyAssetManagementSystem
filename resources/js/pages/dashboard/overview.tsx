@@ -64,8 +64,8 @@ const flows: Record<RoleKey, Flow> = {
                 description:
                     'Pantau peminjaman, pengembalian, pengaduan, dan pemeliharaan lintas pengguna.',
                 icon: 'clipboard-list',
-                label: 'Lihat peminjaman',
-                href: '/dashboard/peminjaman',
+                label: 'Buka laporan peminjaman',
+                href: '/dashboard/laporan/peminjaman',
             },
             {
                 title: 'Kelola Konten',
