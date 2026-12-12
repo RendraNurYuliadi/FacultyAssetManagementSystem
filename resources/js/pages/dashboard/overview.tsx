@@ -221,6 +221,10 @@ export default function DashboardOverview() {
             : 'admin';
     const [activeRole, setActiveRole] = useState<RoleKey>(defaultRole);
     const flow = flows[activeRole];
+    const visibleTabs =
+        auth.user?.role === 'admin'
+            ? tabs
+            : tabs.filter((tab) => tab.key === defaultRole);
 
     return (
         <DashboardLayout>
@@ -237,7 +241,7 @@ export default function DashboardOverview() {
                         aria-label="Alur kerja berdasarkan role"
                         className="grid gap-2 rounded-xl bg-neutral-100 p-1 sm:grid-cols-3"
                     >
-                        {tabs.map((tab) => (
+                        {visibleTabs.map((tab) => (
                             <button
                                 key={tab.key}
                                 type="button"

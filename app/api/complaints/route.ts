@@ -192,7 +192,7 @@ async function GETHandler(_request: Request) {
         await ensureComplaintPriorities(complaintCollection);
         const [complaints, assetDocuments] = await Promise.all([
             complaintCollection
-                .find({})
+                .find(manager ? {} : { userId })
                 .sort({ reportedAt: -1 })
                 .toArray(),
             db.collection<AssetDocument>('assets').find({}).toArray(),

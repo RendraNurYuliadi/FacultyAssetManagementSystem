@@ -137,6 +137,13 @@ type Complaint = {
     status: string;
     title: string;
     reportedAt: string;
+    history?: {
+        status: string;
+        action: string;
+        note: string;
+        actor: string;
+        date: string;
+    }[];
 };
 type DashboardData = {
     assets: Asset[];
@@ -230,6 +237,7 @@ export type Booking = {
 type CalendarCell = { day: number; date: string; outside: boolean };
 type Activity = {
     id: string;
+    category: 'borrowing' | 'return' | 'complaint';
     title: string;
     detail: string;
     date: string;
@@ -1872,6 +1880,7 @@ function buildActivities(data: DashboardData): Activity[] {
     const activities: Activity[] = [
         ...data.borrowings.map((borrowing) => ({
             id: `borrowing-${borrowing.id}`,
+            category: 'borrowing' as const,
             title: 'Pengajuan peminjaman',
             detail: `${borrowing.asset || borrowing.assets?.[0]?.name || 'Aset'} · ${borrowing.borrower}`,
             date: dateOnly(borrowing.submittedAt),
@@ -1882,6 +1891,7 @@ function buildActivities(data: DashboardData): Activity[] {
         })),
         ...data.returns.map((request) => ({
             id: `return-${request.id}`,
+            category: 'return' as const,
             title: 'Pengajuan pengembalian',
             detail: `${request.assets.map((asset) => asset.name).join(', ') || request.code} · ${request.borrower}`,
             date: dateOnly(request.submittedAt),
@@ -1892,19 +1902,54 @@ function buildActivities(data: DashboardData): Activity[] {
             icon: 'package' as const,
             href: '/dashboard/pengembalian',
         })),
-        ...data.complaints.map((complaint) => ({
-            id: `complaint-${complaint.id}`,
-            title: 'Laporan kerusakan',
-            detail: `${complaint.assetName} · ${complaint.reporter}`,
-            date: dateOnly(complaint.reportedAt),
-            status: complaint.status,
-            color: '#C2410C',
-            icon: 'wrench' as const,
-            href: '/dashboard/pengaduan',
-        })),
+        ...data.complaints.flatMap((complaint) =>
+            complaint.history?.length
+                ? complaint.history.map((event, index) => ({
+                      id: `complaint-${complaint.id}-${index}`,
+                      category: 'complaint' as const,
+                      title:
+                          index === 0
+                              ? 'Pengajuan laporan kerusakan'
+                              : `Progres pengaduan: ${event.action}`,
+                      detail: `${complaint.assetName} · ${event.note || complaint.title}`,
+                      date: dateOnly(event.date),
+                      status: event.status,
+                      color: '#C2410C',
+                      icon: 'wrench' as const,
+                      href: '/dashboard/pengaduan/riwayat',
+                  }))
+                : [
+                      {
+                          id: `complaint-${complaint.id}`,
+                          category: 'complaint' as const,
+                          title: 'Laporan kerusakan',
+                          detail: `${complaint.assetName} · ${complaint.reporter}`,
+                          date: dateOnly(complaint.reportedAt),
+                          status: complaint.status,
+                          color: '#C2410C',
+                          icon: 'wrench' as const,
+                          href: '/dashboard/pengaduan/riwayat',
+                      },
+                  ],
+        ),
     ];
-    return activities
+    const sortedActivities = activities
         .filter((activity) => activity.date)
+        .sort((left, right) => right.date.localeCompare(left.date));
+    const visibleActivities = new Map<string, Activity>();
+    for (const category of ['borrowing', 'return', 'complaint'] as const) {
+        const latestForCategory = sortedActivities.find(
+            (activity) => activity.category === category,
+        );
+        if (latestForCategory) {
+            visibleActivities.set(latestForCategory.id, latestForCategory);
+        }
+    }
+    for (const activity of sortedActivities) {
+        if (visibleActivities.size >= 7) break;
+        visibleActivities.set(activity.id, activity);
+    }
+    return Array.from(visibleActivities.values())
         .sort((left, right) => right.date.localeCompare(left.date))
         .slice(0, 7);
 }
