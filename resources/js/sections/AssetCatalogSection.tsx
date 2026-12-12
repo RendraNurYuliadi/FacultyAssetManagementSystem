@@ -175,7 +175,7 @@ function AssetCard({
                     </span>
                 )}
 
-                <div className="mt-5 mt-auto flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
+                <div className="mt-5 mt-auto flex items-center gap-3 border-t border-gray-100 pt-4">
                     <div className="flex min-w-0 items-center gap-2 text-xs text-gray-500">
                         <Icon
                             name="map-pin"
@@ -184,10 +184,6 @@ function AssetCard({
                         />
                         <span className="truncate">{asset.location}</span>
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-orange-700 px-3 py-2 text-[10px] font-semibold text-white transition group-hover:bg-orange-800">
-                        Lihat detail informasi aset
-                        <Icon name="arrow-right" size={13} />
-                    </span>
                 </div>
             </div>
         </button>

@@ -287,7 +287,7 @@ export default function Notifications() {
                                     </span>
                                     <span className="min-w-0 flex-1">
                                         <span className="flex flex-wrap items-center gap-2">
-                                            <span className="text-sm font-semibold text-neutral-900">
+                                            <span className="line-clamp-1 min-w-0 text-sm font-semibold text-neutral-900">
                                                 {item.title}
                                             </span>
                                             <span
@@ -298,7 +298,7 @@ export default function Notifications() {
                                                 {item.severity}
                                             </span>
                                         </span>
-                                        <span className="mt-1 block text-xs leading-5 text-neutral-600">
+                                        <span className="mt-1 line-clamp-2 block text-xs leading-5 text-neutral-600">
                                             {item.description}
                                         </span>
                                         <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-neutral-400">

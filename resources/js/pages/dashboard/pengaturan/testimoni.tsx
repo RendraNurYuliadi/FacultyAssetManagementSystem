@@ -11,6 +11,7 @@ import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGr
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudDetailDialog from '../../../components/dashboard/CrudDetailDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
+import FallbackImage from '../../../components/FallbackImage';
 import Icon from '../../../components/Icon';
 import Pagination from '../../../components/Pagination';
 import {
@@ -27,7 +28,13 @@ import {
 
 type TestimonialInput = Pick<
     LandingTestimonial,
-    'name' | 'position' | 'institution' | 'quote' | 'showOnLanding' | 'sortOrder'
+    | 'name'
+    | 'position'
+    | 'institution'
+    | 'quote'
+    | 'image'
+    | 'showOnLanding'
+    | 'sortOrder'
 >;
 
 type TestimonialResponse = {
@@ -40,6 +47,7 @@ const emptyTestimonial: TestimonialInput = {
     position: '',
     institution: '',
     quote: '',
+    image: '',
     showOnLanding: false,
     sortOrder: 1,
 };
@@ -69,6 +77,9 @@ export default function LandingTestimonials() {
     const [editingId, setEditingId] = useState<string | null>(null);
     const [testimonial, setTestimonial] =
         useState<TestimonialInput>(emptyTestimonial);
+    const [photoFile, setPhotoFile] = useState<File | null>(null);
+    const [photoPreview, setPhotoPreview] = useState('');
+    const [photoError, setPhotoError] = useState('');
     const [deleteTarget, setDeleteTarget] =
         useState<LandingTestimonial | null>(null);
     const [detailTarget, setDetailTarget] =
@@ -99,6 +110,16 @@ export default function LandingTestimonials() {
         void loadTestimonials();
     }, [loadTestimonials]);
 
+    useEffect(() => {
+        if (!photoFile) {
+            setPhotoPreview('');
+            return;
+        }
+        const previewUrl = URL.createObjectURL(photoFile);
+        setPhotoPreview(previewUrl);
+        return () => URL.revokeObjectURL(previewUrl);
+    }, [photoFile]);
+
     const selectedCount = testimonials.filter(
         (item) => item.showOnLanding,
     ).length;
@@ -117,6 +138,8 @@ export default function LandingTestimonials() {
         setEditorOpen(false);
         setEditingId(null);
         setTestimonial(emptyTestimonial);
+        setPhotoFile(null);
+        setPhotoError('');
         setError('');
     }
 
@@ -125,6 +148,8 @@ export default function LandingTestimonials() {
             ...emptyTestimonial,
             sortOrder: testimonials.length + 1,
         });
+        setPhotoFile(null);
+        setPhotoError('');
         setEditingId(null);
         setError('');
         setEditorOpen(true);
@@ -136,9 +161,12 @@ export default function LandingTestimonials() {
             position: item.position,
             institution: item.institution,
             quote: item.quote,
+            image: item.image,
             showOnLanding: item.showOnLanding,
             sortOrder: item.sortOrder,
         });
+        setPhotoFile(null);
+        setPhotoError('');
         setEditingId(item.id);
         setError('');
         setEditorOpen(true);
@@ -153,27 +181,56 @@ export default function LandingTestimonials() {
             position: item.position,
             institution: item.institution,
             quote: item.quote,
+            image: item.image,
             showOnLanding: false,
             sortOrder: testimonials.length + 1,
         });
+        setPhotoFile(null);
+        setPhotoError('');
         setEditingId(null);
         setError('');
         setEditorOpen(true);
     }
 
+    function choosePhoto(file: File | null) {
+        if (
+            file &&
+            (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+                file.size > 5 * 1024 * 1024)
+        ) {
+            const message =
+                'Foto harus JPG, PNG, atau WEBP dan maksimal 5 MB.';
+            setPhotoFile(null);
+            setPhotoError(message);
+            setError(message);
+            return;
+        }
+        setPhotoFile(file);
+        setPhotoError('');
+        setError('');
+    }
+
     async function saveTestimonial(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (photoError) {
+            setError(photoError);
+            return;
+        }
         setSaving(true);
         setError('');
         try {
+            const payload = new FormData();
+            Object.entries(testimonial).forEach(([key, value]) => {
+                payload.append(key, String(value));
+            });
+            if (photoFile) payload.append('photo', photoFile);
             await managementRequest(
                 editingId
                     ? `/api/admin/landing/testimonials/${editingId}`
                     : '/api/admin/landing/testimonials',
                 {
                     method: editingId ? 'PATCH' : 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(testimonial),
+                    body: payload,
                 },
             );
             const message = editingId
@@ -238,6 +295,7 @@ export default function LandingTestimonials() {
                         position: item.position,
                         institution: item.institution,
                         quote: item.quote,
+                        image: item.image,
                         showOnLanding,
                         sortOrder: item.sortOrder,
                     }),
@@ -431,8 +489,16 @@ export default function LandingTestimonials() {
                                             className={`flex min-h-36 flex-col items-start rounded-xl border border-neutral-200 bg-white p-5 text-left transition hover:border-neutral-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 ${getAdaptiveAssetCardClass(paginatedTestimonials.length)}`}
                                         >
                                             <span className="flex w-full items-center justify-between gap-3">
-                                                <span className="line-clamp-1 font-semibold text-neutral-900">
-                                                    {item.name}
+                                                            <span className="flex min-w-0 items-center gap-2">
+                                                                <FallbackImage
+                                                                    src={item.image}
+                                                                    fallback="profile"
+                                                                    alt=""
+                                                                    className="size-8 shrink-0 rounded-full border border-neutral-200 object-cover"
+                                                                />
+                                                                <span className="line-clamp-1 font-semibold text-neutral-900">
+                                                                    {item.name}
+                                                                </span>
                                                 </span>
                                                 <span
                                                     className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -490,7 +556,15 @@ export default function LandingTestimonials() {
                                             {paginatedTestimonials.map((item) => (
                                                 <tr key={item.id}>
                                                     <td className="max-w-xl px-5 py-4">
-                                                        <p className="font-semibold text-neutral-900">{item.name}</p>
+                                                        <div className="flex items-center gap-2">
+                                                            <FallbackImage
+                                                                src={item.image}
+                                                                fallback="profile"
+                                                                alt=""
+                                                                className="size-9 shrink-0 rounded-full border border-neutral-200 object-cover"
+                                                            />
+                                                            <p className="font-semibold text-neutral-900">{item.name}</p>
+                                                        </div>
                                                         <p className="mt-1 text-xs text-neutral-500">
                                                             {[item.position, item.institution]
                                                                 .filter(Boolean)
@@ -641,6 +715,64 @@ export default function LandingTestimonials() {
                                     {error}
                                 </p>
                             )}
+                            <div className="flex flex-col gap-4 rounded-xl border border-neutral-200 p-4 sm:flex-row sm:items-center">
+                                <FallbackImage
+                                    src={photoPreview || testimonial.image}
+                                    fallback="profile"
+                                    alt={`Foto ${testimonial.name || 'pengguna'}`}
+                                    className="size-16 shrink-0 rounded-full border border-neutral-200 object-cover"
+                                />
+                                <div className="min-w-0 flex-1 space-y-2">
+                                    <label className="block space-y-2">
+                                        <span className="text-sm font-semibold text-neutral-700">
+                                            Foto testimoni
+                                        </span>
+                                        <input
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            onChange={(event) =>
+                                                choosePhoto(
+                                                    event.target.files?.[0] ??
+                                                        null,
+                                                )
+                                            }
+                                            className="block w-full text-sm text-neutral-600 file:mr-3 file:rounded-lg file:border-0 file:bg-neutral-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-neutral-700 hover:file:bg-neutral-200"
+                                        />
+                                    </label>
+                                    <p className="text-xs leading-5 text-neutral-500">
+                                        Foto dapat diambil dari profil pengirim
+                                        atau diunggah sebagai JPG, PNG, atau
+                                        WEBP maksimal 5 MB.
+                                    </p>
+                                    {(photoFile ||
+                                        testimonial.image ||
+                                        photoError) && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (photoError) {
+                                                    setPhotoFile(null);
+                                                    setPhotoError('');
+                                                    setError('');
+                                                    return;
+                                                }
+                                                setPhotoFile(null);
+                                                setTestimonial({
+                                                    ...testimonial,
+                                                    image: '',
+                                                });
+                                            }}
+                                            className="text-xs font-semibold text-red-700 hover:underline"
+                                        >
+                                            {photoError
+                                                ? testimonial.image
+                                                    ? 'Gunakan foto sebelumnya'
+                                                    : 'Lanjut tanpa foto'
+                                                : 'Hapus foto'}
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <label className="block space-y-2">
                                     <span className="text-sm font-semibold text-neutral-700">
@@ -825,6 +957,17 @@ export default function LandingTestimonials() {
             >
                 {detailTarget && (
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-5">
+                        <div className="flex items-center gap-3">
+                            <FallbackImage
+                                src={detailTarget.image}
+                                fallback="profile"
+                                alt={`Foto ${detailTarget.name}`}
+                                className="size-12 rounded-full border border-neutral-200 object-cover"
+                            />
+                            <span className="text-xs font-semibold text-neutral-600">
+                                Foto testimoni
+                            </span>
+                        </div>
                         <label className="flex items-center gap-2 text-xs font-semibold text-neutral-600">
                             Status landing page
                             <select

@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Head, usePage } from '@/lib/next-compat';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import DashboardPageBanner from '../../../components/dashboard/DashboardPageBanner';
+import FallbackImage from '../../../components/FallbackImage';
 import Icon from '../../../components/Icon';
 import { showMutationFeedback } from '../../../lib/mutation-feedback';
 import {
@@ -41,6 +42,37 @@ export default function TestimonialSubmission() {
     const [submitting, setSubmitting] = useState(false);
     const [submitted, setSubmitted] = useState(false);
     const [error, setError] = useState('');
+    const [profileAvatar, setProfileAvatar] = useState('');
+    const [avatarError, setAvatarError] = useState('');
+    const [photoFile, setPhotoFile] = useState<File | null>(null);
+    const [photoPreview, setPhotoPreview] = useState('');
+    const [photoError, setPhotoError] = useState('');
+
+    useEffect(() => {
+        let current = true;
+        managementRequest<{ user: { avatar: string } }>('/api/profile')
+            .then((result) => {
+                if (current) setProfileAvatar(result.user.avatar);
+            })
+            .catch((requestError: unknown) => {
+                if (current) {
+                    setAvatarError(managementErrorMessage(requestError));
+                }
+            });
+        return () => {
+            current = false;
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!photoFile) {
+            setPhotoPreview('');
+            return;
+        }
+        const previewUrl = URL.createObjectURL(photoFile);
+        setPhotoPreview(previewUrl);
+        return () => URL.revokeObjectURL(previewUrl);
+    }, [photoFile]);
 
     function update<K extends keyof TestimonialForm>(
         key: K,
@@ -52,18 +84,44 @@ export default function TestimonialSubmission() {
 
     function requestConfirmation(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (photoError) {
+            setError(photoError);
+            return;
+        }
         setError('');
         setConfirmationOpen(true);
+    }
+
+    function choosePhoto(file: File | null) {
+        if (
+            file &&
+            (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+                file.size > 5 * 1024 * 1024)
+        ) {
+            const message =
+                'Foto harus JPG, PNG, atau WEBP dan maksimal 5 MB.';
+            setPhotoFile(null);
+            setPhotoError(message);
+            setError(message);
+            return;
+        }
+        setPhotoFile(file);
+        setPhotoError('');
+        setError('');
     }
 
     async function sendTestimonial() {
         setSubmitting(true);
         setError('');
         try {
+            const payload = new FormData();
+            Object.entries(form).forEach(([key, value]) => {
+                payload.append(key, value);
+            });
+            if (photoFile) payload.append('photo', photoFile);
             await managementRequest('/api/testimonials', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(form),
+                body: payload,
             });
             setConfirmationOpen(false);
             setSubmitted(true);
@@ -87,6 +145,8 @@ export default function TestimonialSubmission() {
             institution: '',
             quote: '',
         });
+        setPhotoFile(null);
+        setPhotoError('');
         setSubmitted(false);
         setError('');
     }
@@ -148,6 +208,56 @@ export default function TestimonialSubmission() {
                                 {error}
                             </p>
                         )}
+                        <div className="flex flex-col gap-4 rounded-xl border border-neutral-200 p-4 sm:flex-row sm:items-center">
+                            <FallbackImage
+                                src={photoPreview || profileAvatar}
+                                fallback="profile"
+                                alt={`Foto ${form.name || 'pengguna'}`}
+                                className="size-16 shrink-0 rounded-full border border-neutral-200 object-cover"
+                            />
+                            <div className="min-w-0 flex-1 space-y-2">
+                                <label className="block space-y-2">
+                                    <span className="text-sm font-semibold text-neutral-700">
+                                        Foto testimoni
+                                    </span>
+                                    <input
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        onChange={(event) =>
+                                            choosePhoto(
+                                                event.target.files?.[0] ?? null,
+                                            )
+                                        }
+                                        className="block w-full text-sm text-neutral-600 file:mr-3 file:rounded-lg file:border-0 file:bg-neutral-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-neutral-700 hover:file:bg-neutral-200"
+                                    />
+                                </label>
+                                <p className="text-xs leading-5 text-neutral-500">
+                                    Foto profil akun digunakan secara bawaan.
+                                    Unggah foto JPG, PNG, atau WEBP maksimal 5
+                                    MB untuk menggantinya.
+                                </p>
+                                {avatarError && (
+                                    <p className="text-xs text-amber-700">
+                                        Foto profil tidak dapat dimuat:{' '}
+                                        {avatarError}. Anda tetap dapat
+                                        mengunggah foto.
+                                    </p>
+                                )}
+                                {(photoFile || photoError) && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setPhotoFile(null);
+                                            setPhotoError('');
+                                            setError('');
+                                        }}
+                                        className="text-xs font-semibold text-primary-700 hover:underline"
+                                    >
+                                        Gunakan foto profil
+                                    </button>
+                                )}
+                            </div>
+                        </div>
                         <div className="grid gap-5 sm:grid-cols-2">
                             <label className="space-y-2">
                                 <span className="text-sm font-semibold text-neutral-700">
@@ -254,6 +364,24 @@ export default function TestimonialSubmission() {
                             </p>
                         </div>
                         <div className="space-y-4 p-5 sm:p-6">
+                            <div className="flex items-center gap-3 rounded-xl border border-neutral-200 p-3">
+                                <FallbackImage
+                                    src={photoPreview || profileAvatar}
+                                    fallback="profile"
+                                    alt={`Foto ${form.name || 'pengguna'}`}
+                                    className="size-12 rounded-full border border-neutral-200 object-cover"
+                                />
+                                <div>
+                                    <p className="text-xs font-semibold text-neutral-500">
+                                        Foto testimoni
+                                    </p>
+                                    <p className="mt-1 text-sm text-neutral-700">
+                                        {photoFile
+                                            ? photoFile.name
+                                            : 'Menggunakan foto profil akun'}
+                                    </p>
+                                </div>
+                            </div>
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div>
                                     <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">

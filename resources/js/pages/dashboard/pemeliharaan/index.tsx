@@ -2,8 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
+import MaintenanceDetails, {
+    type MaintenanceComplaint,
+} from '../../../components/dashboard/MaintenanceDetails';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
 import Icon from '../../../components/Icon';
+import { usePage } from '../../../lib/next-compat';
 import {
     managementErrorMessage,
     managementRequest,
@@ -12,32 +16,10 @@ import {
 type ComplaintStatus = 'Menunggu' | 'Diproses' | 'Selesai' | 'Ditolak';
 type ComplaintPriority = 'Rendah' | 'Sedang' | 'Darurat';
 
-type MaintenanceSchedule = {
-    startDate: string;
-    endDate: string;
-    startTime: string;
-    endTime: string;
-    technician: string;
-    notes: string;
-    updatedAt: string;
-};
-
-type Complaint = {
+type Complaint = MaintenanceComplaint & {
     id: string;
-    code: string;
     status: ComplaintStatus;
-    title: string;
-    description: string;
     priority: ComplaintPriority;
-    reporter: string;
-    assetId: string;
-    assetCode: string;
-    assetName: string;
-    location: string;
-    conditionAtReport: string;
-    reportedAt: string;
-    followUp: string;
-    maintenanceSchedule?: MaintenanceSchedule | null;
 };
 
 type ComplaintResponse = {
@@ -59,6 +41,10 @@ function formatDate(value: string) {
 }
 
 export default function DataPemeliharaan() {
+    const { auth } = usePage<{
+        auth: { user: { role: string } | null };
+    }>().props;
+    const isAdmin = auth.user?.role.trim().toLowerCase() === 'admin';
     const [complaints, setComplaints] = useState<Complaint[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
@@ -66,6 +52,7 @@ export default function DataPemeliharaan() {
     const [reloadKey, setReloadKey] = useState(0);
     const [search, setSearch] = useState('');
     const [selected, setSelected] = useState<Complaint | null>(null);
+    const [monitorOnly, setMonitorOnly] = useState(false);
     const [progressNote, setProgressNote] = useState('');
     const [confirmRepair, setConfirmRepair] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -85,13 +72,21 @@ export default function DataPemeliharaan() {
                 const complaintId = params.get('complaintId');
                 if (complaintId) {
                     const target = result.complaints.find(
-                        (complaint) =>
-                            complaint.id === complaintId &&
-                            complaint.status === 'Diproses',
+                        (complaint) => complaint.id === complaintId,
                     );
-                    if (result.canManage && target) openCase(target);
+                    if (result.canManage && target) {
+                        if (
+                            isAdmin &&
+                            params.get('mode') === 'monitor'
+                        ) {
+                            openMonitorCase(target);
+                        } else if (target.status === 'Diproses') {
+                            openCase(target);
+                        }
+                    }
 
                     params.delete('complaintId');
+                    params.delete('mode');
                     const query = params.toString();
                     window.history.replaceState(
                         window.history.state,
@@ -109,7 +104,7 @@ export default function DataPemeliharaan() {
         return () => {
             active = false;
         };
-    }, [reloadKey]);
+    }, [isAdmin, reloadKey]);
 
     const activeCases = useMemo(() => {
         const keyword = search.trim().toLowerCase();
@@ -133,13 +128,27 @@ export default function DataPemeliharaan() {
 
     function openCase(complaint: Complaint) {
         setSelected(complaint);
+        setMonitorOnly(false);
         setProgressNote('');
         setConfirmRepair(false);
         setError('');
     }
 
+    function openMonitorCase(complaint: Complaint) {
+        setSelected(complaint);
+        setMonitorOnly(true);
+        setProgressNote('');
+        setConfirmRepair(false);
+        setError('');
+    }
+
+    function closeCase() {
+        setSelected(null);
+        setMonitorOnly(false);
+    }
+
     async function updateCase(status: 'Diproses' | 'Selesai') {
-        if (!selected) return;
+        if (!selected || monitorOnly) return;
         if (progressNote.trim().length < 5) {
             setError('Catatan progres minimal 5 karakter.');
             return;
@@ -356,14 +365,30 @@ export default function DataPemeliharaan() {
                                         </p>
                                     </div>
                                     <div className="mt-4 flex flex-wrap justify-end gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() => openCase(item)}
-                                            className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800 transition hover:bg-green-100"
-                                        >
-                                            <Icon name="refresh-cw" size={14} />
-                                            Perbarui progres
-                                        </button>
+                                        {isAdmin ? (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    openMonitorCase(item)
+                                                }
+                                                className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800 transition hover:bg-green-100"
+                                            >
+                                                <Icon name="eye" size={14} />
+                                                Pantau kondisi aset
+                                            </button>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={() => openCase(item)}
+                                                className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800 transition hover:bg-green-100"
+                                            >
+                                                <Icon
+                                                    name="refresh-cw"
+                                                    size={14}
+                                                />
+                                                Perbarui progres
+                                            </button>
+                                        )}
                                     </div>
                                 </article>
                             ))}
@@ -400,7 +425,9 @@ export default function DataPemeliharaan() {
                                         id="maintenance-progress-title"
                                         className="text-lg font-bold text-neutral-900"
                                     >
-                                        Perbarui Pemeliharaan
+                                        {monitorOnly
+                                            ? 'Pantau Kondisi Aset'
+                                            : 'Perbarui Pemeliharaan'}
                                     </h2>
                                     <p className="mt-1 text-xs text-neutral-500">
                                         {selected.code} · {selected.assetName}
@@ -408,99 +435,143 @@ export default function DataPemeliharaan() {
                                 </div>
                                 <button
                                     type="button"
-                                    onClick={() => setSelected(null)}
+                                    onClick={closeCase}
                                     className="rounded-lg px-3 py-2 text-sm text-neutral-500 hover:bg-neutral-100"
                                 >
                                     Tutup
                                 </button>
                             </div>
-                            <div className="space-y-4 p-5">
-                                {selected.maintenanceSchedule && (
-                                    <div className="rounded-xl bg-neutral-50 p-3 text-sm">
-                                        <p className="font-semibold text-neutral-800">
-                                            Jadwal{' '}
-                                            {formatDate(
-                                                selected.maintenanceSchedule.startDate,
-                                            )}{' '}
-                                            {selected.maintenanceSchedule.startTime}
-                                            {' – '}
-                                            {formatDate(
-                                                selected.maintenanceSchedule.endDate,
-                                            )}{' '}
-                                            {selected.maintenanceSchedule.endTime}
-                                        </p>
-                                        <p className="mt-1 text-neutral-600">
-                                            Teknisi:{' '}
-                                            {selected.maintenanceSchedule.technician}
-                                        </p>
+                            {monitorOnly ? (
+                                <div className="max-h-[calc(92vh-150px)] overflow-y-auto p-5">
+                                    <MaintenanceDetails complaint={selected} />
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="space-y-4 p-5">
+                                        {selected.maintenanceSchedule && (
+                                            <div className="rounded-xl bg-neutral-50 p-3 text-sm">
+                                                <p className="font-semibold text-neutral-800">
+                                                    Jadwal{' '}
+                                                    {formatDate(
+                                                        selected
+                                                            .maintenanceSchedule
+                                                            .startDate,
+                                                    )}{' '}
+                                                    {
+                                                        selected
+                                                            .maintenanceSchedule
+                                                            .startTime
+                                                    }
+                                                    {' – '}
+                                                    {formatDate(
+                                                        selected
+                                                            .maintenanceSchedule
+                                                            .endDate,
+                                                    )}{' '}
+                                                    {
+                                                        selected
+                                                            .maintenanceSchedule
+                                                            .endTime
+                                                    }
+                                                </p>
+                                                <p className="mt-1 text-neutral-600">
+                                                    Teknisi:{' '}
+                                                    {
+                                                        selected
+                                                            .maintenanceSchedule
+                                                            .technician
+                                                    }
+                                                </p>
+                                            </div>
+                                        )}
+                                        <label className="block space-y-2">
+                                            <span className="text-sm font-medium text-neutral-700">
+                                                Catatan progres/perbaikan
+                                            </span>
+                                            <textarea
+                                                required
+                                                minLength={5}
+                                                maxLength={2000}
+                                                rows={4}
+                                                value={progressNote}
+                                                onChange={(event) =>
+                                                    setProgressNote(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className={inputClass}
+                                                placeholder="Tuliskan pekerjaan yang dilakukan atau hasil perbaikan"
+                                            />
+                                        </label>
+                                        <label className="flex items-start gap-2 text-sm text-neutral-700">
+                                            <input
+                                                type="checkbox"
+                                                checked={confirmRepair}
+                                                onChange={(event) =>
+                                                    setConfirmRepair(
+                                                        event.target.checked,
+                                                    )
+                                                }
+                                                className="mt-1"
+                                            />
+                                            <span>
+                                                Saya mengonfirmasi aset sudah
+                                                diperbaiki dan kondisinya Baik.
+                                            </span>
+                                        </label>
+                                        {error && (
+                                            <p
+                                                role="alert"
+                                                className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                                            >
+                                                {error}
+                                            </p>
+                                        )}
                                     </div>
-                                )}
-                                <label className="block space-y-2">
-                                    <span className="text-sm font-medium text-neutral-700">
-                                        Catatan progres/perbaikan
-                                    </span>
-                                    <textarea
-                                        required
-                                        minLength={5}
-                                        maxLength={2000}
-                                        rows={4}
-                                        value={progressNote}
-                                        onChange={(event) =>
-                                            setProgressNote(event.target.value)
-                                        }
-                                        className={inputClass}
-                                        placeholder="Tuliskan pekerjaan yang dilakukan atau hasil perbaikan"
-                                    />
-                                </label>
-                                <label className="flex items-start gap-2 text-sm text-neutral-700">
-                                    <input
-                                        type="checkbox"
-                                        checked={confirmRepair}
-                                        onChange={(event) =>
-                                            setConfirmRepair(
-                                                event.target.checked,
-                                            )
-                                        }
-                                        className="mt-1"
-                                    />
-                                    <span>
-                                        Saya mengonfirmasi aset sudah
-                                        diperbaiki dan kondisinya Baik.
-                                    </span>
-                                </label>
-                                {error && (
-                                    <p
-                                        role="alert"
-                                        className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                                    <div className="flex flex-col-reverse gap-2 border-t border-neutral-100 p-5 sm:flex-row sm:justify-end">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                void updateCase('Diproses')
+                                            }
+                                            disabled={
+                                                saving ||
+                                                progressNote.trim().length < 5
+                                            }
+                                            className="rounded-xl border border-neutral-200 px-4 py-3 text-sm font-semibold text-neutral-700 disabled:opacity-50"
+                                        >
+                                            {saving
+                                                ? 'Menyimpan...'
+                                                : 'Simpan Progres'}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                void updateCase('Selesai')
+                                            }
+                                            disabled={
+                                                saving ||
+                                                progressNote.trim().length < 5 ||
+                                                !confirmRepair
+                                            }
+                                            className="rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                                        >
+                                            Selesaikan &amp; Tersedia
+                                        </button>
+                                    </div>
+                                </>
+                            )}
+                            {monitorOnly && (
+                                <div className="flex justify-end border-t border-neutral-100 p-5">
+                                    <button
+                                        type="button"
+                                        onClick={closeCase}
+                                        className="rounded-xl border border-neutral-200 px-4 py-3 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
                                     >
-                                        {error}
-                                    </p>
-                                )}
-                            </div>
-                            <div className="flex flex-col-reverse gap-2 border-t border-neutral-100 p-5 sm:flex-row sm:justify-end">
-                                <button
-                                    type="button"
-                                    onClick={() => void updateCase('Diproses')}
-                                    disabled={
-                                        saving || progressNote.trim().length < 5
-                                    }
-                                    className="rounded-xl border border-neutral-200 px-4 py-3 text-sm font-semibold text-neutral-700 disabled:opacity-50"
-                                >
-                                    {saving ? 'Menyimpan...' : 'Simpan Progres'}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => void updateCase('Selesai')}
-                                    disabled={
-                                        saving ||
-                                        progressNote.trim().length < 5 ||
-                                        !confirmRepair
-                                    }
-                                    className="rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
-                                >
-                                    Selesaikan &amp; Tersedia
-                                </button>
-                            </div>
+                                        Tutup
+                                    </button>
+                                </div>
+                            )}
                         </section>
                     </div>
                 )}

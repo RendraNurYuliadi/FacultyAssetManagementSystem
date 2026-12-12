@@ -523,6 +523,7 @@ export default function KatalogAset() {
                             <button
                                 type="button"
                                 key={asset.id}
+                                aria-label={`Lihat detail aset ${asset.name}`}
                                 onClick={() => setSelectedAsset(asset)}
                                 className={`group overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left transition duration-200 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${getAdaptiveAssetCardClass(paginatedAssets.length)}`}
                             >
@@ -588,17 +589,13 @@ export default function KatalogAset() {
                                         </div>
                                     </div>
 
-                                    <div className="flex flex-wrap items-end justify-between gap-3">
+                                    <div className="flex items-end gap-3">
                                         <div className="min-w-0">
                                             <p className="text-[9px] text-neutral-400 sm:text-[11px]">Lokasi</p>
                                             <p className="mt-1 truncate text-xs font-medium text-neutral-700">
                                                 {getLocationName(asset)}
                                             </p>
                                         </div>
-                                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-2 text-[9px] font-semibold text-orange-800 transition group-hover:border-orange-300 group-hover:bg-orange-100 sm:text-[10px]">
-                                            Lihat detail informasi aset
-                                            <Icon name="arrow-right" size={12} />
-                                        </span>
                                     </div>
                                 </div>
                             </button>

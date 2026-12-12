@@ -7,7 +7,7 @@ import MaintenanceDetails, {
 } from '../../../components/dashboard/MaintenanceDetails';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
 import Icon from '../../../components/Icon';
-import { Link } from '../../../lib/next-compat';
+import { Link, usePage } from '../../../lib/next-compat';
 import {
     managementErrorMessage,
     managementRequest,
@@ -47,6 +47,10 @@ function formatDateTime(value: string) {
 }
 
 export default function PengaduanRiwayat() {
+    const { auth } = usePage<{
+        auth: { user: { role: string } | null };
+    }>().props;
+    const isAdmin = auth.user?.role.trim().toLowerCase() === 'admin';
     const [complaints, setComplaints] = useState<ComplaintHistory[]>([]);
     const [canManage, setCanManage] = useState(false);
     const [selectedComplaint, setSelectedComplaint] =
@@ -391,17 +395,24 @@ export default function PengaduanRiwayat() {
                             />
                         </div>
                         {canManage &&
-                            selectedComplaint.status === 'Diproses' && (
+                            (isAdmin ||
+                                selectedComplaint.status === 'Diproses') && (
                                 <footer className="flex shrink-0 justify-end border-t border-orange-100 bg-orange-50/50 px-4 py-3 sm:px-7">
                                     <Link
-                                        href={`/dashboard/pemeliharaan?complaintId=${encodeURIComponent(selectedComplaint.id)}`}
+                                        href={`/dashboard/pemeliharaan?complaintId=${encodeURIComponent(selectedComplaint.id)}${isAdmin ? '&mode=monitor' : ''}`}
                                         className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-green-300 bg-green-50 px-5 py-2.5 text-sm font-semibold text-green-800 transition hover:border-green-400 hover:bg-green-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
                                     >
                                         <Icon
-                                            name="refresh-cw"
+                                            name={
+                                                isAdmin
+                                                    ? 'eye'
+                                                    : 'refresh-cw'
+                                            }
                                             size={16}
                                         />
-                                        Perbarui progres
+                                        {isAdmin
+                                            ? 'Pantau kondisi aset'
+                                            : 'Perbarui progres'}
                                     </Link>
                                 </footer>
                             )}

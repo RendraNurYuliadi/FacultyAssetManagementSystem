@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import SectionHeading from '../components/SectionHeading';
+import FallbackImage from '../components/FallbackImage';
 import Icon from '../components/Icon';
 import {
     managementErrorMessage,
@@ -194,22 +195,31 @@ export default function TestimonialsSection() {
                                     <div
                                         className={`mt-space-2xl flex items-center gap-space-md border-t pt-space-xl ${tone.divider}`}
                                     >
-                                        <span
-                                            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-caption font-bold ${tone.initials}`}
-                                        >
-                                            {item.name
-                                                .trim()
-                                                .split(/\s+/)
-                                                .slice(0, 2)
-                                                .map((part) =>
-                                                    part
-                                                        .charAt(0)
-                                                        .toLocaleUpperCase(
-                                                            'id-ID',
-                                                        ),
-                                                )
-                                                .join('')}
-                                        </span>
+                                        {item.image ? (
+                                            <FallbackImage
+                                                src={item.image}
+                                                fallback="profile"
+                                                alt={`Foto ${item.name}`}
+                                                className="size-12 shrink-0 rounded-2xl border border-white/50 object-cover"
+                                            />
+                                        ) : (
+                                            <span
+                                                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-caption font-bold ${tone.initials}`}
+                                            >
+                                                {item.name
+                                                    .trim()
+                                                    .split(/\s+/)
+                                                    .slice(0, 2)
+                                                    .map((part) =>
+                                                        part
+                                                            .charAt(0)
+                                                            .toLocaleUpperCase(
+                                                                'id-ID',
+                                                            ),
+                                                    )
+                                                    .join('')}
+                                            </span>
+                                        )}
 
                                         <div className="min-w-0">
                                             <p

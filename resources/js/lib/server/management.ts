@@ -270,7 +270,7 @@ export async function removeManagementImage(value: unknown) {
     }
 
     const relativePath = value.slice(publicImageRoot.length);
-    if (!/^(users|organizations|locations|rooms|items|returns|articles|borrowings)\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(relativePath)) {
+    if (!/^(users|organizations|locations|rooms|items|returns|articles|borrowings|testimonials)\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(relativePath)) {
         return;
     }
 

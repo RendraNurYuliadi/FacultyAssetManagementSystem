@@ -10,6 +10,7 @@ import type {
     PublicLandingTestimonial,
 } from '../../types/landing-content';
 import {
+    isExternalImageUrl,
     isManagementImageUrl,
     safeExternalImageUrls,
 } from './image-url';
@@ -88,24 +89,66 @@ export type LandingTestimonialInput = Pick<
     | 'position'
     | 'institution'
     | 'quote'
+    | 'image'
     | 'showOnLanding'
     | 'sortOrder'
 >;
+
+const maximumTestimonialImageLength = 7 * 1024 * 1024;
+const dataImagePattern =
+    /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+function safeTestimonialImage(value: unknown) {
+    if (
+        typeof value !== 'string' ||
+        value.length > maximumTestimonialImageLength
+    ) {
+        return '';
+    }
+
+    return isManagementImageUrl(value, 'testimonials') ||
+        isManagementImageUrl(value, 'users') ||
+        isExternalImageUrl(value) ||
+        dataImagePattern.test(value)
+        ? value
+        : '';
+}
 
 export function readLandingTestimonial(payload: unknown) {
     if (typeof payload !== 'object' || payload === null) {
         return { testimonial: null, error: 'Data testimoni tidak valid.' };
     }
 
+    const form = payload instanceof FormData ? payload : null;
     const input = payload as Record<string, unknown>;
-    const name = typeof input.name === 'string' ? input.name.trim() : '';
+    const readValue = (key: string) =>
+        form ? form.get(key) : input[key];
+    const nameValue = readValue('name');
+    const positionValue = readValue('position');
+    const institutionValue = readValue('institution');
+    const quoteValue = readValue('quote');
+    const imageValue = readValue('image');
+    const showValue = readValue('showOnLanding');
+    const sortValue = readValue('sortOrder');
+    const name = typeof nameValue === 'string' ? nameValue.trim() : '';
     const position =
-        typeof input.position === 'string' ? input.position.trim() : '';
+        typeof positionValue === 'string' ? positionValue.trim() : '';
     const institution =
-        typeof input.institution === 'string' ? input.institution.trim() : '';
-    const quote = typeof input.quote === 'string' ? input.quote.trim() : '';
-    const showOnLanding = input.showOnLanding;
-    const sortOrder = input.sortOrder;
+        typeof institutionValue === 'string'
+            ? institutionValue.trim()
+            : '';
+    const quote = typeof quoteValue === 'string' ? quoteValue.trim() : '';
+    const image = typeof imageValue === 'string' ? imageValue.trim() : '';
+    const showOnLanding =
+        showValue === 'true'
+            ? true
+            : showValue === 'false'
+              ? false
+              : showValue;
+    const sortOrder =
+        typeof sortValue === 'string' && sortValue.trim()
+            ? Number(sortValue)
+            : sortValue;
 
     if (name.length < 2 || name.length > 100) {
         return {
@@ -117,6 +160,12 @@ export function readLandingTestimonial(payload: unknown) {
         return {
             testimonial: null,
             error: 'Jabatan maksimal 100 dan instansi maksimal 150 karakter.',
+        };
+    }
+    if (image && !safeTestimonialImage(image)) {
+        return {
+            testimonial: null,
+            error: 'Foto testimoni harus berupa URL gambar yang aman.',
         };
     }
     if (quote.length < 10 || quote.length > 1200) {
@@ -148,6 +197,7 @@ export function readLandingTestimonial(payload: unknown) {
         position,
         institution,
         quote,
+        image,
         showOnLanding,
         sortOrder,
     };
@@ -414,6 +464,7 @@ export function displayLandingTestimonial(
         position: testimonial.position,
         institution: testimonial.institution,
         quote: testimonial.quote,
+        image: safeTestimonialImage(testimonial.image),
         showOnLanding: testimonial.showOnLanding,
         sortOrder: testimonial.sortOrder,
         submittedByName: testimonial.submittedByName,
@@ -432,6 +483,7 @@ export function displayPublicLandingTestimonial(
         position: testimonial.position,
         institution: testimonial.institution,
         quote: testimonial.quote,
+        image: safeTestimonialImage(testimonial.image),
     };
 }
 

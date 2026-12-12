@@ -196,6 +196,48 @@ export default function Login({ status }: Props) {
                     <AuthVisualPanel />
                 </section>
 
+                {processing && (
+                    <div className="fixed inset-0 z-[9998] flex items-center justify-center bg-neutral-950/55 p-4 backdrop-blur-sm">
+                        <section
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="login-loading-title"
+                            aria-describedby="login-loading-description"
+                            className="w-full max-w-sm animate-[fadeIn_0.25s_ease-out] rounded-3xl border border-orange-100 bg-white p-8 text-center shadow-[0_24px_80px_rgba(23,23,23,0.22)]"
+                        >
+                            <div className="relative mx-auto flex size-20 items-center justify-center">
+                                <span className="absolute inset-0 animate-[spin_2.4s_linear_infinite] rounded-[1.7rem] border-2 border-dashed border-orange-300 motion-reduce:animate-none" />
+                                <span className="absolute -top-1 -right-1 size-3 animate-pulse rounded-full bg-primary-500" />
+                                <span className="flex size-14 items-center justify-center rounded-2xl bg-charcoal-900 text-primary-500 shadow-lg shadow-orange-900/15">
+                                    <Icon name="box" size={30} />
+                                </span>
+                            </div>
+                            <h2
+                                id="login-loading-title"
+                                className="mt-6 text-lg font-bold text-text-primary"
+                            >
+                                Memvalidasi akun
+                            </h2>
+                            <p
+                                id="login-loading-description"
+                                className="mt-2 text-sm leading-6 text-gray-500"
+                            >
+                                Sedang memeriksa email dan kata sandi Anda.
+                                Mohon tunggu sebentar.
+                            </p>
+                            <div
+                                role="status"
+                                aria-label="Login sedang diproses"
+                                className="mt-6 flex items-center justify-center gap-2"
+                            >
+                                <span className="size-2 animate-bounce rounded-full bg-primary-700 motion-reduce:animate-none" />
+                                <span className="size-2 animate-bounce rounded-full bg-primary-500 [animation-delay:150ms] motion-reduce:animate-none" />
+                                <span className="size-2 animate-bounce rounded-full bg-orange-300 [animation-delay:300ms] motion-reduce:animate-none" />
+                            </div>
+                        </section>
+                    </div>
+                )}
+
                 {/* Animation */}
                 <style>{`
                     @keyframes fadeIn {

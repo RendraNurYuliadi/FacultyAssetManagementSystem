@@ -31,6 +31,7 @@ export type LandingTestimonial = {
     position: string;
     institution: string;
     quote: string;
+    image: string;
     showOnLanding: boolean;
     sortOrder: number;
     submittedByName: string | null;
@@ -41,7 +42,7 @@ export type LandingTestimonial = {
 
 export type PublicLandingTestimonial = Pick<
     LandingTestimonial,
-    'id' | 'name' | 'position' | 'institution' | 'quote'
+    'id' | 'name' | 'position' | 'institution' | 'quote' | 'image'
 >;
 
 export type EmailSubscription = {
