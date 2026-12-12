@@ -188,10 +188,12 @@ function AssetDetailModal({
     asset,
     onClose,
     isLive,
+    isAdmin,
 }: {
     asset: Asset | null;
     onClose: () => void;
     isLive: boolean;
+    isAdmin: boolean;
 }) {
     useEffect(() => {
         if (!asset) return;
@@ -535,7 +537,8 @@ function AssetDetailModal({
 
                 {/* Footer */}
                 <div className="flex shrink-0 flex-col gap-2 border-t border-orange-100 bg-[#FFFCF8] px-4 py-3 sm:flex-row sm:justify-end sm:gap-2 sm:px-8 sm:py-4">
-                    {asset.status === 'Tersedia' &&
+                    {!isAdmin &&
+                        asset.status === 'Tersedia' &&
                         asset.borrowingAssetId && (
                             <a
                                 href={`/dashboard/peminjaman?assetId=${encodeURIComponent(asset.borrowingAssetId)}`}
@@ -684,6 +687,7 @@ export default function AssetCatalogSection({
 }) {
     const { props } = usePage();
     const isAuthenticated = Boolean(props.auth.user);
+    const isAdmin = props.auth.user?.role === 'admin';
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState('Semua Kategori');
     const [status, setStatus] = useState('Semua Status');
@@ -1079,20 +1083,24 @@ export default function AssetCatalogSection({
                             </p>
 
                             <p className="mt-1 max-w-3xl text-xs leading-6 text-gray-400">
-                                {isAuthenticated
+                                {isAdmin
+                                    ? 'Informasi katalog aset dapat ditinjau melalui akun admin.'
+                                    : isAuthenticated
                                     ? 'Ajukan peminjaman aset melalui akun FAMS. Formulir pengajuan akan langsung dibuka.'
                                     : 'Masuk ke akun FAMS untuk mengisi formulir dan mengajukan peminjaman aset.'}
                             </p>
                         </div>
 
-                        <button
-                            type="button"
-                            onClick={startBorrowing}
-                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400"
-                        >
-                            Ajukan Peminjaman
-                            <Icon name="arrow-right" size={16} />
-                        </button>
+                        {!isAdmin && (
+                            <button
+                                type="button"
+                                onClick={startBorrowing}
+                                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400"
+                            >
+                                Ajukan Peminjaman
+                                <Icon name="arrow-right" size={16} />
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>
@@ -1102,6 +1110,7 @@ export default function AssetCatalogSection({
                 asset={selectedAsset}
                 onClose={() => setSelectedAsset(null)}
                 isLive={isLive}
+                isAdmin={isAdmin}
             />
         </section>
     );

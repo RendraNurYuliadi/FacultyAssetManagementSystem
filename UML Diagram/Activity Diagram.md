@@ -25,42 +25,39 @@ Buat Activity Diagram proses inti FAMS dari peminjaman sampai pengembalian, deng
    - konflik peminjaman pada rentang waktu yang sama.
 5. **Keputusan: data dan aset valid?**
    - Tidak → aplikasi menampilkan alasan (misalnya jumlah melebihi stok atau jadwal bertabrakan); peminjam memperbaiki atau membatalkan.
-   - Ya → aplikasi menyimpan dokumen Borrowing dengan status `Menunggu Persetujuan`.
+   - Ya → aplikasi mengubah seluruh aset pilihan dari `Tersedia` menjadi `Diproses Peminjam`, lalu menyimpan dokumen Borrowing dengan status `Menunggu Persetujuan`. Jika penyimpanan gagal, status aset dipulihkan.
 
 ### B. Keputusan pengelola
 
 6. Pengelola membuka daftar persetujuan dan memeriksa detail pengajuan.
 7. **Keputusan pengelola: setujui?**
-   - Tidak setuju → aplikasi menyimpan `Tidak Disetujui`; alur pengajuan berakhir.
-   - Setuju → aplikasi mengecek kembali bahwa pengajuan masih menunggu dan semua aset masih `Tersedia`.
-8. **Aset masih tersedia?**
-   - Tidak → aplikasi menolak perubahan karena konflik; pengelola memuat ulang data.
-   - Ya → aplikasi menyimpan status `Disetujui` dan mengubah aset menjadi `Diproses Peminjam`.
-9. Selama masih `Menunggu Persetujuan`, peminjam dapat membatalkan; status menjadi `Dibatalkan`.
+   - Tidak setuju → aplikasi menyimpan `Tidak Disetujui` dan mengembalikan aset yang masih `Diproses Peminjam` menjadi `Tersedia`; alur pengajuan berakhir.
+   - Setuju → aplikasi mengecek kembali bahwa pengajuan masih menunggu dan semua aset masih `Diproses Peminjam`, lalu menyimpan status `Disetujui`.
+8. Selama masih `Menunggu Persetujuan`, peminjam dapat membatalkan; status menjadi `Dibatalkan` dan aset yang masih `Diproses Peminjam` dikembalikan menjadi `Tersedia`.
 
 ### C. Serah terima aset
 
-10. Pengelola/Admin memindai QR peminjaman melalui halaman Proses QR Peminjaman.
-11. Aplikasi memeriksa QR, status persetujuan, keterkaitan aset, dan status setiap aset.
-12. Jika valid dan status aset `Diproses Peminjam`, aplikasi mengubah status menjadi `Dipinjam`.
-13. Jika QR atau status tidak memenuhi syarat, aplikasi menolak perubahan dan tidak mengubah status aset.
+9. Pengelola/Admin memindai QR peminjaman melalui halaman Proses QR Peminjaman.
+10. Aplikasi memeriksa QR, status persetujuan, keterkaitan aset, dan status setiap aset.
+11. Jika valid dan status aset `Diproses Peminjam`, aplikasi mengubah status menjadi `Dipinjam`.
+12. Jika QR atau status tidak memenuhi syarat, aplikasi menolak perubahan dan tidak mengubah status aset.
 
 ### D. Mengajukan dan memeriksa pengembalian
 
-14. Peminjam memilih peminjaman yang telah disetujui dan aset yang saat itu berstatus `Dipinjam`.
-15. Peminjam mengirim tanggal kembali, catatan, dan foto opsional.
-16. Aplikasi memvalidasi pemilik peminjaman, tanggal, dan aset; menyimpan ReturnRequest serta snapshot aset.
-17. Aplikasi mengubah aset yang diajukan menjadi `Diproses Pengembalian`.
-18. Pengelola memeriksa tiap aset, lalu menyimpan kondisi dan catatan inspeksi.
-19. **Kondisi setelah inspeksi `Baik`?**
+13. Peminjam memilih peminjaman yang telah disetujui dan aset yang saat itu berstatus `Dipinjam`.
+14. Peminjam mengirim tanggal kembali, catatan, dan foto opsional.
+15. Aplikasi memvalidasi pemilik peminjaman, tanggal, dan aset; menyimpan ReturnRequest serta snapshot aset.
+16. Aplikasi mengubah aset yang diajukan menjadi `Diproses Pengembalian`.
+17. Pengelola memeriksa tiap aset, lalu menyimpan kondisi dan catatan inspeksi.
+18. **Kondisi setelah inspeksi `Baik`?**
    - Ya → aset dapat dilepas menjadi `Tersedia` dengan pemindaian QR peminjaman yang valid.
    - Tidak → aset tidak boleh ditandai tersedia; perlu tindak lanjut perbaikan/pemeliharaan.
-20. Jika pemrosesan QR gagal karena status sudah berubah, aplikasi meminta pemuatan ulang dan tidak menganggap proses berhasil.
+19. Jika pemrosesan QR gagal karena status sudah berubah, aplikasi meminta pemuatan ulang dan tidak menganggap proses berhasil.
 
 ## Aturan menggambar
 
 - Gunakan node awal dan akhir untuk tiap jalur terminal (ditolak, dibatalkan, selesai).
 - Bedakan status persetujuan Borrowing dengan status Asset; keduanya bukan satu variabel yang sama.
-- Perubahan stok selama pengajuan pending ditangani melalui validasi saat keputusan pengelola, jadi jangan gambarkan persetujuan selalu berhasil.
+- Aset berubah menjadi `Diproses Peminjam` saat pengajuan valid disimpan; keputusan pengelola tetap memvalidasi status aset dan penolakan/pembatalan mengembalikannya menjadi `Tersedia`.
 - Foto pengembalian bersifat opsional; maksimum 10 foto.
 - Jangan gambarkan peminjam dapat menyetujui peminjaman sendiri.

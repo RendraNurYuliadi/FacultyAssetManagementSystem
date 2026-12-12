@@ -658,12 +658,6 @@ export default function PengaduanIndex() {
             count: maintenanceComplaints.length,
             icon: 'wrench',
         },
-        {
-            key: 'tersedia',
-            label: 'Tersedia',
-            count: assets.length,
-            icon: 'layers',
-        },
     ];
 
     return (

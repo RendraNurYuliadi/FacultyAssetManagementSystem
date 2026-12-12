@@ -35,20 +35,23 @@ Gambarkan perubahan status yang memang ada di aplikasi. Buat tiga state machine 
 ### Transisi utama
 
 1. `Tersedia` → `Diproses Peminjam`
-   - Pemicu: pengelola menyetujui peminjaman yang masih pending.
-   - Guard: seluruh aset yang diminta masih `Tersedia`.
-2. `Diproses Peminjam` → `Dipinjam`
+   - Pemicu: peminjam mengirim pengajuan peminjaman yang valid.
+   - Guard: seluruh aset yang diminta masih `Tersedia` dan pengajuan berhasil disimpan.
+2. `Diproses Peminjam` → `Tersedia`
+   - Pemicu: pengajuan ditolak atau dibatalkan sebelum disetujui.
+   - Guard: aset masih berstatus `Diproses Peminjam`.
+3. `Diproses Peminjam` → `Dipinjam`
    - Pemicu: Pengelola/Admin memproses QR peminjaman yang valid.
    - Guard: aset harus terkait dengan peminjaman berstatus `Disetujui`.
-3. `Dipinjam` → `Diproses Pengembalian`
+4. `Dipinjam` → `Diproses Pengembalian`
    - Pemicu: peminjam mengirim ReturnRequest untuk aset tersebut.
-4. `Diproses Pengembalian` → `Tersedia`
+5. `Diproses Pengembalian` → `Tersedia`
    - Pemicu: Pengelola/Admin memproses QR peminjaman yang valid.
    - Guard: pemeriksaan/status valid dan kondisi aset `Baik`.
-5. Status operasional → `Maintenance`
+6. Status operasional → `Maintenance`
    - Pemicu: pengaduan diterima untuk penanganan dan jadwal pemeliharaan ditetapkan.
    - Guard: kondisi aset rusak dan aset tidak sedang `Maintenance`/`Tidak Aktif`.
-6. `Maintenance` → `Tersedia`
+7. `Maintenance` → `Tersedia`
    - Pemicu: perbaikan diselesaikan.
    - Guard: kondisi aset telah dikonfirmasi `Baik`.
 

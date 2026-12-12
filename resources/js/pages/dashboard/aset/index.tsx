@@ -1771,15 +1771,16 @@ export default function DataAset() {
                             <AssetQrCode code={detailAsset.code} />
 
                             <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
-                                {detailAsset.status === 'Tersedia' && (
-                                    <a
-                                        href={`/dashboard/peminjaman?assetId=${encodeURIComponent(detailAsset.id)}`}
-                                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary-600 bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-700"
-                                    >
-                                        <Icon name="clipboard-list" size={16} />
-                                        Ajukan Peminjaman
-                                    </a>
-                                )}
+                                {!isAdmin &&
+                                    detailAsset.status === 'Tersedia' && (
+                                        <a
+                                            href={`/dashboard/peminjaman?assetId=${encodeURIComponent(detailAsset.id)}`}
+                                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary-600 bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-700"
+                                        >
+                                            <Icon name="clipboard-list" size={16} />
+                                            Ajukan Peminjaman
+                                        </a>
+                                    )}
                                 <button
                                     type="button"
                                     onClick={() => {

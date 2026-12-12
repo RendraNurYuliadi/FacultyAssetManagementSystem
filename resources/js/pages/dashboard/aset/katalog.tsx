@@ -1015,15 +1015,16 @@ export default function KatalogAset() {
                                 FAMS · Faculty Asset Management System
                             </p>
                             <div className="flex flex-col gap-2 sm:ml-auto sm:flex-row">
-                                {selectedAsset.status === 'Tersedia' && (
-                                    <a
-                                        href={`/dashboard/peminjaman?assetId=${encodeURIComponent(selectedAsset.id)}`}
-                                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary-600 bg-primary-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-700"
-                                    >
-                                        <Icon name="clipboard-list" size={16} />
-                                        Ajukan Peminjaman
-                                    </a>
-                                )}
+                                {!isAdmin &&
+                                    selectedAsset.status === 'Tersedia' && (
+                                        <a
+                                            href={`/dashboard/peminjaman?assetId=${encodeURIComponent(selectedAsset.id)}`}
+                                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary-600 bg-primary-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-700"
+                                        >
+                                            <Icon name="clipboard-list" size={16} />
+                                            Ajukan Peminjaman
+                                        </a>
+                                    )}
                                 <button
                                     type="button"
                                     onClick={closeDetail}

@@ -1,6 +1,6 @@
 import { withActivity } from '@/lib/server/activity';
 import { NextResponse } from 'next/server';
-import { ObjectId, type Filter } from 'mongodb';
+import { ObjectId, type Collection, type Filter } from 'mongodb';
 import { getSessionUser } from '@/lib/server/auth';
 import { getDb } from '@/lib/server/db';
 import {
@@ -23,6 +23,35 @@ export const dynamic = 'force-dynamic';
 type RouteContext = {
     params: Promise<{ id: string }>;
 };
+
+type ManagedAssetStatus = 'Tersedia' | 'Diproses Peminjam';
+type AssetStatusChange = {
+    assetId: ObjectId;
+    from: ManagedAssetStatus;
+    to: ManagedAssetStatus;
+};
+
+async function rollbackAssetStatusChanges(
+    assets: Collection<AssetDocument>,
+    changes: AssetStatusChange[],
+) {
+    for (const change of [...changes].reverse()) {
+        const result = await assets.updateOne(
+            { _id: change.assetId, status: change.to },
+            {
+                $set: {
+                    status: change.from,
+                    updatedAt: new Date(),
+                },
+            },
+        );
+        if (result.modifiedCount !== 1) {
+            throw new Error(
+                'Status aset tidak dapat dipulihkan setelah perubahan pengajuan gagal.',
+            );
+        }
+    }
+}
 
 async function DELETEHandler(_request: Request, { params }: RouteContext) {
     try {
@@ -86,6 +115,90 @@ async function DELETEHandler(_request: Request, { params }: RouteContext) {
                 },
                 { status: 409 },
             );
+        }
+
+        const assetIds = Array.from(
+            new Set((borrowing.assets ?? []).map((asset) => asset.id)),
+        )
+            .filter((assetId) => ObjectId.isValid(assetId))
+            .map((assetId) => new ObjectId(assetId));
+        const assets = db.collection<AssetDocument>('assets');
+        const assetStatusChanges: AssetStatusChange[] = [];
+        let cancellationRestored = false;
+        const restoreCancellation = async () => {
+            if (cancellationRestored) return;
+            await rollbackAssetStatusChanges(assets, assetStatusChanges);
+            assetStatusChanges.length = 0;
+            const rollback = await borrowings.updateOne(
+                {
+                    _id: borrowing._id,
+                    userId: new ObjectId(user.id),
+                    approvalStatus: 'Dibatalkan',
+                },
+                {
+                    $set: {
+                        approvalStatus: 'Menunggu Persetujuan',
+                        updatedAt: new Date(),
+                    },
+                },
+            );
+            if (rollback.modifiedCount !== 1) {
+                throw new Error(
+                    'Status pengajuan tidak dapat dipulihkan setelah pembatalan gagal.',
+                );
+            }
+            cancellationRestored = true;
+        };
+        try {
+            const requestedAssets = await assets
+                .find({ _id: { $in: assetIds } })
+                .toArray();
+            if (
+                requestedAssets.some(
+                    (asset) =>
+                        asset.status !== 'Tersedia' &&
+                        asset.status !== 'Diproses Peminjam',
+                )
+            ) {
+                await restoreCancellation();
+                return NextResponse.json(
+                    {
+                        message:
+                            'Salah satu aset sudah berubah status. Muat ulang data sebelum membatalkan pengajuan.',
+                    },
+                    { status: 409 },
+                );
+            }
+            for (const asset of requestedAssets) {
+                if (asset.status !== 'Diproses Peminjam') continue;
+                const update = await assets.updateOne(
+                    { _id: asset._id, status: 'Diproses Peminjam' },
+                    {
+                        $set: {
+                            status: 'Tersedia',
+                            updatedAt: new Date(),
+                        },
+                    },
+                );
+                if (update.modifiedCount !== 1) {
+                    await restoreCancellation();
+                    return NextResponse.json(
+                        {
+                            message:
+                                'Status aset berubah. Muat ulang data sebelum membatalkan pengajuan.',
+                        },
+                        { status: 409 },
+                    );
+                }
+                assetStatusChanges.push({
+                    assetId: asset._id,
+                    from: 'Diproses Peminjam',
+                    to: 'Tersedia',
+                });
+            }
+        } catch (error) {
+            await restoreCancellation();
+            throw error;
         }
 
         return NextResponse.json({
@@ -161,66 +274,65 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
             .filter((assetId) => ObjectId.isValid(assetId))
             .map((assetId) => new ObjectId(assetId));
         const assets = db.collection<AssetDocument>('assets');
-        const updatedAssetIds: ObjectId[] = [];
-        if (approvalStatus === 'Disetujui' && assetIds.length) {
-            const requestedAssets = await assets
-                .find({ _id: { $in: assetIds } })
-                .toArray();
-            if (
-                requestedAssets.length !== assetIds.length ||
-                requestedAssets.some((asset) => asset.status !== 'Tersedia')
-            ) {
+        const requestedAssets = await assets
+            .find({ _id: { $in: assetIds } })
+            .toArray();
+        if (
+            requestedAssets.length !== assetIds.length ||
+            requestedAssets.some(
+                (asset) =>
+                    asset.status !== 'Tersedia' &&
+                    asset.status !== 'Diproses Peminjam',
+            )
+        ) {
+            return NextResponse.json(
+                {
+                    message:
+                        'Salah satu aset sudah tidak tersedia. Perbarui data aset sebelum memproses pengajuan.',
+                },
+                { status: 409 },
+            );
+        }
+
+        const fromStatus: ManagedAssetStatus =
+            approvalStatus === 'Disetujui'
+                ? 'Tersedia'
+                : 'Diproses Peminjam';
+        const toStatus: ManagedAssetStatus =
+            approvalStatus === 'Disetujui'
+                ? 'Diproses Peminjam'
+                : 'Tersedia';
+        const assetStatusChanges: AssetStatusChange[] = [];
+        for (const asset of requestedAssets) {
+            if (asset.status !== fromStatus) continue;
+            const result = await assets.updateOne(
+                { _id: asset._id, status: fromStatus },
+                {
+                    $set: {
+                        status: toStatus,
+                        updatedAt: reviewedAt,
+                    },
+                },
+            );
+            if (result.modifiedCount !== 1) {
+                await rollbackAssetStatusChanges(
+                    assets,
+                    assetStatusChanges,
+                );
+                assetStatusChanges.length = 0;
                 return NextResponse.json(
                     {
                         message:
-                            'Salah satu aset sudah tidak tersedia. Perbarui data aset sebelum menyetujui.',
+                            'Status aset berubah. Muat ulang data sebelum memproses pengajuan.',
                     },
                     { status: 409 },
                 );
             }
-
-            for (const asset of requestedAssets) {
-                const result = await assets.updateOne(
-                    { _id: asset._id, status: 'Tersedia' },
-                    {
-                        $set: {
-                            status: 'Diproses Peminjam',
-                            updatedAt: reviewedAt,
-                        },
-                    },
-                );
-                if (result.modifiedCount !== 1) {
-                    await Promise.all(
-                        updatedAssetIds.map(async (assetId) => {
-                            const rollback = await assets.updateOne(
-                                {
-                                    _id: assetId,
-                                    status: 'Diproses Peminjam',
-                                },
-                                {
-                                    $set: {
-                                        status: 'Tersedia',
-                                        updatedAt: new Date(),
-                                    },
-                                },
-                            );
-                            if (rollback.modifiedCount !== 1) {
-                                throw new Error(
-                                    'Status aset tidak dapat dipulihkan setelah persetujuan gagal.',
-                                );
-                            }
-                        }),
-                    );
-                    return NextResponse.json(
-                        {
-                            message:
-                                'Salah satu aset sudah tidak tersedia. Perbarui data aset sebelum menyetujui.',
-                        },
-                        { status: 409 },
-                    );
-                }
-                updatedAssetIds.push(asset._id);
-            }
+            assetStatusChanges.push({
+                assetId: asset._id,
+                from: fromStatus,
+                to: toStatus,
+            });
         }
 
         const result = await borrowings.updateOne(
@@ -235,24 +347,7 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
             },
         );
         if (result.modifiedCount !== 1) {
-            await Promise.all(
-                updatedAssetIds.map(async (assetId) => {
-                    const rollback = await assets.updateOne(
-                        { _id: assetId, status: 'Diproses Peminjam' },
-                        {
-                            $set: {
-                                status: 'Tersedia',
-                                updatedAt: new Date(),
-                            },
-                        },
-                    );
-                    if (rollback.modifiedCount !== 1) {
-                        throw new Error(
-                            'Status aset tidak dapat dipulihkan setelah persetujuan gagal.',
-                        );
-                    }
-                }),
-            );
+            await rollbackAssetStatusChanges(assets, assetStatusChanges);
             return NextResponse.json(
                 {
                     message:

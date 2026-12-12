@@ -119,6 +119,7 @@ export default function PengembalianPage() {
     const { auth } = usePage<{
         auth: { user: { role: string } | null };
     }>().props;
+    const isAdmin = auth.user?.role === 'admin';
     const canViewAllAccounts =
         auth.user?.role === 'admin' || auth.user?.role === 'pengelola';
     const [borrowings, setBorrowings] = useState<OngoingBorrowing[]>([]);
@@ -238,6 +239,8 @@ export default function PengembalianPage() {
     ];
 
     function openForm() {
+        if (isAdmin) return;
+
         setBorrowingId(borrowings[0]?.id ?? '');
         setAssetListExpanded(true);
         setBorrowingDetailsExpanded(false);
@@ -359,17 +362,20 @@ export default function PengembalianPage() {
                                     : 'Data pengembalian dari akun Anda.'}
                             </p>
                         </div>
-                        <button
-                            type="button"
-                            onClick={openForm}
-                            disabled={loading || borrowings.length === 0}
-                            className="inline-flex items-center justify-center rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            Ajukan Pengembalian
-                        </button>
+                        {!isAdmin && (
+                            <button
+                                type="button"
+                                onClick={openForm}
+                                disabled={loading || borrowings.length === 0}
+                                className="inline-flex items-center justify-center rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                Ajukan Pengembalian
+                            </button>
+                        )}
                     </div>
 
                     {formOpen &&
+                        !isAdmin &&
                         createPortal(
                             <div
                                 className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-2 backdrop-blur-sm sm:p-6"
@@ -917,6 +923,7 @@ export default function PengembalianPage() {
                         )}
 
                     {formOpen &&
+                        !isAdmin &&
                         closeConfirmationOpen &&
                         createPortal(
                             <div className="fixed inset-0 z-[120] flex items-center justify-center bg-neutral-950/60 p-4 backdrop-blur-sm">

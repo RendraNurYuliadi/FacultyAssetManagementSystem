@@ -43,12 +43,12 @@ Gunakan lifeline umum berikut:
 2. Peminjam mengirim form peminjaman dan dokumen ke `/api/borrowings`.
 3. Route Handler memeriksa sesi dan profil peminjam.
 4. Route Handler mengambil data aset dari MongoDB lalu memvalidasi tanggal, jam, jumlah, status, dan benturan jadwal.
-5. Jika valid, API membuat dokumen Borrowing dengan snapshot aset dan `approvalStatus = Menunggu Persetujuan`.
+5. Jika valid, API mengubah seluruh aset pilihan dari `Tersedia` menjadi `Diproses Peminjam`, lalu membuat dokumen Borrowing dengan snapshot aset dan `approvalStatus = Menunggu Persetujuan`. Jika penyimpanan gagal, status aset dipulihkan.
 6. Pengelola melihat daftar pengajuan melalui endpoint approval.
 7. Pengelola mengirim keputusan ke route Borrowing yang sesuai.
 8. API memastikan status masih menunggu.
-9. Jika disetujui, API memastikan semua aset masih `Tersedia`, mengubah statusnya menjadi `Diproses Peminjam`, lalu menyimpan `approvalStatus = Disetujui`.
-10. Jika ditolak, API menyimpan `Tidak Disetujui`; aset tidak diproses menjadi `Diproses Peminjam`.
+9. Jika disetujui, API memastikan semua aset masih `Diproses Peminjam`, lalu menyimpan `approvalStatus = Disetujui`.
+10. Jika ditolak, API menyimpan `Tidak Disetujui` dan mengembalikan aset yang masih `Diproses Peminjam` menjadi `Tersedia`.
 11. Pengelola/Admin memindai QR peminjaman melalui dashboard; UI mengirim payload ke `/api/borrowings/qr-scan`.
 12. API memvalidasi payload, persetujuan, dan status setiap aset.
 13. Jika valid, aset berubah `Diproses Peminjam` → `Dipinjam`; API mengembalikan hasil pemrosesan.

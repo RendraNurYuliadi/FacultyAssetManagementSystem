@@ -575,6 +575,7 @@ export default function PeminjamanIndex() {
     const { auth } = usePage<{
         auth: { user: { role: string } | null };
     }>().props;
+    const isAdmin = auth.user?.role === 'admin';
     const canViewAllAccounts =
         auth.user?.role === 'admin' || auth.user?.role === 'pengelola';
     const [borrowings, setBorrowings] = useState<Borrowing[]>([]);
@@ -972,6 +973,8 @@ export default function PeminjamanIndex() {
     };
 
     const openCreateModal = () => {
+        if (isAdmin) return;
+
         setForm({
             ...emptyForm,
             borrower: profile?.name ?? '',
@@ -2785,9 +2788,13 @@ export default function PeminjamanIndex() {
                             : 'Peminjaman Saya.'
                     }
                     description={
-                        dataScope === 'all'
-                            ? 'Lihat pengajuan peminjaman seluruh pengguna; pengajuan baru tetap dibuat atas nama akun Anda.'
-                            : 'Ajukan peminjaman barang atau ruangan dan pantau status permohonan dari akun Anda.'
+                        isAdmin
+                            ? dataScope === 'all'
+                                ? 'Lihat pengajuan peminjaman seluruh pengguna.'
+                                : 'Lihat pengajuan peminjaman dan pantau status permohonan.'
+                            : dataScope === 'all'
+                              ? 'Lihat pengajuan peminjaman seluruh pengguna; pengajuan baru tetap dibuat atas nama akun Anda.'
+                              : 'Ajukan peminjaman barang atau ruangan dan pantau status permohonan dari akun Anda.'
                     }
                     contextLabel="Data peminjaman"
                     icon="clipboard-list"
@@ -2804,15 +2811,17 @@ export default function PeminjamanIndex() {
                 {/* Table */}
                 <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
                     <div className="flex justify-end border-b border-gray-100 p-5">
-                        <button
-                            type="button"
-                            onClick={openCreateModal}
-                            disabled={dataLoading || Boolean(loadError)}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-600"
-                        >
-                            <Icon name="plus" size={15} />
-                            Ajukan Peminjaman
-                        </button>
+                        {!isAdmin && (
+                            <button
+                                type="button"
+                                onClick={openCreateModal}
+                                disabled={dataLoading || Boolean(loadError)}
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-600"
+                            >
+                                <Icon name="plus" size={15} />
+                                Ajukan Peminjaman
+                            </button>
+                        )}
                     </div>
 
                     <div className="flex flex-col gap-3 border-b border-gray-100 p-5 lg:flex-row">
@@ -3048,7 +3057,9 @@ export default function PeminjamanIndex() {
                                             <p className="mt-1 text-xs text-gray-400">
                                                 {borrowings.length > 0
                                                     ? 'Coba ubah kata kunci atau filter pencarian.'
-                                                    : 'Gunakan tombol Ajukan Peminjaman untuk membuat pengajuan pertama.'}
+                                                    : isAdmin
+                                                      ? 'Belum ada pengajuan peminjaman untuk ditampilkan.'
+                                                      : 'Gunakan tombol Ajukan Peminjaman untuk membuat pengajuan pertama.'}
                                             </p>
                                             {borrowings.length > 0 && (
                                                 <button
@@ -3097,6 +3108,7 @@ export default function PeminjamanIndex() {
 
             {/* Multi-step Create Modal */}
             {modalOpen &&
+                !isAdmin &&
                 createPortal(
                     <div
                         className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-950/50 p-2 backdrop-blur-sm sm:p-5"
