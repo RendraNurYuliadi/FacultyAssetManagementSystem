@@ -2,40 +2,26 @@ import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
+import MaintenanceDetails, {
+    type MaintenanceComplaint,
+} from '../../../components/dashboard/MaintenanceDetails';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
 import Icon from '../../../components/Icon';
+import { Link } from '../../../lib/next-compat';
 import {
     managementErrorMessage,
     managementRequest,
 } from '../../../lib/management-client';
 
-type ComplaintStatus = 'Menunggu' | 'Diproses' | 'Selesai' | 'Ditolak';
-
-type ComplaintEvent = {
-    status: ComplaintStatus;
-    action: string;
-    note: string;
-    actor: string;
-    date: string;
-};
-
-type ComplaintHistory = {
+type ComplaintHistory = MaintenanceComplaint & {
     id: string;
-    code: string;
-    title: string;
     priority: 'Rendah' | 'Sedang' | 'Darurat';
-    reporter: string;
-    assetCode: string;
-    assetName: string;
-    location: string;
-    conditionAtReport: string;
-    status: ComplaintStatus;
-    reportedAt: string;
-    history: ComplaintEvent[];
+    reporterId?: string;
 };
 
 type ComplaintResponse = {
     complaints: ComplaintHistory[];
+    canManage: boolean;
 };
 
 function formatDate(value: string) {
@@ -62,6 +48,9 @@ function formatDateTime(value: string) {
 
 export default function PengaduanRiwayat() {
     const [complaints, setComplaints] = useState<ComplaintHistory[]>([]);
+    const [canManage, setCanManage] = useState(false);
+    const [selectedComplaint, setSelectedComplaint] =
+        useState<ComplaintHistory | null>(null);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
@@ -81,6 +70,7 @@ export default function PengaduanRiwayat() {
                     throw new Error('Data riwayat pengaduan tidak valid.');
                 }
                 setComplaints(result.complaints);
+                setCanManage(result.canManage);
             })
             .catch((cause: unknown) => {
                 if (active) setLoadError(managementErrorMessage(cause));
@@ -94,6 +84,23 @@ export default function PengaduanRiwayat() {
         };
     }, [reloadKey]);
 
+    useEffect(() => {
+        if (!selectedComplaint) return;
+
+        const previousOverflow = document.body.style.overflow;
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setSelectedComplaint(null);
+        };
+
+        document.body.style.overflow = 'hidden';
+        window.addEventListener('keydown', closeOnEscape);
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener('keydown', closeOnEscape);
+        };
+    }, [selectedComplaint]);
+
     const filteredComplaints = useMemo(() => {
         const keyword = search.trim().toLowerCase();
         const now = Date.now();
@@ -102,10 +109,13 @@ export default function PengaduanRiwayat() {
                 complaint.code,
                 complaint.title,
                 complaint.reporter,
+                complaint.handler,
                 complaint.assetName,
                 complaint.assetCode,
                 complaint.location,
-                ...complaint.history.map(
+                complaint.description,
+                complaint.followUp,
+                ...(complaint.history ?? []).map(
                     (event) => `${event.action} ${event.note} ${event.actor}`,
                 ),
             ]
@@ -184,8 +194,8 @@ export default function PengaduanRiwayat() {
                                 Riwayat pengajuan
                             </h2>
                             <p className="mt-1 text-sm text-neutral-500">
-                                Setiap perubahan status disertai pelaku, waktu,
-                                dan catatan.
+                                Pilih kartu untuk melihat progres dan riwayat
+                                pemeliharaan.
                             </p>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-3">
@@ -247,79 +257,77 @@ export default function PengaduanRiwayat() {
                             Memuat riwayat pengaduan...
                         </p>
                     ) : filteredComplaints.length ? (
-                        <div className="divide-y divide-neutral-100">
+                        <div className="grid grid-cols-1 items-start gap-4 p-4 sm:p-5 xl:grid-cols-2">
                             {filteredComplaints.map((complaint) => (
                                 <article
                                     key={complaint.id}
-                                    className="p-5"
+                                    className="overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-sm transition hover:border-orange-300 hover:shadow-md"
                                 >
-                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                                        <div>
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <h3 className="font-semibold text-neutral-900">
-                                                    {complaint.title}
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setSelectedComplaint(complaint)
+                                        }
+                                        aria-label={`Lihat detail pemeliharaan aset ${complaint.assetName}`}
+                                        className="w-full p-4 text-left focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-orange-500 sm:p-5"
+                                    >
+                                        <div className="flex flex-wrap items-start justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <h3 className="truncate text-base font-bold text-neutral-950">
+                                                    {complaint.assetName}
                                                 </h3>
-                                                <StatusBadge
-                                                    status={complaint.status}
-                                                />
+                                                <p className="mt-1 text-xs text-neutral-500">
+                                                    {complaint.assetCode} ·{' '}
+                                                    {complaint.code}
+                                                </p>
+                                            </div>
+                                            <StatusBadge
+                                                status={complaint.status}
+                                            />
+                                        </div>
+
+                                        <div className="mt-4 grid gap-3 border-t border-neutral-100 pt-4 sm:grid-cols-2">
+                                            <div>
+                                                <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                                                    Pelapor
+                                                </p>
+                                                <p className="mt-1 truncate text-sm font-semibold text-neutral-800">
+                                                    {complaint.reporter}
+                                                </p>
+                                            </div>
+                                            <div>
+                                                <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                                                    Penanggung jawab
+                                                </p>
+                                                <p className="mt-1 truncate text-sm font-semibold text-neutral-800">
+                                                    {complaint.handler ||
+                                                        'Belum ditentukan'}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                                            <div className="flex flex-wrap items-center gap-2">
                                                 <StatusBadge
                                                     status={complaint.priority}
                                                 />
+                                                <span className="text-xs text-neutral-500">
+                                                    {complaint.location || '-'}{' '}
+                                                    ·{' '}
+                                                    {formatDate(
+                                                        complaint.reportedAt,
+                                                    )}
+                                                </span>
                                             </div>
-                                            <p className="mt-1 text-xs text-neutral-500">
-                                                {complaint.code} ·{' '}
-                                                {complaint.assetName} (
-                                                {complaint.assetCode})
-                                            </p>
-                                            <p className="mt-1 text-xs text-neutral-500">
-                                                {complaint.reporter} ·{' '}
-                                                {formatDate(
-                                                    complaint.reportedAt,
-                                                )}
-                                                {complaint.location
-                                                    ? ` · ${complaint.location}`
-                                                    : ''}
-                                            </p>
+                                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-orange-700">
+                                                Lihat detail
+                                                <Icon
+                                                    name="arrow-right"
+                                                    size={14}
+                                                />
+                                            </span>
                                         </div>
-                                        <StatusBadge
-                                            status={complaint.conditionAtReport}
-                                            className="self-start"
-                                        />
-                                    </div>
-
-                                    <ol className="mt-5 space-y-4 border-l border-neutral-200 pl-4">
-                                        {complaint.history.map(
-                                            (event, index) => (
-                                                <li
-                                                    key={`${event.date}-${index}`}
-                                                    className="relative"
-                                                >
-                                                    <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-neutral-500 ring-1 ring-neutral-300" />
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                        <StatusBadge
-                                                            status={
-                                                                event.status
-                                                            }
-                                                            className="py-1"
-                                                        >
-                                                            {event.action}
-                                                        </StatusBadge>
-                                                        <span className="text-xs text-neutral-500">
-                                                            {formatDateTime(
-                                                                event.date,
-                                                            )}
-                                                        </span>
-                                                    </div>
-                                                    <p className="mt-1 text-xs text-neutral-500">
-                                                        Oleh {event.actor}
-                                                    </p>
-                                                    <p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-neutral-700">
-                                                        {event.note}
-                                                    </p>
-                                                </li>
-                                            ),
-                                        )}
-                                    </ol>
+                                    </button>
                                 </article>
                             ))}
                         </div>
@@ -340,6 +348,66 @@ export default function PengaduanRiwayat() {
                     )}
                 </section>
             </div>
+
+            {selectedComplaint && (
+                <div
+                    className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-6"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) {
+                            setSelectedComplaint(null);
+                        }
+                    }}
+                >
+                    <section
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="maintenance-detail-title"
+                        className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+                    >
+                        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-orange-100 bg-orange-50 px-5 py-4 sm:px-7">
+                            <div className="min-w-0">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-orange-700">
+                                    Detail riwayat pemeliharaan
+                                </p>
+                                <h2
+                                    id="maintenance-detail-title"
+                                    className="mt-1 truncate text-lg font-bold text-neutral-950"
+                                >
+                                    {selectedComplaint.assetName}
+                                </h2>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setSelectedComplaint(null)}
+                                aria-label="Tutup detail pemeliharaan"
+                                className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition hover:bg-neutral-100"
+                            >
+                                <Icon name="x" size={18} />
+                            </button>
+                        </header>
+                        <div className="min-h-0 overflow-y-auto p-4 sm:p-6">
+                            <MaintenanceDetails
+                                complaint={selectedComplaint}
+                            />
+                        </div>
+                        {canManage &&
+                            selectedComplaint.status === 'Diproses' && (
+                                <footer className="flex shrink-0 justify-end border-t border-orange-100 bg-orange-50/50 px-4 py-3 sm:px-7">
+                                    <Link
+                                        href={`/dashboard/pemeliharaan?complaintId=${encodeURIComponent(selectedComplaint.id)}`}
+                                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-green-300 bg-green-50 px-5 py-2.5 text-sm font-semibold text-green-800 transition hover:border-green-400 hover:bg-green-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
+                                    >
+                                        <Icon
+                                            name="refresh-cw"
+                                            size={16}
+                                        />
+                                        Perbarui progres
+                                    </Link>
+                                </footer>
+                            )}
+                    </section>
+                </div>
+            )}
         </DashboardLayout>
     );
 }

@@ -4,8 +4,16 @@ import Icon, { type IconName } from '../components/Icon';
 import FallbackImage from '../components/FallbackImage';
 import ModalImageGallery from '../components/ModalImageGallery';
 import AssetClassificationBadge from '../components/dashboard/AssetClassificationBadge';
+import AssetBorrowingDetails from '../components/dashboard/AssetBorrowingDetails';
+import MaintenanceDetails, {
+    type MaintenanceComplaint,
+} from '../components/dashboard/MaintenanceDetails';
 import { router, usePage } from '../lib/next-compat';
 import { assets as demoAssets, type Asset } from '../data/landing';
+import {
+    managementErrorMessage,
+    managementRequest,
+} from '../lib/management-client';
 import {
     getStatusColorClass,
     getStatusIconName,
@@ -103,20 +111,11 @@ function AssetCard({
     const statusStyle = getStatusStyle(asset.status);
     const assetImage = getAssetImage(asset);
 
-    const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            onSelect(asset);
-        }
-    };
-
     return (
-        <article
-            role="button"
-            tabIndex={0}
+        <button
+            type="button"
             aria-label={`Lihat detail ${asset.name}`}
             onClick={() => onSelect(asset)}
-            onKeyDown={handleKeyDown}
             className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white text-left transition-all duration-300 hover:-translate-y-1 hover:border-orange-300 hover:shadow-[0_16px_35px_rgba(23,23,23,0.09)] focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:outline-none"
         >
             {/* Image */}
@@ -164,6 +163,18 @@ function AssetCard({
                     {asset.name}
                 </h3>
 
+                {asset.condition && (
+                    <span
+                        className={`mt-3 inline-flex w-fit items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${getStatusColorClass(asset.condition)}`}
+                    >
+                        <Icon
+                            name={getStatusIconName(asset.condition)}
+                            size={14}
+                        />
+                        {asset.condition}
+                    </span>
+                )}
+
                 <div className="mt-5 mt-auto flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
                     <div className="flex min-w-0 items-center gap-2 text-xs text-gray-500">
                         <Icon
@@ -173,10 +184,13 @@ function AssetCard({
                         />
                         <span className="truncate">{asset.location}</span>
                     </div>
-
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-orange-700 px-3 py-2 text-[10px] font-semibold text-white transition group-hover:bg-orange-800">
+                        Lihat detail informasi aset
+                        <Icon name="arrow-right" size={13} />
+                    </span>
                 </div>
             </div>
-        </article>
+        </button>
     );
 }
 
@@ -195,6 +209,12 @@ function AssetDetailModal({
     isLive: boolean;
     isAdmin: boolean;
 }) {
+    const [maintenanceComplaint, setMaintenanceComplaint] =
+        useState<MaintenanceComplaint | null>(null);
+    const [maintenanceLoading, setMaintenanceLoading] = useState(false);
+    const [maintenanceError, setMaintenanceError] = useState('');
+    const [maintenanceReloadKey, setMaintenanceReloadKey] = useState(0);
+
     useEffect(() => {
         if (!asset) return;
 
@@ -212,6 +232,59 @@ function AssetDetailModal({
             window.removeEventListener('keydown', handleKeyDown);
         };
     }, [asset, onClose]);
+
+    useEffect(() => {
+        if (
+            !asset ||
+            asset.status !== 'Maintenance' ||
+            !isLive ||
+            !asset.borrowingAssetId
+        ) {
+            setMaintenanceComplaint(null);
+            setMaintenanceError('');
+            setMaintenanceLoading(false);
+            return;
+        }
+
+        let active = true;
+        setMaintenanceComplaint(null);
+        setMaintenanceError('');
+        setMaintenanceLoading(true);
+
+        managementRequest<{ complaints: MaintenanceComplaint[] }>(
+            '/api/complaints',
+        )
+            .then((response) => {
+                if (!Array.isArray(response.complaints)) {
+                    throw new Error('Data pemeliharaan aset tidak valid.');
+                }
+                if (active) {
+                    setMaintenanceComplaint(
+                        response.complaints.find(
+                            (complaint) =>
+                                complaint.assetId === asset.borrowingAssetId &&
+                                complaint.status === 'Diproses',
+                        ) ?? null,
+                    );
+                }
+            })
+            .catch((error: unknown) => {
+                if (active) {
+                    setMaintenanceError(managementErrorMessage(error));
+                }
+            })
+            .finally(() => {
+                if (active) setMaintenanceLoading(false);
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [
+        asset,
+        isLive,
+        maintenanceReloadKey,
+    ]);
 
     if (!asset) return null;
 
@@ -445,9 +518,21 @@ function AssetDetailModal({
                                             {detail.label}
                                         </p>
 
-                                        <p className="mt-1 text-sm font-semibold break-words text-gray-900">
-                                            {detail.value}
-                                        </p>
+                                        <div className="mt-1 text-sm font-semibold break-words text-gray-900">
+                                            {detail.label === 'Kondisi' ? (
+                                                <span
+                                                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${getStatusColorClass(detail.value)}`}
+                                                >
+                                                    <Icon
+                                                        name={getStatusIconName(detail.value)}
+                                                        size={14}
+                                                    />
+                                                    {detail.value}
+                                                </span>
+                                            ) : (
+                                                detail.value
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             ))}
@@ -515,6 +600,37 @@ function AssetDetailModal({
                                         </dl>
                                     </div>
                                 )}
+                            </div>
+                        )}
+
+                        {asset.borrowingProgress &&
+                            [
+                                'Diproses Peminjam',
+                                'Dipinjam',
+                                'Diproses Pengembalian',
+                            ].includes(asset.status) && (
+                                <div className="mt-5">
+                                    <AssetBorrowingDetails
+                                        progress={asset.borrowingProgress}
+                                        assetStatus={asset.status}
+                                    />
+                                </div>
+                            )}
+
+                        {isLive && asset.status === 'Maintenance' && (
+                            <div className="mt-5">
+                                <MaintenanceDetails
+                                    complaint={
+                                        maintenanceComplaint ?? undefined
+                                    }
+                                    isLoading={maintenanceLoading}
+                                    error={maintenanceError || undefined}
+                                    onRetry={() =>
+                                        setMaintenanceReloadKey(
+                                            (current) => current + 1,
+                                        )
+                                    }
+                                />
                             </div>
                         )}
 
@@ -687,7 +803,8 @@ export default function AssetCatalogSection({
 }) {
     const { props } = usePage();
     const isAuthenticated = Boolean(props.auth.user);
-    const isAdmin = props.auth.user?.role === 'admin';
+    const isAdmin =
+        props.auth.user?.role?.trim().toLowerCase() === 'admin';
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState('Semua Kategori');
     const [status, setStatus] = useState('Semua Status');

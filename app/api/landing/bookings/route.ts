@@ -9,6 +9,10 @@ import {
     type BorrowingDocument,
     type BorrowingAssetSnapshot,
 } from '@/lib/server/borrowings';
+import {
+    publicManagedUserAvatar,
+    type ManagedUserDocument,
+} from '@/lib/server/user-management';
 import { reportManagementError } from '@/lib/server/management';
 
 export const runtime = 'nodejs';
@@ -57,6 +61,32 @@ export async function GET() {
             })
             .sort({ createdAt: -1 })
             .toArray();
+        const borrowerIds = Array.from(
+            new Set(borrowings.map((borrowing) => borrowing.userId.toString())),
+        )
+            .filter(ObjectId.isValid)
+            .map((id) => new ObjectId(id));
+        const borrowerProfiles = borrowerIds.length
+            ? await db
+                  .collection<ManagedUserDocument>('users')
+                  .find(
+                      { _id: { $in: borrowerIds } },
+                      {
+                          projection: {
+                              _id: 1,
+                              avatar: 1,
+                              imageUrls: 1,
+                          },
+                      },
+                  )
+                  .toArray()
+            : [];
+        const borrowerImages = new Map(
+            borrowerProfiles.map((profile) => [
+                profile._id.toString(),
+                publicManagedUserAvatar(profile),
+            ]),
+        );
         const calendarEnds = await getBorrowingCalendarEnds(db, borrowings);
         const assetIds = Array.from(
             new Set(
@@ -83,6 +113,8 @@ export async function GET() {
 
         const bookings = borrowings.flatMap((borrowing, index) => {
             const data = displayBorrowing(borrowing);
+            const borrowerImage =
+                borrowerImages.get(borrowing.userId.toString()) ?? '';
             const start = dateOnly(data.borrowDate);
             const scheduledEnd =
                 dateOnly(data.returnDate) ||
@@ -236,6 +268,7 @@ export async function GET() {
                     assetCode: primaryAsset.code || data.code,
                     category: primaryAsset.type || data.assetType,
                     borrower: data.borrower || 'Peminjam terdaftar',
+                    borrowerImage,
                     borrowerType: data.borrowerType || '',
                     identity: '',
                     phone: '',
@@ -256,6 +289,7 @@ export async function GET() {
                             data.assetType || primaryAsset.type || 'Barang',
                         status,
                         borrower: data.borrower || 'Peminjam terdaftar',
+                        borrowerImage,
                         borrowerType: data.borrowerType || '',
                         organization: data.organization || '',
                         purpose: data.purpose || '',
@@ -270,7 +304,7 @@ export async function GET() {
                         activityPosition: data.activityPosition,
                         participantCount: data.participantCount,
                         borrowingCategory: data.borrowingCategory,
-                        hideBorrowerDetails: false,
+                        hideBorrowerDetails: true,
                         assets,
                     },
                 },

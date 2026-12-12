@@ -617,11 +617,10 @@ export default function PengembalianPage() {
                                                                                     <p className="text-gray-400">
                                                                                         Kondisi
                                                                                     </p>
-                                                                                    <p className="mt-1 font-medium text-gray-700">
-                                                                                        {
-                                                                                            asset.condition
-                                                                                        }
-                                                                                    </p>
+                                                                                    <StatusBadge
+                                                                                        status={asset.condition}
+                                                                                        className="mt-1"
+                                                                                    />
                                                                                 </div>
                                                                                 <div className="col-span-2">
                                                                                     <p className="text-gray-400">

@@ -176,17 +176,6 @@ function formatCurrency(value: number) {
     }).format(value);
 }
 
-function getConditionStyle(condition: AssetCondition) {
-    switch (condition) {
-        case 'Baik':
-            return 'text-neutral-700';
-        case 'Rusak Ringan':
-            return 'text-neutral-500';
-        case 'Rusak Berat':
-            return 'font-semibold text-neutral-900';
-    }
-}
-
 function CatalogStyleCard({
     asset,
     label,
@@ -275,9 +264,11 @@ function CatalogStyleCard({
                         </div>
                         <div>
                             <p className="text-[9px] text-neutral-400 sm:text-[11px]">Kondisi</p>
-                            <p className={`mobile-card-value mt-1 text-xs sm:text-sm ${getConditionStyle(asset.condition)}`}>
-                                {asset.condition}
-                            </p>
+                            <StatusBadge
+                                status={asset.condition}
+                                className="mt-1"
+                                iconOnlyOnMobile
+                            />
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
@@ -1659,9 +1650,10 @@ function CatalogAssetDetailModal({
                                         <p className="text-[11px] text-neutral-400">
                                             Kondisi
                                         </p>
-                                        <p className="mt-1 text-sm font-bold text-neutral-900">
-                                            {asset.condition}
-                                        </p>
+                                        <StatusBadge
+                                            status={asset.condition}
+                                            className="mt-1"
+                                        />
                                     </div>
                                 </div>
 
@@ -1687,7 +1679,14 @@ function CatalogAssetDetailModal({
                                             label="Status"
                                             value={<StatusBadge status={asset.status} />}
                                         />
-                                        <AssetDetailRow label="Kondisi" value={asset.condition} />
+                                        <AssetDetailRow
+                                            label="Kondisi"
+                                            value={
+                                                <StatusBadge
+                                                    status={asset.condition}
+                                                />
+                                            }
+                                        />
                                         <AssetDetailRow
                                             label={asset.category === 'Barang' ? 'Jumlah Barang' : 'Jumlah Ruangan'}
                                             value={asset.category === 'Barang' ? `${asset.quantity} unit` : '1 ruangan'}

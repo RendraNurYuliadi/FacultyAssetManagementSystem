@@ -1,10 +1,14 @@
 import type { ReactNode } from 'react';
+import Icon from '../Icon';
+import FallbackImage from '../FallbackImage';
 import StatusBadge from './StatusBadge';
 
 export type MaintenanceComplaint = {
     assetId: string;
     code: string;
     reporter: string;
+    reporterImage?: string;
+    reporterIdentity?: string;
     assetCode: string;
     assetName: string;
     category: string;
@@ -80,7 +84,7 @@ export default function MaintenanceDetails({
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">
-                        Detail pemeliharaan aktif
+                        Detail pemeliharaan
                     </p>
                     <h4 className="mt-1 text-sm font-bold text-neutral-900">
                         Laporan kerusakan dan jadwal maintenance
@@ -135,7 +139,28 @@ export default function MaintenanceDetails({
                             {complaint.description}
                         </p>
                         <div className="mt-4 grid gap-3 border-t border-neutral-100 pt-3 sm:grid-cols-2">
-                            <InfoRow label="Pelapor" value={complaint.reporter} />
+                            <div className="flex items-center gap-3">
+                                <FallbackImage
+                                    src={complaint.reporterImage}
+                                    fallback="profile"
+                                    alt={`Foto ${complaint.reporter}`}
+                                    className="size-10 rounded-full object-cover"
+                                />
+                                <div className="min-w-0">
+                                    <p className="text-[11px] text-neutral-500">
+                                        Pelapor
+                                    </p>
+                                    <p className="truncate text-sm font-semibold text-neutral-900">
+                                        {complaint.reporter}
+                                    </p>
+                                    {complaint.reporterIdentity && (
+                                        <p className="mt-0.5 text-xs text-neutral-500">
+                                            Identitas:{' '}
+                                            {complaint.reporterIdentity}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
                             <InfoRow
                                 label="Tanggal laporan"
                                 value={formatDateTime(complaint.reportedAt)}
@@ -150,6 +175,8 @@ export default function MaintenanceDetails({
                             />
                         </div>
                     </div>
+
+                    <MaintenanceProgress complaint={complaint} />
 
                     <div className="rounded-xl border border-amber-200/80 bg-white p-4">
                         <h5 className="text-xs font-bold uppercase tracking-wide text-neutral-800">
@@ -265,6 +292,85 @@ export default function MaintenanceDetails({
                     )}
                 </>
             )}
+        </section>
+    );
+}
+
+function MaintenanceProgress({
+    complaint,
+}: {
+    complaint: MaintenanceComplaint;
+}) {
+    const steps = ['Pengajuan', 'Penanganan', 'Selesai'];
+    const isRejected = complaint.status === 'Ditolak';
+    const activeStep =
+        complaint.status === 'Selesai'
+            ? 2
+            : complaint.status === 'Diproses'
+              ? 1
+              : 0;
+
+    return (
+        <section className="rounded-xl border border-amber-200/80 bg-white p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h5 className="text-xs font-bold uppercase tracking-wide text-neutral-800">
+                    Progres pemeliharaan
+                </h5>
+                <span className="text-[11px] text-neutral-500">
+                    Diperbarui {formatDateTime(complaint.updatedAt)}
+                </span>
+            </div>
+            {isRejected && (
+                <p className="mt-2 text-xs font-semibold text-red-700">
+                    Pengajuan dihentikan
+                </p>
+            )}
+            <ol className="mt-4 grid grid-cols-3 gap-2">
+                {steps.map((step, index) => {
+                    const completed = index < activeStep;
+                    const active = index === activeStep && !isRejected;
+                    const emphasized = completed || active;
+
+                    return (
+                        <li
+                            key={step}
+                            className="relative min-w-0 text-center"
+                        >
+                            {index < steps.length - 1 && (
+                                <span
+                                    className={`absolute left-[62%] top-2.5 h-0.5 w-[76%] ${
+                                        index < activeStep
+                                            ? 'bg-orange-400'
+                                            : 'bg-neutral-200'
+                                    }`}
+                                />
+                            )}
+                            <span
+                                className={`relative z-10 mx-auto flex size-5 items-center justify-center rounded-full text-[9px] font-bold text-white ${
+                                    emphasized
+                                        ? 'bg-orange-600'
+                                        : 'bg-neutral-300'
+                                }`}
+                            >
+                                {completed ? (
+                                    <Icon name="check" size={12} />
+                                ) : (
+                                    index + 1
+                                )}
+                            </span>
+                            <p
+                                className={`mt-2 text-[10px] font-bold ${
+                                    emphasized
+                                        ? 'text-neutral-900'
+                                        : 'text-neutral-500'
+                                }`}
+                            >
+                                {step}
+                            </p>
+                        </li>
+                    );
+                })}
+            </ol>
         </section>
     );
 }

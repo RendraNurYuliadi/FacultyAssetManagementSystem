@@ -362,9 +362,12 @@ export default function DamageReport() {
                                                     {report.description}
                                                 </p>
                                                 <p className="mt-2 text-xs text-neutral-400">
-                                                    {report.code} ·{' '}
-                                                    {report.conditionAtReport}
+                                                    {report.code}
                                                 </p>
+                                                <StatusBadge
+                                                    status={report.conditionAtReport}
+                                                    className="mt-2"
+                                                />
                                             </td>
                                             <td className="px-5 py-4">
                                                 <p className="font-medium text-neutral-800">

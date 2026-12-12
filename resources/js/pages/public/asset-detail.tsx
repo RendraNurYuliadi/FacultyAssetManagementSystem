@@ -129,7 +129,11 @@ export default function PublicAssetDetail({ code }: { code: string }) {
                                                 {label}
                                             </dt>
                                             <dd className="mt-1 text-sm font-semibold text-neutral-800">
-                                                {value}
+                                                {label === 'Kondisi' ? (
+                                                    <StatusBadge status={value} />
+                                                ) : (
+                                                    value
+                                                )}
                                             </dd>
                                         </div>
                                     ))}

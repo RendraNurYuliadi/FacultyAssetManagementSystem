@@ -40,9 +40,16 @@ export default function BorrowingRoadmap({
 }: Props) {
     const dueDate = dateOnly(returnDate) || dateOnly(end);
     const today = localDateString(new Date());
-    const activeStep = status.toLowerCase().includes('menunggu')
+    const normalizedStatus = status.toLowerCase();
+    const waitingForApproval =
+        normalizedStatus.includes('menunggu') ||
+        normalizedStatus === 'diproses peminjam';
+    const returning =
+        normalizedStatus === 'diproses pengembalian' ||
+        normalizedStatus.includes('pengembalian');
+    const activeStep = waitingForApproval
         ? 0
-        : dueDate && today > dueDate
+        : returning || (dueDate && today > dueDate)
           ? 2
           : 1;
     const steps = [

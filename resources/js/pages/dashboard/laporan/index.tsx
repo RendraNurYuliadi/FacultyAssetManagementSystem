@@ -7,6 +7,7 @@ import AccountScopeSelect from '../../../components/dashboard/AccountScopeSelect
 import Pagination from '../../../components/Pagination';
 import Icon from '../../../components/Icon';
 import type { IconName } from '../../../components/Icon';
+import StatusBadge from '../../../components/dashboard/StatusBadge';
 import {
     managementErrorMessage,
     managementRequest,
@@ -2222,7 +2223,16 @@ function ReportTable({
                                     key={column.key}
                                     className="max-w-sm whitespace-pre-wrap px-4 py-3 leading-5 text-neutral-700"
                                 >
-                                    {row.cells[column.key] ?? '-'}
+                                    {column.key === 'condition' &&
+                                    row.cells[column.key] ? (
+                                        <StatusBadge
+                                            status={String(
+                                                row.cells[column.key],
+                                            )}
+                                        />
+                                    ) : (
+                                        row.cells[column.key] ?? '-'
+                                    )}
                                 </td>
                             ))}
                         </tr>

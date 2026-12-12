@@ -7,6 +7,7 @@ import {
 } from './user-profile';
 import {
     isManagementImageUrl,
+    isExternalImageUrl,
     safeExternalImageUrls,
 } from './image-url';
 
@@ -111,6 +112,11 @@ export function displayManagedUser(user: ManagedUserDocument) {
         isManagementImageUrl(user.avatar, 'users')
             ? user.avatar
             : '';
+    const externalAvatar =
+        typeof user.avatar === 'string' &&
+        isExternalImageUrl(user.avatar)
+            ? user.avatar
+            : '';
     return {
         id: user._id.toString(),
         name: user.name,
@@ -129,10 +135,32 @@ export function displayManagedUser(user: ManagedUserDocument) {
         address: user.address ?? '',
         avatar:
             uploadedAvatar ||
+            externalAvatar ||
+            imageUrls[0] ||
             (user.avatar || user.hasAvatar
-                ? '/api/profile/avatar'
-                : imageUrls[0] || ''),
+                ? `/api/users/${user._id.toString()}/avatar`
+                : ''),
         imageUrls,
         createdAt: displayDate(user.createdAt),
     };
+}
+
+export function publicManagedUserAvatar(user: ManagedUserDocument) {
+    if (typeof user.avatar === 'string') {
+        if (
+            isManagementImageUrl(user.avatar, 'users') ||
+            isExternalImageUrl(user.avatar)
+        ) {
+            return user.avatar;
+        }
+        if (
+            /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(
+                user.avatar,
+            )
+        ) {
+            return user.avatar;
+        }
+    }
+
+    return safeExternalImageUrls(user.imageUrls, 1)[0] ?? '';
 }

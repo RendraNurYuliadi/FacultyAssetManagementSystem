@@ -224,8 +224,14 @@ export default function BookingDetailsModal({
                                             </p>
                                             <p className="mt-2 text-xs text-neutral-600">
                                                 {asset.location || 'Lokasi belum diatur'}
-                                                {asset.condition ? ` · ${asset.condition}` : ''}
                                             </p>
+                                            {asset.condition && (
+                                                <div className="mt-2">
+                                                    <StatusBadge
+                                                        status={asset.condition}
+                                                    />
+                                                </div>
+                                            )}
                                         </div>
                                     ))}
                                 </div>
@@ -278,6 +284,22 @@ export default function BookingDetailsModal({
                                         </p>
                                     </div>
                                 </div>
+                                {!booking.hideBorrowerDetails && (
+                                    <div className="mt-4 border-t border-neutral-100 pt-4">
+                                        <InfoGrid
+                                            rows={[
+                                                ['NIM / NIP / NIK', booking.identity],
+                                                ['Telepon', booking.phone],
+                                                ['Email', booking.email],
+                                                ['Fakultas', booking.faculty],
+                                                ['Program studi', booking.studyProgram],
+                                                ['Jabatan', booking.position],
+                                                ['Organisasi', booking.organization],
+                                                ['Alamat', booking.address],
+                                            ]}
+                                        />
+                                    </div>
+                                )}
                             </section>
 
                             <section className="overflow-hidden rounded-xl border border-neutral-200">

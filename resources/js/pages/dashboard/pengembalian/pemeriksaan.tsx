@@ -525,14 +525,18 @@ export default function PemeriksaanPengembalian() {
                                                         'Lokasi tidak tersedia'}{' '}
                                                     · Jumlah {asset.quantity}
                                                 </p>
-                                                <p className="mt-2 text-xs text-neutral-600">
-                                                    Kondisi tercatat:{' '}
-                                                    {asset.inspectionCondition ??
-                                                        'Belum diperiksa'}
-                                                    {asset.inspectedAt
-                                                        ? ` · ${formatDate(asset.inspectedAt)}`
-                                                        : ''}
-                                                </p>
+                                                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-neutral-600">
+                                                    Kondisi tercatat:
+                                                    {asset.inspectionCondition ? (
+                                                        <StatusBadge
+                                                            status={asset.inspectionCondition}
+                                                        />
+                                                    ) : (
+                                                        <span>Belum diperiksa</span>
+                                                    )}
+                                                    {asset.inspectedAt &&
+                                                        formatDate(asset.inspectedAt)}
+                                                </div>
                                                 {asset.inspectionNotes && (
                                                     <p className="mt-1 text-xs text-neutral-500">
                                                         Catatan:{' '}

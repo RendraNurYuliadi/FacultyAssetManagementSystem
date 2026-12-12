@@ -575,7 +575,7 @@ export default function PeminjamanIndex() {
     const { auth } = usePage<{
         auth: { user: { role: string } | null };
     }>().props;
-    const isAdmin = auth.user?.role === 'admin';
+    const isAdmin = auth.user?.role?.trim().toLowerCase() === 'admin';
     const canViewAllAccounts =
         auth.user?.role === 'admin' || auth.user?.role === 'pengelola';
     const [borrowings, setBorrowings] = useState<Borrowing[]>([]);
@@ -1786,9 +1786,11 @@ export default function PeminjamanIndex() {
                                                     <p className="text-gray-400">
                                                         Kondisi
                                                     </p>
-                                                    <p className="mt-1 font-medium text-gray-700">
-                                                        {asset.condition}
-                                                    </p>
+                                                    <StatusBadge
+                                                        status={asset.condition}
+                                                        className="mt-1"
+                                                        iconOnlyOnMobile
+                                                    />
                                                 </div>
                                                 <div className="col-span-2">
                                                     <p className="text-gray-400">
@@ -3588,10 +3590,12 @@ export default function PeminjamanIndex() {
                                                                                 'Lokasi tidak tersedia'}
                                                                         </span>
                                                                         <span className="mt-1 block text-xs text-gray-500">
-                                                                            Kondisi:{' '}
-                                                                            {asset.condition ||
-                                                                                '-'}
+                                                                            Kondisi:
                                                                         </span>
+                                                                        <StatusBadge
+                                                                            status={asset.condition}
+                                                                            className="mt-1"
+                                                                        />
                                                                         <span className="mt-1 block text-xs text-gray-500">
                                                                             Ketersediaan saat pengajuan:{' '}
                                                                             {

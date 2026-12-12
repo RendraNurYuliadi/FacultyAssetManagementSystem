@@ -87,6 +87,16 @@ export default function AssetDetailModal({ asset, onClose }: Props) {
                                 {asset.location}
                             </p>
                         </div>
+                        {asset.condition && (
+                            <div className="rounded-card border border-gray-200 p-space-lg">
+                                <p className="text-caption text-gray-500">
+                                    Kondisi Aset
+                                </p>
+                                <div className="mt-space-sm">
+                                    <StatusBadge status={asset.condition} />
+                                </div>
+                            </div>
+                        )}
                         <div className="rounded-card border border-gray-200 p-space-lg">
                             <p className="text-caption text-gray-500">
                                 Status simulasi

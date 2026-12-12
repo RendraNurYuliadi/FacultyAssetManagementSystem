@@ -107,6 +107,7 @@ export type Borrowing = {
     submittedAt: string;
     calendarEnd?: string;
     calendarRedacted?: boolean;
+    borrowerImage?: string;
     identity?: string;
     phone?: string;
     email?: string;
@@ -412,7 +413,10 @@ export function buildBookings(
                 organization: borrowing.organization ?? '',
                 responsiblePerson: borrowing.responsiblePerson ?? '',
                 responsiblePhone: borrowing.responsiblePhone ?? '',
-                borrowerImage: borrowing.documents?.photo ?? '',
+                borrowerImage:
+                    borrowing.borrowerImage ??
+                    borrowing.documents?.photo ??
+                    '',
             },
         ];
     });
@@ -1105,10 +1109,14 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                                 'Tidak tersedia'}
                                                         </p>
                                                         {asset.condition && (
-                                                            <p>
-                                                                Kondisi:{' '}
-                                                                {asset.condition}
-                                                            </p>
+                                                            <div>
+                                                                <span className="mr-1">
+                                                                    Kondisi:
+                                                                </span>
+                                                                <StatusBadge
+                                                                    status={asset.condition}
+                                                                />
+                                                            </div>
                                                         )}
                                                         {asset.summary && (
                                                             <p className="break-words">

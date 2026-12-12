@@ -185,12 +185,6 @@ const formatDate = (value: string) => {
     });
 };
 
-const conditionStyles: Record<AssetCondition, string> = {
-    Baik: 'text-neutral-700',
-    'Rusak Ringan': 'text-neutral-500',
-    'Rusak Berat': 'font-semibold text-neutral-900',
-};
-
 function Field({
     label,
     children,
@@ -218,7 +212,7 @@ export default function DataAset() {
     const { auth } = usePage<{
         auth: { user: { role: string } | null };
     }>().props;
-    const isAdmin = auth.user?.role === 'admin';
+    const isAdmin = auth.user?.role?.trim().toLowerCase() === 'admin';
     const [assets, setAssets] = useState<Asset[]>([]);
     const [items, setItems] = useState<MasterRecord[]>([]);
     const [rooms, setRooms] = useState<MasterRecord[]>([]);
@@ -782,11 +776,10 @@ export default function DataAset() {
                                                 <p className="text-[11px] text-neutral-400">
                                                     Kondisi
                                                 </p>
-                                                <p
-                                                    className={`mt-1 text-sm font-semibold ${conditionStyles[asset.condition]}`}
-                                                >
-                                                    {asset.condition}
-                                                </p>
+                                                <StatusBadge
+                                                    status={asset.condition}
+                                                    className="mt-1"
+                                                />
                                             </div>
                                         </div>
                                         <div className="flex items-center justify-between gap-3">
@@ -996,11 +989,7 @@ export default function DataAset() {
                                         </td>
 
                                         <td className="px-5 py-4">
-                                            <span
-                                                className={`text-xs font-medium ${conditionStyles[asset.condition]}`}
-                                            >
-                                                {asset.condition}
-                                            </span>
+                                            <StatusBadge status={asset.condition} />
                                         </td>
 
                                         <td className="px-5 py-4">
@@ -1061,6 +1050,11 @@ export default function DataAset() {
                                                     label="Hapus"
                                                     icon="trash-2"
                                                     tone="danger"
+                                                    disabled={
+                                                        asset.status !==
+                                                        'Tersedia'
+                                                    }
+                                                    disabledReason="Hanya aset berstatus Tersedia yang dapat dihapus."
                                                     onClick={() =>
                                                         setDeleteId(asset.id)
                                                     }
@@ -1658,9 +1652,15 @@ export default function DataAset() {
                                             {label}
                                         </p>
 
-                                        <p className="mt-1 text-sm font-semibold text-neutral-800">
-                                            {value || '-'}
-                                        </p>
+                                        <div className="mt-1 text-sm font-semibold text-neutral-800">
+                                            {label === 'Kondisi' ? (
+                                                <StatusBadge status={value} />
+                                            ) : label === 'Status Ketersediaan' ? (
+                                                <StatusBadge status={value} />
+                                            ) : (
+                                                value || '-'
+                                            )}
+                                        </div>
                                     </div>
                                 ))}
                             </div>

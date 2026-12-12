@@ -1,7 +1,22 @@
 
+export type AssetBorrowingProgress = {
+    code: string;
+    approvalStatus: string;
+    borrower: string;
+    borrowerPhoto: string;
+    borrowerType: string;
+    identity: string;
+    submittedAt: string;
+    borrowDate: string;
+    startTime: string;
+    returnDate: string;
+    endTime: string;
+};
+
 export type Asset = {
     id: number;
     borrowingAssetId?: string;
+    borrowingProgress?: AssetBorrowingProgress | null;
     name: string;
     category: string;
     location: string;

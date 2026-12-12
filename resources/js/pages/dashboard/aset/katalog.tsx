@@ -13,6 +13,7 @@ import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCa
 import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
 import AssetClassificationBadge from '../../../components/dashboard/AssetClassificationBadge';
 import AssetQrCode from '../../../components/dashboard/AssetQrCode';
+import AssetBorrowingDetails from '../../../components/dashboard/AssetBorrowingDetails';
 import MaintenanceDetails, {
     type MaintenanceComplaint,
 } from '../../../components/dashboard/MaintenanceDetails';
@@ -28,6 +29,7 @@ import {
     getAdaptiveAssetCardClass,
     getAdaptiveAssetGridClass,
 } from '../../../lib/asset-grid';
+import type { AssetBorrowingProgress } from '../../../data/landing';
 
 type AssetCategory = 'Barang' | 'Ruangan';
 type AssetCondition = 'Baik' | 'Rusak Ringan' | 'Rusak Berat';
@@ -110,6 +112,7 @@ type Asset = {
     createdAt: string;
     source: AssetSource | null;
     location: AssetLocation | null;
+    borrowingProgress?: AssetBorrowingProgress | null;
 };
 
 const PAGE_SIZE = CARD_GRID_PAGE_SIZE;
@@ -139,22 +142,11 @@ function getAssetTypeName(asset: Asset) {
     return asset.source?.name || asset.name;
 }
 
-const getConditionStyle = (condition: AssetCondition) => {
-    switch (condition) {
-        case 'Baik':
-            return 'text-neutral-700';
-        case 'Rusak Ringan':
-            return 'text-neutral-500';
-        case 'Rusak Berat':
-            return 'text-neutral-900 font-semibold';
-    }
-};
-
 export default function KatalogAset() {
     const { auth } = usePage<{
         auth: { user: { role: string } | null };
     }>().props;
-    const isAdmin = auth.user?.role === 'admin';
+    const isAdmin = auth.user?.role?.trim().toLowerCase() === 'admin';
     const [assets, setAssets] = useState<Asset[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
@@ -588,20 +580,25 @@ export default function KatalogAset() {
 
                                         <div className="min-w-0">
                                             <p className="text-[9px] text-neutral-400 sm:text-[11px]">Kondisi</p>
-                                            <p className={`mobile-card-value mt-1 break-words text-xs font-semibold ${getConditionStyle(asset.condition)} sm:text-sm`}>
-                                                {asset.condition}
-                                            </p>
+                                            <StatusBadge
+                                                status={asset.condition}
+                                                className="mt-1"
+                                                iconOnlyOnMobile
+                                            />
                                         </div>
                                     </div>
 
-                                    <div className="flex items-center justify-between gap-3">
+                                    <div className="flex flex-wrap items-end justify-between gap-3">
                                         <div className="min-w-0">
                                             <p className="text-[9px] text-neutral-400 sm:text-[11px]">Lokasi</p>
                                             <p className="mt-1 truncate text-xs font-medium text-neutral-700">
                                                 {getLocationName(asset)}
                                             </p>
                                         </div>
-
+                                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-2 text-[9px] font-semibold text-orange-800 transition group-hover:border-orange-300 group-hover:bg-orange-100 sm:text-[10px]">
+                                            Lihat detail informasi aset
+                                            <Icon name="arrow-right" size={12} />
+                                        </span>
                                     </div>
                                 </div>
                             </button>
@@ -733,9 +730,10 @@ export default function KatalogAset() {
                                         </div>
                                         <div className="rounded-xl border border-neutral-200 p-3">
                                             <p className="text-[11px] text-neutral-400">Kondisi</p>
-                                            <p className={`mt-1 text-sm font-bold ${getConditionStyle(selectedAsset.condition)}`}>
-                                                {selectedAsset.condition}
-                                            </p>
+                                            <StatusBadge
+                                                status={selectedAsset.condition}
+                                                className="mt-1"
+                                            />
                                         </div>
                                     </div>
 
@@ -754,6 +752,15 @@ export default function KatalogAset() {
                                                     (current) => current + 1,
                                                 )
                                             }
+                                        />
+                                    )}
+
+                                    {selectedAsset.borrowingProgress && (
+                                        <AssetBorrowingDetails
+                                            progress={
+                                                selectedAsset.borrowingProgress
+                                            }
+                                            assetStatus={selectedAsset.status}
                                         />
                                     )}
 
@@ -779,7 +786,14 @@ export default function KatalogAset() {
                                                 label="Status"
                                                 value={<StatusBadge status={selectedAsset.status} />}
                                             />
-                                            <DetailRow label="Kondisi" value={selectedAsset.condition} />
+                                            <DetailRow
+                                                label="Kondisi"
+                                                value={
+                                                    <StatusBadge
+                                                        status={selectedAsset.condition}
+                                                    />
+                                                }
+                                            />
                                             <DetailRow
                                                 label={selectedAsset.category === 'Barang' ? 'Jumlah Barang' : 'Jumlah Ruangan'}
                                                 value={selectedAsset.category === 'Barang' ? `${selectedAsset.quantity} unit` : '1 ruangan'}

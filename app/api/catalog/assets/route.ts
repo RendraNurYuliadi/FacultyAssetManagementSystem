@@ -11,6 +11,14 @@ import {
     isManagementImageUrl,
     reportManagementError,
 } from '@/lib/server/management';
+import {
+    ensureBorrowingApprovalStatuses,
+    type BorrowingDocument,
+} from '@/lib/server/borrowings';
+import {
+    displayManagedUser,
+    type ManagedUserDocument,
+} from '@/lib/server/user-management';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -64,6 +72,20 @@ type CatalogLocationDocument = {
     images?: string[];
     createdAt?: Date | string;
     updatedAt?: Date | string;
+};
+
+type AssetBorrowingProgress = {
+    code: string;
+    approvalStatus: string;
+    borrower: string;
+    borrowerPhoto: string;
+    borrowerType: string;
+    identity: string;
+    submittedAt: string;
+    borrowDate: string;
+    startTime: string;
+    returnDate: string;
+    endTime: string;
 };
 
 function safeImages(value: unknown, collection: 'items' | 'rooms' | 'locations') {
@@ -154,6 +176,121 @@ async function GETHandler(_request: Request) {
         const locationById = new Map(
             locations.map((location) => [location._id.toString(), location]),
         );
+        const assetsWithBorrowingProgress = assets.filter((asset) =>
+            [
+                'Diproses Peminjam',
+                'Dipinjam',
+                'Diproses Pengembalian',
+            ].includes(asset.status),
+        );
+        const borrowingByAssetId = new Map<string, BorrowingDocument>();
+
+        if (assetsWithBorrowingProgress.length) {
+            const borrowings =
+                db.collection<BorrowingDocument>('borrowings');
+            await ensureBorrowingApprovalStatuses(borrowings);
+            const assetIds = assetsWithBorrowingProgress.map((asset) =>
+                asset._id.toString(),
+            );
+            const activeBorrowings = await borrowings
+                .find(
+                    {
+                        approvalStatus: {
+                            $in: ['Menunggu Persetujuan', 'Disetujui'],
+                        },
+                        'assets.id': { $in: assetIds },
+                    },
+                    {
+                        projection: {
+                            code: 1,
+                            approvalStatus: 1,
+                            userId: 1,
+                            borrower: 1,
+                            borrowerType: 1,
+                            identity: 1,
+                            submittedAt: 1,
+                            borrowDate: 1,
+                            startTime: 1,
+                            returnDate: 1,
+                            endTime: 1,
+                            assets: 1,
+                            documents: 1,
+                        },
+                    },
+                )
+                .sort({ createdAt: -1 })
+                .toArray();
+            const assetsById = new Map(
+                assetsWithBorrowingProgress.map((asset) => [
+                    asset._id.toString(),
+                    asset,
+                ]),
+            );
+
+            for (const borrowing of activeBorrowings) {
+                for (const borrowingAsset of borrowing.assets ?? []) {
+                    const asset = assetsById.get(borrowingAsset.id);
+                    if (
+                        !asset ||
+                        borrowingByAssetId.has(asset._id.toString())
+                    ) {
+                        continue;
+                    }
+
+                    const expectedApprovalStatus =
+                        asset.status === 'Diproses Peminjam'
+                            ? 'Menunggu Persetujuan'
+                            : 'Disetujui';
+                    if (
+                        borrowing.approvalStatus !== expectedApprovalStatus
+                    ) {
+                        continue;
+                    }
+
+                    borrowingByAssetId.set(
+                        asset._id.toString(),
+                        borrowing,
+                    );
+                }
+            }
+        }
+        const borrowerIds = Array.from(
+            new Set(
+                Array.from(borrowingByAssetId.values()).map((borrowing) =>
+                    borrowing.userId.toString(),
+                ),
+            ),
+        )
+            .filter(ObjectId.isValid)
+            .map((id) => new ObjectId(id));
+        const borrowerProfiles = borrowerIds.length
+            ? await db
+                  .collection<ManagedUserDocument>('users')
+                  .find(
+                      { _id: { $in: borrowerIds } },
+                      {
+                          projection: {
+                              _id: 1,
+                              name: 1,
+                              email: 1,
+                              role: 1,
+                              borrower_type: 1,
+                              identity_number: 1,
+                              avatar: 1,
+                              imageUrls: 1,
+                              hasAvatar: 1,
+                          },
+                      },
+                  )
+                  .toArray()
+            : [];
+        const borrowerProfilesById = new Map(
+            borrowerProfiles.map((profile) => [
+                profile._id.toString(),
+                displayManagedUser(profile),
+            ]),
+        );
+        const isManager = user.role === 'admin' || user.role === 'pengelola';
 
         return NextResponse.json({
             assets: assets.map((asset) => {
@@ -191,6 +328,44 @@ async function GETHandler(_request: Request) {
                     description: display.description,
                     images: display.images,
                     createdAt: display.createdAt,
+                    borrowingProgress: (() => {
+                        const borrowing = borrowingByAssetId.get(
+                            asset._id.toString(),
+                        );
+                        if (!borrowing) return null;
+                        if (!borrowing.approvalStatus) {
+                            throw new Error(
+                                'Status peminjaman aktif tidak tersedia.',
+                            );
+                        }
+
+                        const borrower =
+                            borrowerProfilesById.get(
+                                borrowing.userId.toString(),
+                            );
+                        return {
+                            code: borrowing.code,
+                            approvalStatus: borrowing.approvalStatus,
+                            borrower: borrowing.borrower,
+                            borrowerPhoto:
+                                borrower?.avatar ?? '',
+                            borrowerType:
+                                borrower?.borrowerType ||
+                                borrowing.borrowerType ||
+                                '',
+                            identity:
+                                isManager ||
+                                borrowing.userId.toString() === user.id
+                                    ? borrower?.identityNumber ||
+                                      borrowing.identity
+                                    : '',
+                            submittedAt: borrowing.submittedAt,
+                            borrowDate: borrowing.borrowDate,
+                            startTime: borrowing.startTime,
+                            returnDate: borrowing.returnDate,
+                            endTime: borrowing.endTime,
+                        };
+                    })(),
                     source: item
                         ? itemDetails(item)
                         : room

@@ -8,6 +8,10 @@ import {
     type BorrowingDocument,
 } from '@/lib/server/borrowings';
 import { getBorrowingCalendarEnds } from '@/lib/server/borrowing-calendar';
+import {
+    displayManagedUser,
+    type ManagedUserDocument,
+} from '@/lib/server/user-management';
 import { reportManagementError } from '@/lib/server/management';
 
 export const runtime = 'nodejs';
@@ -16,15 +20,15 @@ export const dynamic = 'force-dynamic';
 function publicCalendarBorrowing(
     borrowing: BorrowingDocument,
     calendarEnd: string,
+    borrowerImage: string,
 ) {
     const data = displayBorrowing(borrowing);
     return {
         ...data,
         calendarEnd,
         calendarRedacted: true,
-        borrower: 'Peminjam lain',
+        borrowerImage,
         identity: '',
-        borrowerType: '',
         phone: '',
         email: '',
         faculty: '',
@@ -87,18 +91,55 @@ export async function GET() {
             })
             .sort({ createdAt: -1 })
             .toArray();
+        const borrowerIds = Array.from(
+            new Set(borrowings.map((borrowing) => borrowing.userId.toString())),
+        )
+            .filter(ObjectId.isValid)
+            .map((id) => new ObjectId(id));
+        const borrowerProfiles = borrowerIds.length
+            ? await db
+                  .collection<ManagedUserDocument>('users')
+                  .find(
+                      { _id: { $in: borrowerIds } },
+                      {
+                          projection: {
+                              _id: 1,
+                              name: 1,
+                              email: 1,
+                              role: 1,
+                              avatar: 1,
+                              imageUrls: 1,
+                              hasAvatar: 1,
+                          },
+                      },
+                  )
+                  .toArray()
+            : [];
+        const borrowerImages = new Map(
+            borrowerProfiles.map((profile) => [
+                profile._id.toString(),
+                displayManagedUser(profile).avatar,
+            ]),
+        );
         const calendarEnds = await getBorrowingCalendarEnds(db, borrowings);
 
         return NextResponse.json({
             borrowings: borrowings.map((borrowing) => {
                 const calendarEnd =
                     calendarEnds.get(borrowing._id.toString()) ?? '';
+                const borrowerImage =
+                    borrowerImages.get(borrowing.userId.toString()) ?? '';
                 return user.role === 'peminjam' &&
                     !borrowing.userId.equals(userId)
-                    ? publicCalendarBorrowing(borrowing, calendarEnd)
+                    ? publicCalendarBorrowing(
+                          borrowing,
+                          calendarEnd,
+                          borrowerImage,
+                      )
                     : {
                           ...displayBorrowing(borrowing),
                           calendarEnd,
+                          borrowerImage,
                           isCurrentUser: borrowing.userId.equals(userId),
                       };
             }),

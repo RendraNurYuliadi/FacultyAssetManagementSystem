@@ -650,9 +650,14 @@ export default function PersetujuanPeminjaman() {
                                                         ? ` · ${asset.location}`
                                                         : ''}
                                                 </p>
-                                                <p className="mt-1 text-xs text-neutral-500">
-                                                    Kondisi: {asset.condition}
-                                                </p>
+                                                <div className="mt-2 flex flex-wrap items-center gap-2">
+                                                    <span className="text-xs text-neutral-500">
+                                                        Kondisi:
+                                                    </span>
+                                                    <StatusBadge
+                                                        status={asset.condition}
+                                                    />
+                                                </div>
                                                 <p className="mt-1 text-xs text-neutral-500">
                                                     Ketersediaan saat pengajuan:{' '}
                                                     {asset.availableQuantity}

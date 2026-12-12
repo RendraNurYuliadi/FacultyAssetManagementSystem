@@ -43,6 +43,7 @@ type CatalogResponseAsset = {
     fundingSource: string;
     description: string;
     images: string[];
+    borrowingProgress: Asset['borrowingProgress'];
     source: LandingSource | null;
     location: (LandingLocation & { id?: string }) | null;
 };
@@ -80,6 +81,7 @@ function mapLandingAsset(asset: CatalogResponseAsset, index: number): Asset {
             '',
         code: asset.code,
         images: asset.images,
+        borrowingProgress: asset.borrowingProgress,
         source,
         locationDetails: location,
     };

@@ -7,6 +7,7 @@ type Props = {
     onClick: () => void;
     tone?: 'neutral' | 'duplicate' | 'info' | 'warning' | 'danger' | 'success';
     disabled?: boolean;
+    disabledReason?: string;
 };
 
 const toneStyles = {
@@ -29,11 +30,12 @@ export default function CrudActionButton({
     onClick,
     tone = 'neutral',
     disabled = false,
+    disabledReason,
 }: Props) {
     return (
         <button
             type="button"
-            title={label}
+            title={disabled && disabledReason ? disabledReason : label}
             aria-label={label}
             onClick={onClick}
             disabled={disabled}

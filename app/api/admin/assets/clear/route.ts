@@ -1,5 +1,6 @@
 import { withActivity } from '@/lib/server/activity';
 import { NextResponse } from 'next/server';
+import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/server/db';
 import {
     requireAdmin,
@@ -17,6 +18,12 @@ import {
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+type ActiveComplaintDocument = {
+    _id: ObjectId;
+    assetId: string;
+    status: 'Menunggu' | 'Diproses' | 'Selesai' | 'Ditolak';
+};
 
 async function DELETEHandler(request: Request) {
     try {
@@ -55,17 +62,23 @@ async function DELETEHandler(request: Request) {
             },
             { projection: { _id: 1 } },
         );
-        const assetInUse = existingAssets.some(
-            (asset) =>
-                asset.status === 'Diproses Peminjam' ||
-                asset.status === 'Dipinjam' ||
-                asset.status === 'Diproses Pengembalian',
+        const activeComplaint = await db
+            .collection<ActiveComplaintDocument>('complaints')
+            .findOne(
+                {
+                    assetId: { $in: assetIds },
+                    status: { $in: ['Menunggu', 'Diproses'] },
+                },
+                { projection: { _id: 1 } },
+            );
+        const unavailableAsset = existingAssets.some(
+            (asset) => asset.status !== 'Tersedia',
         );
-        if (pendingBorrowing || assetInUse) {
+        if (pendingBorrowing || activeComplaint || unavailableAsset) {
             return NextResponse.json(
                 {
                     message:
-                        'Aset tidak dapat dibersihkan karena masih digunakan oleh pengajuan aktif atau berstatus diproses/dipinjam.',
+                        'Semua aset harus berstatus Tersedia dan tidak memiliki pengajuan peminjaman atau kerusakan aktif agar dapat dibersihkan.',
                 },
                 { status: 409 },
             );
@@ -73,6 +86,7 @@ async function DELETEHandler(request: Request) {
 
         const result = await assets.deleteMany({
             _id: { $in: existingAssets.map((asset) => asset._id) },
+            status: 'Tersedia',
         });
 
         return NextResponse.json({ deletedCount: result.deletedCount });

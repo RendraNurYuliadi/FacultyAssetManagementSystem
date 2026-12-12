@@ -658,11 +658,27 @@ export default function BookingCalendarSection() {
 
                                             <div className="space-y-4 p-4">
                                                 {booking.publicView ? (
-                                                    <p className="rounded-xl bg-gray-50 p-3 text-xs leading-5 text-gray-600">
-                                                        Identitas peminjam
-                                                        disembunyikan pada
-                                                        kalender publik.
-                                                    </p>
+                                                    <div className="flex items-center gap-3 rounded-xl bg-gray-50 p-3">
+                                                        <FallbackImage
+                                                            src={booking.borrowerImage}
+                                                            fallback="profile"
+                                                            alt={`Foto ${booking.borrower}`}
+                                                            className="size-10 rounded-full object-cover"
+                                                        />
+                                                        <div className="min-w-0">
+                                                            <p className="text-[10px] font-bold tracking-widest text-gray-400 uppercase">
+                                                                Peminjam
+                                                            </p>
+                                                            <p className="truncate text-sm font-bold text-gray-900">
+                                                                {booking.borrower}
+                                                            </p>
+                                                            {booking.borrowerType && (
+                                                                <p className="mt-0.5 truncate text-xs text-gray-500">
+                                                                    {booking.borrowerType}
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    </div>
                                                 ) : (
                                                     <>
                                                 {/* BORROWER */}

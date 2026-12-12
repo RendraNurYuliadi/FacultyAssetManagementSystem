@@ -81,6 +81,24 @@ export default function DataPemeliharaan() {
                 if (!active) return;
                 setComplaints(result.complaints);
                 setCanManage(result.canManage);
+                const params = new URLSearchParams(window.location.search);
+                const complaintId = params.get('complaintId');
+                if (complaintId) {
+                    const target = result.complaints.find(
+                        (complaint) =>
+                            complaint.id === complaintId &&
+                            complaint.status === 'Diproses',
+                    );
+                    if (result.canManage && target) openCase(target);
+
+                    params.delete('complaintId');
+                    const query = params.toString();
+                    window.history.replaceState(
+                        window.history.state,
+                        '',
+                        `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`,
+                    );
+                }
             })
             .catch((cause: unknown) => {
                 if (active) setLoadError(managementErrorMessage(cause));
@@ -308,12 +326,13 @@ export default function DataPemeliharaan() {
                                         {item.description}
                                     </p>
                                     <div className="mt-4 grid gap-1 rounded-lg bg-neutral-50 p-2 text-[10px] sm:gap-2 sm:p-3 sm:text-sm sm:grid-cols-2">
-                                        <p className="text-neutral-600">
+                                        <div className="text-neutral-600">
                                             Kondisi awal:{' '}
-                                            <span className="font-semibold text-neutral-800">
-                                                {item.conditionAtReport}
-                                            </span>
-                                        </p>
+                                            <StatusBadge
+                                                status={item.conditionAtReport}
+                                                className="align-middle"
+                                            />
+                                        </div>
                                         <p className="text-neutral-600">
                                             Dilaporkan:{' '}
                                             <span className="font-semibold text-neutral-800">

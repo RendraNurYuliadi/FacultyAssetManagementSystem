@@ -1,6 +1,9 @@
 import type { IconName } from '../components/Icon';
 
 const statusColorClasses: Record<string, string> = {
+    Baik: 'bg-green-50 text-green-800 border-green-200',
+    'Rusak Ringan': 'bg-yellow-50 text-yellow-800 border-yellow-200',
+    'Rusak Berat': 'bg-red-50 text-red-800 border-red-200',
     Rendah: 'bg-yellow-50 text-yellow-800 border-yellow-200',
     Sedang: 'bg-orange-50 text-orange-800 border-orange-200',
     Darurat: 'bg-red-50 text-red-800 border-red-200',
@@ -33,6 +36,9 @@ export function getStatusColorClass(status: string) {
 }
 
 const statusDotClasses: Record<string, string> = {
+    Baik: 'bg-green-500',
+    'Rusak Ringan': 'bg-yellow-500',
+    'Rusak Berat': 'bg-red-500',
     Dibatalkan: 'bg-red-500',
     Ditolak: 'bg-red-500',
     'Tidak Disetujui': 'bg-red-500',
@@ -62,6 +68,9 @@ export function getStatusDotClass(status: string) {
 }
 
 const statusIconNames: Record<string, IconName> = {
+    Baik: 'check-circle',
+    'Rusak Ringan': 'alert-circle',
+    'Rusak Berat': 'x-circle',
     Dibatalkan: 'x-circle',
     Ditolak: 'x-circle',
     'Tidak Disetujui': 'x-circle',

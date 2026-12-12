@@ -1,7 +1,10 @@
 import type { Asset } from '../data/landing';
 import Icon from './Icon';
 import FallbackImage from './FallbackImage';
-import { getStatusIconName } from '../lib/status-colors';
+import {
+    getStatusColorClass,
+    getStatusIconName,
+} from '../lib/status-colors';
 
 type Props = {
     asset: Asset;
@@ -110,7 +113,17 @@ export default function AssetCard({ asset, onSelect }: Props) {
                     <Icon name="map-pin" size={14} />
                     {asset.location}
                 </p>
-
+                {asset.condition && (
+                    <span
+                        className={`mt-space-md inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${getStatusColorClass(asset.condition)}`}
+                    >
+                        <Icon
+                            name={getStatusIconName(asset.condition)}
+                            size={14}
+                        />
+                        {asset.condition}
+                    </span>
+                )}
             </div>
         </button>
     );

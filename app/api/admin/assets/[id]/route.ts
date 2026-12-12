@@ -14,6 +14,10 @@ import {
 } from '@/lib/server/management';
 import { getDb } from '@/lib/server/db';
 import { getLocationDisplay } from '@/lib/server/locations';
+import {
+    ensureBorrowingApprovalStatuses,
+    type BorrowingDocument,
+} from '@/lib/server/borrowings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -131,9 +135,55 @@ async function DELETEHandler(_request: Request, { params }: RouteContext) {
         if (!existing) {
             return errorResponse('Aset tidak ditemukan.', 404);
         }
-        const result = await assets.deleteOne({ _id: assetId });
+        if (existing.status !== 'Tersedia') {
+            return errorResponse(
+                'Aset hanya dapat dihapus jika berstatus Tersedia.',
+                409,
+            );
+        }
+
+        const borrowings =
+            db.collection<BorrowingDocument>('borrowings');
+        await ensureBorrowingApprovalStatuses(borrowings);
+        const pendingBorrowing = await borrowings.findOne(
+            {
+                approvalStatus: 'Menunggu Persetujuan',
+                'assets.id': id,
+            },
+            { projection: { _id: 1 } },
+        );
+        if (pendingBorrowing) {
+            return errorResponse(
+                'Aset tidak dapat dihapus karena masih memiliki pengajuan peminjaman aktif.',
+                409,
+            );
+        }
+
+        const activeComplaint = await db
+            .collection('complaints')
+            .findOne(
+                {
+                    assetId: id,
+                    status: { $in: ['Menunggu', 'Diproses'] },
+                },
+                { projection: { _id: 1 } },
+            );
+        if (activeComplaint) {
+            return errorResponse(
+                'Aset tidak dapat dihapus karena masih memiliki pengajuan kerusakan aktif.',
+                409,
+            );
+        }
+
+        const result = await assets.deleteOne({
+            _id: assetId,
+            status: 'Tersedia',
+        });
         if (result.deletedCount === 0) {
-            return errorResponse('Aset tidak ditemukan.', 404);
+            return errorResponse(
+                'Status aset berubah. Muat ulang data sebelum mencoba menghapusnya.',
+                409,
+            );
         }
         return NextResponse.json({ deleted: true });
     } catch (error) {

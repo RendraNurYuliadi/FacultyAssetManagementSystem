@@ -11,7 +11,10 @@ import {
 } from '@/lib/server/assets';
 import { getDb } from '@/lib/server/db';
 import { reportManagementError } from '@/lib/server/management';
-import type { ManagedUserDocument } from '@/lib/server/user-management';
+import {
+    displayManagedUser,
+    type ManagedUserDocument,
+} from '@/lib/server/user-management';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -189,21 +192,63 @@ async function GETHandler(_request: Request) {
         await ensureComplaintPriorities(complaintCollection);
         const [complaints, assetDocuments] = await Promise.all([
             complaintCollection
-                .find(manager ? {} : { userId })
+                .find({})
                 .sort({ reportedAt: -1 })
                 .toArray(),
             db.collection<AssetDocument>('assets').find({}).toArray(),
         ]);
+        const reporterIds = Array.from(
+            new Set(complaints.map((complaint) => complaint.userId.toString())),
+        )
+            .filter(ObjectId.isValid)
+            .map((id) => new ObjectId(id));
+        const reporterProfiles = reporterIds.length
+            ? await db
+                  .collection<ManagedUserDocument>('users')
+                  .find(
+                      { _id: { $in: reporterIds } },
+                      {
+                          projection: {
+                              _id: 1,
+                              name: 1,
+                              email: 1,
+                              role: 1,
+                              identity_number: 1,
+                              avatar: 1,
+                              imageUrls: 1,
+                              hasAvatar: 1,
+                          },
+                      },
+                  )
+                  .toArray()
+            : [];
+        const reportersById = new Map(
+            reporterProfiles.map((profile) => [
+                profile._id.toString(),
+                displayManagedUser(profile),
+            ]),
+        );
         const assetDisplays = await listAssetDisplays(db, assetDocuments);
 
         return NextResponse.json({
             canManage: manager,
-            complaints: complaints.map((complaint) =>
-                displayComplaint(
-                    complaint,
-                    manager || complaint.userId.equals(userId),
-                ),
-            ),
+            complaints: complaints.map((complaint) => {
+                const canViewReporterIdentity =
+                    manager || complaint.userId.equals(userId);
+                const reporter = reportersById.get(
+                    complaint.userId.toString(),
+                );
+                return {
+                    ...displayComplaint(
+                        complaint,
+                        canViewReporterIdentity,
+                    ),
+                    reporterImage: reporter?.avatar ?? '',
+                    reporterIdentity: canViewReporterIdentity
+                        ? reporter?.identityNumber ?? ''
+                        : '',
+                };
+            }),
             reportableAssets: assetDisplays
                 .filter(
                     (asset) =>
