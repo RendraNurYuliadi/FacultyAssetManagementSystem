@@ -23,6 +23,7 @@ type ComplaintHistory = {
     id: string;
     code: string;
     title: string;
+    priority: 'Rendah' | 'Sedang' | 'Darurat';
     reporter: string;
     assetCode: string;
     assetName: string;
@@ -260,6 +261,9 @@ export default function PengaduanRiwayat() {
                                                 </h3>
                                                 <StatusBadge
                                                     status={complaint.status}
+                                                />
+                                                <StatusBadge
+                                                    status={complaint.priority}
                                                 />
                                             </div>
                                             <p className="mt-1 text-xs text-neutral-500">

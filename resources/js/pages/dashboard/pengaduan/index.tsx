@@ -27,7 +27,7 @@ import {
 } from '../../../lib/asset-grid';
 
 type ComplaintStatus = 'Menunggu' | 'Diproses' | 'Selesai' | 'Ditolak';
-type ComplaintPriority = 'Rendah' | 'Sedang' | 'Tinggi' | 'Darurat';
+type ComplaintPriority = 'Rendah' | 'Sedang' | 'Darurat';
 type AssetCondition = 'Baik' | 'Rusak Ringan' | 'Rusak Berat';
 
 type MaintenanceSchedule = {
@@ -976,7 +976,6 @@ export default function PengaduanIndex() {
                                 >
                                     <option>Rendah</option>
                                     <option>Sedang</option>
-                                    <option>Tinggi</option>
                                     <option>Darurat</option>
                                 </select>
                             </label>

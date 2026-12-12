@@ -56,7 +56,10 @@ function displayComplaint(complaint: ComplaintDocument) {
         category: complaint.category,
         location: complaint.location,
         conditionAtReport: complaint.conditionAtReport,
-        priority: complaint.priority,
+        priority:
+            complaint.priority === 'Tinggi'
+                ? 'Darurat'
+                : complaint.priority,
         status: complaint.status,
         title: complaint.title,
         description: complaint.description,

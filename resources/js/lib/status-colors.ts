@@ -1,6 +1,9 @@
 import type { IconName } from '../components/Icon';
 
 const statusColorClasses: Record<string, string> = {
+    Rendah: 'bg-yellow-50 text-yellow-800 border-yellow-200',
+    Sedang: 'bg-orange-50 text-orange-800 border-orange-200',
+    Darurat: 'bg-red-50 text-red-800 border-red-200',
     Dibatalkan: 'bg-red-50 text-red-800 border-red-200',
     Ditolak: 'bg-red-50 text-red-800 border-red-200',
     'Tidak Disetujui': 'bg-red-50 text-red-800 border-red-200',

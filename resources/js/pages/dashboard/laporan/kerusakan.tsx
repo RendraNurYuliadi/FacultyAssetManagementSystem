@@ -11,7 +11,7 @@ import {
 } from '../../../lib/management-client';
 
 type ComplaintStatus = 'Menunggu' | 'Diproses' | 'Selesai' | 'Ditolak';
-type ComplaintPriority = 'Rendah' | 'Sedang' | 'Tinggi' | 'Darurat';
+type ComplaintPriority = 'Rendah' | 'Sedang' | 'Darurat';
 
 const PAGE_SIZE = 10;
 
@@ -285,7 +285,6 @@ export default function DamageReport() {
                                 <option>Semua</option>
                                 <option>Rendah</option>
                                 <option>Sedang</option>
-                                <option>Tinggi</option>
                                 <option>Darurat</option>
                             </select>
                             <select

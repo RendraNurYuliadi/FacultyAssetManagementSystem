@@ -10,7 +10,7 @@ import {
 } from '../../../lib/management-client';
 
 type ComplaintStatus = 'Menunggu' | 'Diproses' | 'Selesai' | 'Ditolak';
-type ComplaintPriority = 'Rendah' | 'Sedang' | 'Tinggi' | 'Darurat';
+type ComplaintPriority = 'Rendah' | 'Sedang' | 'Darurat';
 
 type MaintenanceSchedule = {
     startDate: string;
@@ -189,12 +189,11 @@ export default function DataPemeliharaan() {
             description: 'Perlu jadwal kerja',
         },
         {
-            label: 'Prioritas Tinggi',
+            label: 'Prioritas Darurat',
             value: complaints.filter(
                 (item) =>
                     item.status === 'Diproses' &&
-                    (item.priority === 'Tinggi' ||
-                        item.priority === 'Darurat'),
+                    item.priority === 'Darurat',
             ).length,
             icon: 'alert-circle' as const,
             description: 'Butuh prioritas',
@@ -341,8 +340,9 @@ export default function DataPemeliharaan() {
                                         <button
                                             type="button"
                                             onClick={() => openCase(item)}
-                                            className="rounded-lg bg-neutral-900 px-3 py-2 text-sm font-semibold text-white hover:bg-neutral-700"
+                                            className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800 transition hover:bg-green-100"
                                         >
+                                            <Icon name="refresh-cw" size={14} />
                                             Perbarui progres
                                         </button>
                                     </div>

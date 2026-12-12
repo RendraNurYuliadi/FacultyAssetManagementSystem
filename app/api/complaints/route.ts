@@ -1,7 +1,7 @@
 import { withActivity } from '@/lib/server/activity';
 import { randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { ObjectId } from 'mongodb';
+import { ObjectId, type Collection } from 'mongodb';
 import { getSessionUser } from '@/lib/server/auth';
 import {
     ensureAssetDataModel,
@@ -17,7 +17,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 type ComplaintStatus = 'Menunggu' | 'Diproses' | 'Selesai' | 'Ditolak';
-type ComplaintPriority = 'Rendah' | 'Sedang' | 'Tinggi' | 'Darurat';
+type ComplaintPriority = 'Rendah' | 'Sedang' | 'Darurat';
+type StoredComplaintPriority = ComplaintPriority | 'Tinggi';
 
 type ComplaintHistoryEvent = {
     status: ComplaintStatus;
@@ -52,7 +53,7 @@ export type ComplaintDocument = {
     category: string;
     location: string;
     conditionAtReport: AssetCondition;
-    priority: ComplaintPriority;
+    priority: StoredComplaintPriority;
     status: ComplaintStatus;
     title: string;
     description: string;
@@ -68,9 +69,29 @@ function isComplaintPriority(value: string): value is ComplaintPriority {
     return (
         value === 'Rendah' ||
         value === 'Sedang' ||
-        value === 'Tinggi' ||
         value === 'Darurat'
     );
+}
+
+let complaintPriorityMigration: Promise<void> | null = null;
+
+async function ensureComplaintPriorities(
+    complaints: Collection<ComplaintDocument>,
+) {
+    if (!complaintPriorityMigration) {
+        complaintPriorityMigration = complaints
+            .updateMany(
+                { priority: 'Tinggi' },
+                { $set: { priority: 'Darurat' } },
+            )
+            .then(() => undefined)
+            .catch((error: unknown) => {
+                complaintPriorityMigration = null;
+                throw error;
+            });
+    }
+
+    await complaintPriorityMigration;
 }
 
 function errorResponse(message: string, status = 422) {
@@ -103,7 +124,10 @@ function displayComplaint(
         category: complaint.category,
         location: complaint.location,
         conditionAtReport: complaint.conditionAtReport,
-        priority: complaint.priority,
+        priority:
+            complaint.priority === 'Tinggi'
+                ? 'Darurat'
+                : complaint.priority,
         status: complaint.status,
         title: complaint.title,
         description: complaint.description,
@@ -160,9 +184,11 @@ async function GETHandler(_request: Request) {
         await ensureAssetDataModel(db);
         const manager = isManager(user.role);
         const userId = new ObjectId(user.id);
+        const complaintCollection =
+            db.collection<ComplaintDocument>('complaints');
+        await ensureComplaintPriorities(complaintCollection);
         const [complaints, assetDocuments] = await Promise.all([
-            db
-                .collection<ComplaintDocument>('complaints')
+            complaintCollection
                 .find(manager ? {} : { userId })
                 .sort({ reportedAt: -1 })
                 .toArray(),
