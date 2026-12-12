@@ -371,24 +371,25 @@ export default function DataPemeliharaan() {
                                                 onClick={() =>
                                                     openMonitorCase(item)
                                                 }
-                                                className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800 transition hover:bg-green-100"
+                                                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50"
                                             >
                                                 <Icon name="eye" size={14} />
                                                 Pantau kondisi aset
                                             </button>
-                                        ) : (
-                                            <button
-                                                type="button"
-                                                onClick={() => openCase(item)}
-                                                className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800 transition hover:bg-green-100"
-                                            >
-                                                <Icon
-                                                    name="refresh-cw"
-                                                    size={14}
-                                                />
-                                                Perbarui progres
-                                            </button>
-                                        )}
+                                        ) : null}
+                                        <button
+                                            type="button"
+                                            onClick={() => openCase(item)}
+                                            className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800 transition hover:bg-green-100"
+                                        >
+                                            <Icon
+                                                name="refresh-cw"
+                                                size={14}
+                                            />
+                                            {isAdmin
+                                                ? 'Perbarui kondisi aset'
+                                                : 'Perbarui progres'}
+                                        </button>
                                     </div>
                                 </article>
                             ))}
@@ -427,7 +428,9 @@ export default function DataPemeliharaan() {
                                     >
                                         {monitorOnly
                                             ? 'Pantau Kondisi Aset'
-                                            : 'Perbarui Pemeliharaan'}
+                                            : isAdmin
+                                              ? 'Perbarui Kondisi Aset'
+                                              : 'Perbarui Pemeliharaan'}
                                     </h2>
                                     <p className="mt-1 text-xs text-neutral-500">
                                         {selected.code} · {selected.assetName}
@@ -515,8 +518,10 @@ export default function DataPemeliharaan() {
                                                 className="mt-1"
                                             />
                                             <span>
-                                                Saya mengonfirmasi aset sudah
-                                                diperbaiki dan kondisinya Baik.
+                                                Saya mengonfirmasi perbaikan
+                                                tuntas. Kondisi aset akan
+                                                menjadi Baik dan statusnya
+                                                Tersedia.
                                             </span>
                                         </label>
                                         {error && (
@@ -556,7 +561,7 @@ export default function DataPemeliharaan() {
                                             }
                                             className="rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
                                         >
-                                            Selesaikan &amp; Tersedia
+                                            Selesaikan: Baik &amp; Tersedia
                                         </button>
                                     </div>
                                 </>

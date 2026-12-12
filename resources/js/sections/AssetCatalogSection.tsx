@@ -1181,7 +1181,7 @@ export default function AssetCatalogSection({
                     />
                 </div>
 
-                {/* Borrowing call to action */}
+                {/* Role-aware catalog call to action */}
                 <div className="relative mt-16 overflow-hidden rounded-2xl bg-charcoal-900 px-6 py-6 sm:px-8">
                     <div className="pointer-events-none absolute -top-20 -right-10 size-52 rounded-full bg-orange-500/20 blur-3xl" />
 
@@ -1192,19 +1192,30 @@ export default function AssetCatalogSection({
 
                         <div className="min-w-0 flex-1">
                             <p className="text-sm font-bold text-white">
-                                Butuh aset untuk kegiatan?
+                                {isAdmin
+                                    ? 'Pantau kondisi aset fakultas'
+                                    : 'Butuh aset untuk kegiatan?'}
                             </p>
 
                             <p className="mt-1 max-w-3xl text-xs leading-6 text-gray-400">
                                 {isAdmin
-                                    ? 'Informasi katalog aset dapat ditinjau melalui akun admin.'
+                                    ? 'Tinjau status ketersediaan dan kondisi aset melalui dashboard admin.'
                                     : isAuthenticated
-                                    ? 'Ajukan peminjaman aset melalui akun FAMS. Formulir pengajuan akan langsung dibuka.'
-                                    : 'Masuk ke akun FAMS untuk mengisi formulir dan mengajukan peminjaman aset.'}
+                                      ? 'Ajukan peminjaman aset melalui akun FAMS. Formulir pengajuan akan langsung dibuka.'
+                                      : 'Masuk ke akun FAMS untuk mengisi formulir dan mengajukan peminjaman aset.'}
                             </p>
                         </div>
 
-                        {!isAdmin && (
+                        {isAdmin ? (
+                            <button
+                                type="button"
+                                onClick={() => router.visit('/dashboard')}
+                                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400"
+                            >
+                                Pantau Kondisi Aset
+                                <Icon name="arrow-right" size={16} />
+                            </button>
+                        ) : (
                             <button
                                 type="button"
                                 onClick={startBorrowing}

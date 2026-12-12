@@ -362,7 +362,7 @@ export default function Navbar() {
                             {accountOpen && (
                                 <div
                                     role="menu"
-                                    className="absolute top-full right-0 mt-3 w-52 rounded-xl border border-neutral-200 bg-white p-2 text-text-primary shadow-xl"
+                                    className="absolute top-full right-0 z-[60] mt-3 w-52 rounded-xl border border-neutral-200 bg-white p-2 text-text-primary shadow-xl"
                                 >
                                     <div className="border-b border-neutral-100 px-3 py-2">
                                         <p className="truncate text-xs font-semibold text-neutral-900">
