@@ -7,6 +7,7 @@ type Props = {
     altText: string;
     initialIndex?: number;
     fallback?: FallbackKind;
+    onImageClick?: (index: number) => void;
 };
 
 export default function ModalImageGallery({
@@ -15,6 +16,7 @@ export default function ModalImageGallery({
     altText,
     initialIndex = 0,
     fallback = 'asset',
+    onImageClick,
 }: Props) {
     const [activeIndex, setActiveIndex] = useState(initialIndex);
     const currentIndex = Math.min(activeIndex, Math.max(images.length - 1, 0));
@@ -34,12 +36,28 @@ export default function ModalImageGallery({
             {activeImage ? (
                 <>
                     <div className="flex aspect-[16/10] items-center justify-center overflow-hidden rounded-lg bg-neutral-100">
-                        <FallbackImage
-                            src={activeImage}
-                            fallback={fallback}
-                            alt={`${altText} ${currentIndex + 1}`}
-                            className="h-full w-full object-contain"
-                        />
+                        {onImageClick ? (
+                            <button
+                                type="button"
+                                onClick={() => onImageClick(currentIndex)}
+                                aria-label={`Perbesar foto ${currentIndex + 1}`}
+                                className="h-full w-full"
+                            >
+                                <FallbackImage
+                                    src={activeImage}
+                                    fallback={fallback}
+                                    alt={`${altText} ${currentIndex + 1}`}
+                                    className="h-full w-full object-contain"
+                                />
+                            </button>
+                        ) : (
+                            <FallbackImage
+                                src={activeImage}
+                                fallback={fallback}
+                                alt={`${altText} ${currentIndex + 1}`}
+                                className="h-full w-full object-contain"
+                            />
+                        )}
                     </div>
                     {images.length > 1 && (
                         <div

@@ -184,7 +184,7 @@ export const settingsMenu: DashboardMenuItem[] = [
         section: 'settings',
     },
     {
-        title: 'Panduan & Pengaturan',
+        title: 'Panduan Pengguna',
         href: '/dashboard/pengaturan',
         icon: 'wrench',
         section: 'settings',

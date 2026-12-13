@@ -684,6 +684,14 @@ export default function KatalogAset() {
                                         label="Dokumentasi aset"
                                         altText={selectedAsset.name}
                                     />
+                                    {selectedAsset.location?.images.length ? (
+                                        <ModalImageGallery
+                                            key={`${selectedAsset.id}-location`}
+                                            images={selectedAsset.location.images}
+                                            label="Foto lokasi"
+                                            altText={`Lokasi ${selectedAsset.location.name}`}
+                                        />
+                                    ) : null}
 
                                     <div className="rounded-xl border border-neutral-200 bg-white p-4">
                                         <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">
@@ -752,7 +760,11 @@ export default function KatalogAset() {
                                         />
                                     )}
 
-                                    {selectedAsset.borrowingProgress && (
+                                    {[
+                                        'Diproses Peminjam',
+                                        'Dipinjam',
+                                        'Diproses Pengembalian',
+                                    ].includes(selectedAsset.status) && (
                                         <AssetBorrowingDetails
                                             progress={
                                                 selectedAsset.borrowingProgress
@@ -899,14 +911,6 @@ export default function KatalogAset() {
                                                     label={`Deskripsi ${selectedAsset.category.toLowerCase()}`}
                                                     value={selectedAsset.source.description || '-'}
                                                 />
-                                                {selectedAsset.source.images.length > 0 && (
-                                                    <ModalImageGallery
-                                                        key={`${selectedAsset.id}-source`}
-                                                        images={selectedAsset.source.images}
-                                                        label="Foto sumber"
-                                                        altText={selectedAsset.source.name}
-                                                    />
-                                                )}
                                             </div>
                                         ) : (
                                             <p className="text-xs leading-5 text-neutral-500">
@@ -967,14 +971,6 @@ export default function KatalogAset() {
                                                         label="Dibuat / diperbarui"
                                                         value={`${formatDate(selectedAsset.location.createdAt)} / ${formatDate(selectedAsset.location.updatedAt)}`}
                                                     />
-                                                    {selectedAsset.location.images.length > 0 && (
-                                                        <ModalImageGallery
-                                                            key={`${selectedAsset.id}-location`}
-                                                            images={selectedAsset.location.images}
-                                                            label="Foto lokasi"
-                                                            altText={`Lokasi ${selectedAsset.location.name}`}
-                                                        />
-                                                    )}
                                                 </>
                                             ) : (
                                                 <p className="text-xs leading-5 text-neutral-500">

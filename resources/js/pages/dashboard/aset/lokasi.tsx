@@ -1283,26 +1283,29 @@ export default function DataLokasi() {
                         </div>
 
                         <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto p-6 lg:grid-cols-2">
-                            <ModalImageGallery
-                                key={`${detailLocation.id}-location`}
-                                images={detailLocation.images}
-                                label="Foto lokasi"
-                                altText={detailLocation.name}
-                            />
-
-                            <div>
-                                <p className="text-xs text-neutral-500">
-                                    Nama Lokasi
-                                </p>
-                                <h3 className="mt-1 text-xl font-bold text-neutral-950">
-                                    {detailLocation.name}
-                                </h3>
-
-                                <AssetClassificationBadge
-                                    value={detailLocation.type}
-                                    className="mt-2"
+                            <div className="space-y-4">
+                                <ModalImageGallery
+                                    key={`${detailLocation.id}-location`}
+                                    images={detailLocation.images}
+                                    label="Foto lokasi"
+                                    altText={detailLocation.name}
                                 />
                             </div>
+
+                            <div className="space-y-5">
+                                <div>
+                                    <p className="text-xs text-neutral-500">
+                                        Nama Lokasi
+                                    </p>
+                                    <h3 className="mt-1 text-xl font-bold text-neutral-950">
+                                        {detailLocation.name}
+                                    </h3>
+
+                                    <AssetClassificationBadge
+                                        value={detailLocation.type}
+                                        className="mt-2"
+                                    />
+                                </div>
 
                             <div className="grid grid-cols-2 gap-3">
                                 {[
@@ -1359,6 +1362,7 @@ export default function DataLokasi() {
                                 >
                                     Edit Lokasi
                                 </button>
+                            </div>
                             </div>
                         </div>
                     </div>

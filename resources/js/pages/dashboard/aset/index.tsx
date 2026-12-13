@@ -1604,14 +1604,24 @@ export default function DataAset() {
                         </div>
 
                         <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-6 lg:grid-cols-2">
-                            {/* DETAIL IMAGES */}
-                            <ModalImageGallery
-                                key={`${detailAsset.id}-asset`}
-                                images={detailAsset.images}
-                                label="Foto sumber aset"
-                                altText={detailAsset.name}
-                            />
+                            <div className="space-y-4">
+                                <ModalImageGallery
+                                    key={`${detailAsset.id}-asset`}
+                                    images={detailAsset.images}
+                                    label="Foto sumber aset"
+                                    altText={detailAsset.name}
+                                />
+                                {detailAsset.location?.images.length ? (
+                                    <ModalImageGallery
+                                        key={`${detailAsset.id}-location`}
+                                        images={detailAsset.location.images}
+                                        label="Foto lokasi"
+                                        altText={detailAsset.location.name}
+                                    />
+                                ) : null}
+                            </div>
 
+                            <div className="space-y-5">
                             <div>
                                 <p className="text-xs text-neutral-500">
                                     Nama Aset
@@ -1718,14 +1728,6 @@ export default function DataAset() {
                                             </div>
                                         ))}
                                     </div>
-                                    {detailAsset.source.images.length > 0 && (
-                                        <ModalImageGallery
-                                            key={`${detailAsset.id}-source`}
-                                            images={detailAsset.source.images}
-                                            label="Foto data sumber"
-                                            altText={detailAsset.source.name}
-                                        />
-                                    )}
                                 </section>
                             )}
 
@@ -1757,14 +1759,6 @@ export default function DataAset() {
                                             </div>
                                         ))}
                                     </div>
-                                    {detailAsset.location.images.length > 0 && (
-                                        <ModalImageGallery
-                                            key={`${detailAsset.id}-location`}
-                                            images={detailAsset.location.images}
-                                            label="Foto lokasi"
-                                            altText={detailAsset.location.name}
-                                        />
-                                    )}
                                 </section>
                             )}
 
@@ -1793,6 +1787,7 @@ export default function DataAset() {
                                     <Icon name="pencil" size={15} />
                                     Edit Aset
                                 </button>
+                            </div>
                             </div>
                         </div>
                     </div>

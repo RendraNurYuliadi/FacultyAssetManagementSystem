@@ -1538,17 +1538,19 @@ export default function DataBarang() {
                         </div>
 
                         <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto p-5 sm:p-6 lg:grid-cols-2">
-                            {/* IMAGES */}
-                            <ModalImageGallery
-                                key={`${detailItem.id}-item`}
-                                images={detailItem.images}
-                                label="Foto barang"
-                                altText={detailItem.name}
-                            />
+                            <div className="space-y-4">
+                                <ModalImageGallery
+                                    key={`${detailItem.id}-item`}
+                                    images={detailItem.images}
+                                    label="Foto barang"
+                                    altText={detailItem.name}
+                                />
+                            </div>
 
-                            {/* ITEM NAME */}
-                            <section>
-                                <div className="flex flex-wrap items-center gap-2">
+                            <div className="space-y-5">
+                                {/* ITEM NAME */}
+                                <section>
+                                    <div className="flex flex-wrap items-center gap-2">
                                     <span className="rounded-lg bg-neutral-100 px-2.5 py-1.5 text-[11px] font-semibold text-neutral-700">
                                         <AssetClassificationBadge
                                             value={detailItem.category}
@@ -1557,13 +1559,13 @@ export default function DataBarang() {
                                     <StatusBadge status={detailItem.status} />
                                 </div>
 
-                                <h3 className="mt-3 text-xl font-bold text-neutral-950">
-                                    {detailItem.name}
-                                </h3>
-                                <p className="mt-1 text-xs text-neutral-400">
-                                    Ditambahkan {formatDate(detailItem.createdAt)}
-                                </p>
-                            </section>
+                                    <h3 className="mt-3 text-xl font-bold text-neutral-950">
+                                        {detailItem.name}
+                                    </h3>
+                                    <p className="mt-1 text-xs text-neutral-400">
+                                        Ditambahkan {formatDate(detailItem.createdAt)}
+                                    </p>
+                                </section>
 
                             {/* DETAILS */}
                             <section>
@@ -1616,6 +1618,7 @@ export default function DataBarang() {
                                     {detailItem.description || 'Tidak ada deskripsi barang.'}
                                 </p>
                             </section>
+                            </div>
                         </div>
 
                         <div className="flex shrink-0 justify-end gap-2 border-t border-neutral-100 bg-white px-5 py-4 sm:px-6">

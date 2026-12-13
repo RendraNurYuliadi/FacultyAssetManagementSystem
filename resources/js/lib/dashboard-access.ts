@@ -50,7 +50,8 @@ export function canAccessDashboardPath(
     if (pathname === '/') return true;
     if (
         (role === 'admin' || role === 'pengelola') &&
-        (pathname === '/dashboard/peminjaman' ||
+        (pathname === '/dashboard/pengembalian/testimoni' ||
+            pathname === '/dashboard/peminjaman' ||
             pathname === '/dashboard/pengembalian')
     ) {
         return false;

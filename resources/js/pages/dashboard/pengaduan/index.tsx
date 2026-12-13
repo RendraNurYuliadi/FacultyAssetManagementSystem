@@ -13,6 +13,7 @@ import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGr
 import MaintenanceDetails from '../../../components/dashboard/MaintenanceDetails';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
+import ModalImageGallery from '../../../components/ModalImageGallery';
 import Pagination from '../../../components/Pagination';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
 import Icon from '../../../components/Icon';
@@ -1552,71 +1553,32 @@ function CatalogAssetDetailModal({
                     <div className="overflow-y-auto">
                         <div className="grid grid-cols-1 lg:grid-cols-2">
                             <div className="space-y-3 bg-neutral-50 p-5 sm:p-7">
-                                <div className="flex items-center justify-between">
-                                    <h3 className="text-sm font-bold text-neutral-800">
-                                        Dokumentasi Aset
-                                    </h3>
-                                    <span className="text-xs text-neutral-400">
-                                        {asset.images.length} foto
-                                    </span>
-                                </div>
-                                {asset.images.length > 0 ? (
-                                    <div className="grid grid-cols-2 gap-3">
-                                        {asset.images.map((image, index) => (
-                                            <button
-                                                type="button"
-                                                key={`${image}-${index}`}
-                                                onClick={() =>
-                                                    setActiveImage({
-                                                        images: asset.images,
-                                                        index,
-                                                        entityName: asset.name,
-                                                    })
-                                                }
-                                                className={`group relative overflow-hidden rounded-xl border border-neutral-200 bg-white ${
-                                                    index === 0 &&
-                                                    asset.images.length > 2
-                                                        ? 'col-span-2'
-                                                        : ''
-                                                }`}
-                                            >
-                                                <FallbackImage
-                                                    src={image}
-                                                    fallback="asset"
-                                                    alt={`${asset.name} ${index + 1}`}
-                                                    className={`w-full object-cover transition duration-300 group-hover:scale-105 ${
-                                                        index === 0 &&
-                                                        asset.images.length > 2
-                                                            ? 'h-56'
-                                                            : 'h-36'
-                                                    }`}
-                                                />
-                                                <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-2 py-1 text-[10px] text-white">
-                                                    Foto {index + 1}
-                                                </span>
-                                                <span className="absolute right-2 top-2 rounded-md bg-white/90 px-2 py-1 text-[10px] font-medium text-neutral-700 opacity-0 transition group-hover:opacity-100">
-                                                    Perbesar
-                                                </span>
-                                            </button>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-neutral-300 bg-white text-neutral-400">
-                                        <Icon name="image" size={40} />
-                                        <p className="mt-3 text-xs">
-                                            Belum ada dokumentasi foto
-                                        </p>
-                                    </div>
-                                )}
-                                <div className="rounded-xl border border-neutral-200 bg-white p-4">
-                                    <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">
-                                        Deskripsi Aset
-                                    </p>
-                                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-neutral-600">
-                                        {asset.description ||
-                                            'Tidak ada deskripsi aset.'}
-                                    </p>
-                                </div>
+                                <ModalImageGallery
+                                    images={asset.images}
+                                    label="Dokumentasi Aset"
+                                    altText={asset.name}
+                                    onImageClick={(index) =>
+                                        setActiveImage({
+                                            images: asset.images,
+                                            index,
+                                            entityName: asset.name,
+                                        })
+                                    }
+                                />
+                                {asset.location?.images.length ? (
+                                    <ModalImageGallery
+                                        images={asset.location.images}
+                                        label="Foto Lokasi"
+                                        altText={asset.location.name}
+                                        onImageClick={(index) =>
+                                            setActiveImage({
+                                                images: asset.location!.images,
+                                                index,
+                                                entityName: asset.location!.name,
+                                            })
+                                        }
+                                    />
+                                ) : null}
                             </div>
 
                             <div className="space-y-6 p-5 sm:p-7">
@@ -1632,6 +1594,16 @@ function CatalogAssetDetailModal({
                                     </h3>
                                     <p className="mt-1 text-xs text-neutral-400">
                                         {asset.code}
+                                    </p>
+                                </div>
+
+                                <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+                                    <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">
+                                        Deskripsi Aset
+                                    </p>
+                                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-neutral-600">
+                                        {asset.description ||
+                                            'Tidak ada deskripsi aset.'}
                                     </p>
                                 </div>
 
@@ -1760,32 +1732,6 @@ function CatalogAssetDetailModal({
                                             <AssetDetailRow label="Penanggung jawab" value={asset.location.responsible || '-'} />
                                             <AssetDetailRow label="Nomor telepon" value={asset.location.phone || '-'} />
                                             <AssetDetailRow label="Deskripsi lokasi" value={asset.location.description || '-'} />
-                                            {asset.location.images.length > 0 && (
-                                                <div className="flex flex-wrap gap-2 pt-1">
-                                                    {asset.location.images.map((image, index) => (
-                                                        <button
-                                                            type="button"
-                                                            key={`${image}-${index}`}
-                                                            onClick={() =>
-                                                                setActiveImage({
-                                                                    images: asset.location!.images,
-                                                                    index,
-                                                                    entityName: asset.location!.name,
-                                                                })
-                                                            }
-                                                            aria-label={`Perbesar foto lokasi ${index + 1}`}
-                                                            className="h-14 w-14 overflow-hidden rounded-lg border border-neutral-200"
-                                                        >
-                                                            <FallbackImage
-                                                                src={image}
-                                                                fallback="asset"
-                                                                alt={`Lokasi ${asset.location?.name ?? ''} ${index + 1}`}
-                                                                className="h-full w-full object-cover"
-                                                            />
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            )}
                                         </div>
                                     ) : (
                                         <p className="text-xs text-neutral-500">

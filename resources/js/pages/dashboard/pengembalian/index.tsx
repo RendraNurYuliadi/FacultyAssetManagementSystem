@@ -12,7 +12,11 @@ import Icon from '@/components/Icon';
 import AccountScopeSelect from '@/components/dashboard/AccountScopeSelect';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
 import AssetClassificationBadge from '@/components/dashboard/AssetClassificationBadge';
+import ImagePreviewModal, {
+    type ImagePreviewState,
+} from '@/components/dashboard/ImagePreviewModal';
 import FallbackImage from '@/components/FallbackImage';
+import ModalImageGallery from '@/components/ModalImageGallery';
 import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import Pagination from '@/components/Pagination';
@@ -143,6 +147,8 @@ export default function PengembalianPage() {
     const [search, setSearch] = useState('');
     const [dataScope, setDataScope] = useState<'mine' | 'all'>('mine');
     const [page, setPage] = useState(1);
+    const [imagePreview, setImagePreview] =
+        useState<ImagePreviewState | null>(null);
     const [selectedReturn, setSelectedReturn] =
         useState<ReturnRequest | null>(null);
 
@@ -1128,7 +1134,7 @@ export default function PengembalianPage() {
                             }
                         }}
                     >
-                        <div className="mobile-standard-detail-dialog flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                        <div className="mobile-standard-detail-dialog flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                             <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-4 sm:px-7">
                                 <div>
                                     <h2 className="text-lg font-bold text-neutral-900">
@@ -1147,138 +1153,142 @@ export default function PengembalianPage() {
                                     <Icon name="close" size={18} />
                                 </button>
                             </div>
-                            <div className="space-y-5 overflow-y-auto p-5 sm:p-7">
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <div>
-                                        <p className="text-xs text-neutral-500">
-                                            Peminjam
-                                        </p>
-                                        <p className="mt-1 text-sm font-semibold text-neutral-900">
-                                            {selectedReturn.borrower}
-                                        </p>
-                                        <p className="mt-1 text-xs text-neutral-500">
-                                            {selectedReturn.identity}
-                                        </p>
+                            <div className="grid gap-5 overflow-y-auto p-5 sm:p-7 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+                                <ModalImageGallery
+                                    images={selectedReturn.photos}
+                                    label="Foto Bukti Pengembalian"
+                                    altText="Bukti pengembalian"
+                                    fallback="content"
+                                    onImageClick={(index) =>
+                                        setImagePreview({
+                                            images: selectedReturn.photos,
+                                            index,
+                                            entityName: 'Bukti pengembalian',
+                                        })
+                                    }
+                                />
+                                <div className="space-y-5">
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <div>
+                                            <p className="text-xs text-neutral-500">
+                                                Peminjam
+                                            </p>
+                                            <p className="mt-1 text-sm font-semibold text-neutral-900">
+                                                {selectedReturn.borrower}
+                                            </p>
+                                            <p className="mt-1 text-xs text-neutral-500">
+                                                {selectedReturn.identity}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <p className="text-xs text-neutral-500">
+                                                Tanggal pengembalian
+                                            </p>
+                                            <p className="mt-1 text-sm font-semibold text-neutral-900">
+                                                {formatDate(
+                                                    selectedReturn.returnDate,
+                                                )}
+                                            </p>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <p className="text-xs text-neutral-500">
-                                            Tanggal pengembalian
-                                        </p>
-                                        <p className="mt-1 text-sm font-semibold text-neutral-900">
-                                            {formatDate(
-                                                selectedReturn.returnDate,
-                                            )}
-                                        </p>
-                                    </div>
-                                </div>
-                                <section>
-                                    <h3 className="text-sm font-semibold text-neutral-900">
-                                        Aset
-                                    </h3>
-                                    <ul className="mt-3 divide-y divide-neutral-200 rounded-xl border border-neutral-200 px-4">
-                                        {selectedReturn.assets.map((asset) => (
-                                            <li
-                                                key={asset.id}
-                                                className="flex flex-wrap items-center justify-between gap-3 py-3"
-                                            >
-                                                <div className="min-w-0 flex-1">
-                                                    <p className="text-sm font-medium text-neutral-900">
-                                                        {asset.name}
-                                                    </p>
-                                                    <p className="mt-1 text-xs text-neutral-500">
-                                                        {asset.code} ·{' '}
-                                                        {asset.type} ·{' '}
-                                                        {asset.location ||
-                                                            'Lokasi tidak tersedia'}
-                                                    </p>
-                                                    <p className="mt-1 text-xs text-neutral-500">
-                                                        Pemeriksaan kondisi:{' '}
-                                                        {asset.inspectionCondition ??
-                                                            'Menunggu'}{' '}
-                                                        {asset.inspectedAt
-                                                            ? `(${formatDate(asset.inspectedAt)})`
-                                                            : ''}
-                                                    </p>
-                                                    {asset.inspectionNotes && (
-                                                        <p className="mt-1 text-xs text-neutral-600">
-                                                            Catatan pemeriksaan:{' '}
-                                                            {asset.inspectionNotes}
-                                                        </p>
-                                                    )}
-                                                    {asset.availableAt && (
-                                                        <p className="mt-1 text-xs text-neutral-500">
-                                                            Ditandai tersedia{' '}
-                                                            {formatDate(
-                                                                asset.availableAt,
-                                                            )}{' '}
-                                                            melalui{' '}
-                                                            {asset.availabilityMethod ===
-                                                            'qr'
-                                                                ? 'QR peminjaman'
-                                                                : 'proses pengembalian'}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                                <div className="flex flex-col items-start gap-2 sm:items-end">
-                                                    <StatusBadge
-                                                        status={
-                                                            asset.availableAt
-                                                                ? 'Tersedia'
-                                                                : 'Diproses Pengembalian'
-                                                        }
-                                                    />
-                                                    <span className="text-xs text-neutral-600">
-                                                        Jumlah {asset.quantity}
-                                                    </span>
-                                                </div>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </section>
-                                {selectedReturn.notes && (
                                     <section>
                                         <h3 className="text-sm font-semibold text-neutral-900">
-                                            Catatan peminjam
+                                            Aset
                                         </h3>
-                                        <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-neutral-600">
-                                            {selectedReturn.notes}
-                                        </p>
-                                    </section>
-                                )}
-                                <section>
-                                    <h3 className="text-sm font-semibold text-neutral-900">
-                                        Foto bukti
-                                    </h3>
-                                    {selectedReturn.photos.length ? (
-                                        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                                            {selectedReturn.photos.map(
-                                                (photo, index) => (
-                                                    <a
-                                                        key={photo}
-                                                        href={photo}
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                        className="overflow-hidden rounded-xl border border-neutral-200"
+                                        <ul className="mt-3 divide-y divide-neutral-200 rounded-xl border border-neutral-200 px-4">
+                                            {selectedReturn.assets.map(
+                                                (asset) => (
+                                                    <li
+                                                        key={asset.id}
+                                                        className="flex flex-wrap items-center justify-between gap-3 py-3"
                                                     >
-                                                        <FallbackImage
-                                                            src={photo}
-                                                            fallback="content"
-                                                            alt={`Foto bukti pengembalian ${index + 1}`}
-                                                            className="h-32 w-full object-cover"
-                                                        />
-                                                    </a>
+                                                        <div className="min-w-0 flex-1">
+                                                            <p className="text-sm font-medium text-neutral-900">
+                                                                {asset.name}
+                                                            </p>
+                                                            <p className="mt-1 text-xs text-neutral-500">
+                                                                {asset.code} ·{' '}
+                                                                {asset.type} ·{' '}
+                                                                {asset.location ||
+                                                                    'Lokasi tidak tersedia'}
+                                                            </p>
+                                                            <p className="mt-1 text-xs text-neutral-500">
+                                                                Pemeriksaan
+                                                                kondisi:{' '}
+                                                                {asset.inspectionCondition ??
+                                                                    'Menunggu'}{' '}
+                                                                {asset.inspectedAt
+                                                                    ? `(${formatDate(asset.inspectedAt)})`
+                                                                    : ''}
+                                                            </p>
+                                                            {asset.inspectionNotes && (
+                                                                <p className="mt-1 text-xs text-neutral-600">
+                                                                    Catatan
+                                                                    pemeriksaan:{' '}
+                                                                    {asset.inspectionNotes}
+                                                                </p>
+                                                            )}
+                                                            {asset.availableAt && (
+                                                                <p className="mt-1 text-xs text-neutral-500">
+                                                                    Ditandai
+                                                                    tersedia{' '}
+                                                                    {formatDate(
+                                                                        asset.availableAt,
+                                                                    )}{' '}
+                                                                    melalui{' '}
+                                                                    {asset.availabilityMethod ===
+                                                                    'qr'
+                                                                        ? 'QR peminjaman'
+                                                                        : 'proses pengembalian'}
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                        <div className="flex flex-col items-start gap-2 sm:items-end">
+                                                            <StatusBadge
+                                                                status={
+                                                                    asset.availableAt
+                                                                        ? 'Tersedia'
+                                                                        : 'Diproses Pengembalian'
+                                                                }
+                                                            />
+                                                            <span className="text-xs text-neutral-600">
+                                                                Jumlah{' '}
+                                                                {asset.quantity}
+                                                            </span>
+                                                        </div>
+                                                    </li>
                                                 ),
                                             )}
-                                        </div>
-                                    ) : (
-                                        <p className="mt-2 text-sm text-neutral-500">
-                                            Tidak ada foto bukti.
-                                        </p>
+                                        </ul>
+                                    </section>
+                                    {selectedReturn.notes && (
+                                        <section>
+                                            <h3 className="text-sm font-semibold text-neutral-900">
+                                                Catatan peminjam
+                                            </h3>
+                                            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-neutral-600">
+                                                {selectedReturn.notes}
+                                            </p>
+                                        </section>
                                     )}
-                                </section>
+                                </div>
                             </div>
                         </div>
                     </div>,
+                    document.body,
+                )}
+            {imagePreview &&
+                createPortal(
+                    <ImagePreviewModal
+                        preview={imagePreview}
+                        heading="Preview Foto Pengembalian"
+                        onClose={() => setImagePreview(null)}
+                        onIndexChange={(index) =>
+                            setImagePreview((current) =>
+                                current ? { ...current, index } : current,
+                            )
+                        }
+                    />,
                     document.body,
                 )}
         </DashboardLayout>

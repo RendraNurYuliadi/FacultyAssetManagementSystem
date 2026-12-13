@@ -1535,28 +1535,30 @@ export default function DataRuangan() {
                         </div>
 
                         <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto p-6 lg:grid-cols-2">
-                            {/* DETAIL IMAGES */}
-                            <ModalImageGallery
-                                key={`${detailRoom.id}-room`}
-                                images={detailRoom.images}
-                                label="Foto ruangan"
-                                altText={detailRoom.name}
-                            />
-
-                            <div>
-                                <p className="text-xs text-neutral-500">
-                                    Nama Ruangan
-                                </p>
-
-                                <h3 className="mt-1 text-xl font-bold text-neutral-950">
-                                    {detailRoom.name}
-                                </h3>
-
-                                <AssetClassificationBadge
-                                    value={detailRoom.type}
-                                    className="mt-2"
+                            <div className="space-y-4">
+                                <ModalImageGallery
+                                    key={`${detailRoom.id}-room`}
+                                    images={detailRoom.images}
+                                    label="Foto ruangan"
+                                    altText={detailRoom.name}
                                 />
                             </div>
+
+                            <div className="space-y-5">
+                                <div>
+                                    <p className="text-xs text-neutral-500">
+                                        Nama Ruangan
+                                    </p>
+
+                                    <h3 className="mt-1 text-xl font-bold text-neutral-950">
+                                        {detailRoom.name}
+                                    </h3>
+
+                                    <AssetClassificationBadge
+                                        value={detailRoom.type}
+                                        className="mt-2"
+                                    />
+                                </div>
 
                             <div className="grid grid-cols-2 gap-3">
                                 {[
@@ -1662,6 +1664,7 @@ export default function DataRuangan() {
                                 >
                                     Edit Ruangan
                                 </button>
+                            </div>
                             </div>
                         </div>
                     </div>

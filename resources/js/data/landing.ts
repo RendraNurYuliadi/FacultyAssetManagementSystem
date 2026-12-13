@@ -17,6 +17,8 @@ export type Asset = {
     id: number;
     borrowingAssetId?: string;
     borrowingProgress?: AssetBorrowingProgress | null;
+    quantity?: number;
+    createdAt?: string;
     name: string;
     category: string;
     location: string;

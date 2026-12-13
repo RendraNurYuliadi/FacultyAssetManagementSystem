@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import SectionHeading from '../components/SectionHeading';
-import Icon, { type IconName } from '../components/Icon';
+import Icon from '../components/Icon';
 import FallbackImage from '../components/FallbackImage';
 import ModalImageGallery from '../components/ModalImageGallery';
+import AssetQrCode from '../components/dashboard/AssetQrCode';
 import AssetClassificationBadge from '../components/dashboard/AssetClassificationBadge';
 import AssetBorrowingDetails from '../components/dashboard/AssetBorrowingDetails';
 import MaintenanceDetails, {
     type MaintenanceComplaint,
 } from '../components/dashboard/MaintenanceDetails';
 import { router, usePage } from '../lib/next-compat';
-import { assets as demoAssets, type Asset } from '../data/landing';
+import type { Asset } from '../data/landing';
 import {
     managementErrorMessage,
     managementRequest,
@@ -28,6 +30,57 @@ const ASSET_STATUSES = [
     'Maintenance',
     'Tidak Aktif',
 ];
+
+function formatDetailDate(value?: string) {
+    if (!value) return '-';
+
+    const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
+    if (Number.isNaN(date.getTime())) return value;
+
+    return date.toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+    });
+}
+
+function formatDetailCurrency(value?: number) {
+    if (value === undefined || value === null) return '-';
+
+    return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        maximumFractionDigits: 0,
+    }).format(value);
+}
+
+function AssetDetailRow({ label, value }: { label: string; value: ReactNode }) {
+    return (
+        <div className="flex items-start justify-between gap-4 text-xs">
+            <span className="shrink-0 text-gray-400">{label}</span>
+            <span className="max-w-[65%] text-right font-medium leading-5 text-gray-800">
+                {value}
+            </span>
+        </div>
+    );
+}
+
+function AssetDetailSection({
+    title,
+    children,
+}: {
+    title: string;
+    children: ReactNode;
+}) {
+    return (
+        <section>
+            <h4 className="mb-3 border-b border-gray-200 pb-2 text-xs font-bold uppercase tracking-wider text-gray-800">
+                {title}
+            </h4>
+            <div className="space-y-3">{children}</div>
+        </section>
+    );
+}
 
 // =====================================================
 // ASSET IMAGE
@@ -199,11 +252,13 @@ function AssetDetailModal({
     onClose,
     isLive,
     isAdmin,
+    isAuthenticated,
 }: {
     asset: Asset | null;
     onClose: () => void;
     isLive: boolean;
     isAdmin: boolean;
+    isAuthenticated: boolean;
 }) {
     const [maintenanceComplaint, setMaintenanceComplaint] =
         useState<MaintenanceComplaint | null>(null);
@@ -234,6 +289,7 @@ function AssetDetailModal({
             !asset ||
             asset.status !== 'Maintenance' ||
             !isLive ||
+            !isAuthenticated ||
             !asset.borrowingAssetId
         ) {
             setMaintenanceComplaint(null);
@@ -279,120 +335,13 @@ function AssetDetailModal({
     }, [
         asset,
         isLive,
+        isAuthenticated,
         maintenanceReloadKey,
     ]);
 
     if (!asset) return null;
 
     const statusStyle = getStatusStyle(asset.status);
-    const assetImage = getAssetImage(asset);
-
-    const details: Array<{
-        label: string;
-        value: string;
-        icon: IconName;
-    }> = [
-        { label: 'Nama Aset', value: asset.name, icon: 'package' },
-        { label: 'Kode Aset', value: asset.code, icon: 'tag' },
-        { label: 'Kategori', value: asset.category, icon: 'layers' },
-        { label: 'Lokasi', value: asset.location, icon: 'map-pin' },
-        ...(asset.condition
-            ? [
-                  {
-                      label: 'Kondisi',
-                      value: asset.condition,
-                      icon: 'shield' as const,
-                  },
-              ]
-            : []),
-        ...(asset.acquisitionDate
-            ? [
-                  {
-                      label: 'Tanggal perolehan',
-                      value: asset.acquisitionDate,
-                      icon: 'calendar' as const,
-                  },
-              ]
-            : []),
-        ...(asset.price !== undefined
-            ? [
-                  {
-                      label: 'Harga perolehan',
-                      value: new Intl.NumberFormat('id-ID', {
-                          style: 'currency',
-                          currency: 'IDR',
-                          maximumFractionDigits: 0,
-                      }).format(asset.price),
-                      icon: 'tag' as const,
-                  },
-              ]
-            : []),
-        ...(asset.fundingSource
-            ? [
-                  {
-                      label: 'Sumber dana',
-                      value: asset.fundingSource,
-                      icon: 'clipboard-list' as const,
-                  },
-              ]
-            : []),
-    ];
-    const sourceDetails = [
-        { label: 'ID sumber', value: asset.source?.id },
-        { label: 'ID lokasi sumber', value: asset.source?.locationId },
-        { label: 'Jenis sumber', value: asset.source?.kind || asset.source?.type },
-        { label: 'Kode sumber', value: asset.source?.code },
-        { label: 'Nama sumber', value: asset.source?.name },
-        { label: 'Merek', value: asset.source?.brand },
-        { label: 'Model', value: asset.source?.model },
-        { label: 'Spesifikasi', value: asset.source?.specification },
-        { label: 'Satuan', value: asset.source?.unit },
-        { label: 'Lantai', value: asset.source?.floor },
-        { label: 'Nomor ruangan', value: asset.source?.roomNumber },
-        { label: 'Kapasitas', value: asset.source?.capacity },
-        { label: 'Luas sumber', value: asset.source?.area },
-        {
-            label: 'Penanggung jawab sumber',
-            value: asset.source?.responsiblePerson,
-        },
-        {
-            label: 'Fasilitas',
-            value: asset.source?.facilities?.join(', '),
-        },
-        { label: 'Status sumber', value: asset.source?.status },
-        { label: 'Keterangan sumber', value: asset.source?.description },
-        { label: 'Dibuat', value: asset.source?.createdAt },
-        { label: 'Diperbarui', value: asset.source?.updatedAt },
-    ].filter(
-        (detail) =>
-            detail.value !== undefined &&
-            detail.value !== null &&
-            detail.value !== '',
-    );
-    const locationDetails = [
-        { label: 'ID lokasi', value: asset.locationDetails?.id },
-        { label: 'Kode lokasi', value: asset.locationDetails?.code },
-        { label: 'Nama lokasi', value: asset.locationDetails?.name },
-        { label: 'Jenis lokasi', value: asset.locationDetails?.type },
-        { label: 'Alamat', value: asset.locationDetails?.address },
-        { label: 'Luas lokasi', value: asset.locationDetails?.area },
-        {
-            label: 'Penanggung jawab lokasi',
-            value: asset.locationDetails?.responsible,
-        },
-        { label: 'Nomor telepon lokasi', value: asset.locationDetails?.phone },
-        {
-            label: 'Keterangan lokasi',
-            value: asset.locationDetails?.description,
-        },
-        { label: 'Dibuat', value: asset.locationDetails?.createdAt },
-        { label: 'Diperbarui', value: asset.locationDetails?.updatedAt },
-    ].filter(
-        (detail) =>
-            detail.value !== undefined &&
-            detail.value !== null &&
-            detail.value !== '',
-    );
     const sourceImages = Array.from(
         new Set([...(asset.images ?? []), ...(asset.source?.images ?? [])]),
     );
@@ -446,104 +395,17 @@ function AssetDetailModal({
                 </div>
 
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                    {/* Asset identity */}
-                    <div className="border-b border-orange-100 bg-[#FFF7ED] px-4 py-4 sm:px-8 sm:py-7">
-                        <div className="grid gap-4 sm:grid-cols-[210px_1fr] sm:items-center sm:gap-6">
-                            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-white sm:aspect-[4/3] sm:h-40">
-                                <FallbackImage
-                                    src={assetImage}
-                                    fallback="asset"
-                                    alt={asset.name}
-                                    className="absolute inset-0 h-full w-full object-cover"
-                                />
-                            </div>
-
-                            <div className="min-w-0">
-                                <span className="text-[10px] font-bold tracking-[0.15em] text-orange-700 uppercase">
-                                    {asset.code}
-                                </span>
-
-                                <h3 className="mt-2 text-xl leading-snug font-bold text-gray-950 sm:text-2xl">
-                                    {asset.name}
-                                </h3>
-
-                                <AssetClassificationBadge
-                                    value={asset.category}
-                                    className="mt-2"
-                                />
-
-                                <span
-                                    className={`mt-4 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-semibold ${statusStyle.badge}`}
-                                >
-                                    <Icon
-                                        name={getStatusIconName(asset.status)}
-                                        size={14}
-                                    />
-                                    {asset.status}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
                     {/* Details */}
                     <div className="px-4 py-5 sm:px-8 sm:py-6">
-                        <div className="mb-4">
-                            <h4 className="text-sm font-bold text-gray-950">
-                                Rincian Informasi
-                            </h4>
-
-                            <p className="mt-1 text-xs text-gray-500">
-                                Identitas dan lokasi aset dalam katalog
-                            </p>
-                        </div>
-
-                        <div className="grid overflow-hidden rounded-xl border border-gray-200 sm:grid-cols-2">
-                            {details.map((detail, index) => (
-                                <div
-                                    key={detail.label}
-                                    className={`flex items-start gap-3 border-b border-gray-100 px-4 py-4 ${
-                                        index % 2 === 0 ? 'sm:border-r' : ''
-                                    }`}
-                                >
-                                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-700">
-                                        <Icon name={detail.icon} size={17} />
-                                    </div>
-
-                                    <div className="min-w-0 flex-1">
-                                        <p className="text-[10px] font-semibold tracking-wider text-gray-400 uppercase">
-                                            {detail.label}
-                                        </p>
-
-                                        <div className="mt-1 text-sm font-semibold break-words text-gray-900">
-                                            {detail.label === 'Kondisi' ? (
-                                                <span
-                                                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${getStatusColorClass(detail.value)}`}
-                                                >
-                                                    <Icon
-                                                        name={getStatusIconName(detail.value)}
-                                                        size={14}
-                                                    />
-                                                    {detail.value}
-                                                </span>
-                                            ) : (
-                                                detail.value
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-
-                        {(sourceImages.length > 0 || locationImages.length > 0) && (
-                            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                                {sourceImages.length > 0 && (
-                                    <ModalImageGallery
-                                        key={`${asset.id}-source`}
-                                        images={sourceImages}
-                                        label={`Foto ${asset.category.toLowerCase()}`}
-                                        altText={asset.name}
-                                    />
-                                )}
+                        <div className="grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+                            <div className="space-y-4">
+                                <ModalImageGallery
+                                    key={`${asset.id}-source`}
+                                    images={sourceImages}
+                                    label="Dokumentasi aset"
+                                    altText={asset.name}
+                                />
+                                <AssetQrCode code={asset.code} />
                                 {locationImages.length > 0 && (
                                     <ModalImageGallery
                                         key={`${asset.id}-location`}
@@ -553,82 +415,392 @@ function AssetDetailModal({
                                     />
                                 )}
                             </div>
-                        )}
 
-                        {(sourceDetails.length > 0 ||
-                            locationDetails.length > 0) && (
-                            <div className="mt-5 grid gap-4 lg:grid-cols-2">
-                                {sourceDetails.length > 0 && (
-                                    <div className="rounded-xl border border-gray-200 p-4">
-                                        <h4 className="text-sm font-bold text-gray-950">
-                                            Data sumber {asset.category.toLowerCase()}
-                                        </h4>
-                                        <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-                                            {sourceDetails.map(({ label, value }) => (
-                                                <div key={label} className="min-w-0">
-                                                    <dt className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                                                        {label}
-                                                    </dt>
-                                                    <dd className="mt-1 break-words text-xs font-medium text-gray-800">
-                                                        {value}
-                                                    </dd>
-                                                </div>
-                                            ))}
-                                        </dl>
+                            <div className="space-y-6">
+                                <div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <AssetClassificationBadge
+                                            value={asset.category}
+                                        />
+                                        <span
+                                            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-semibold ${statusStyle.badge}`}
+                                        >
+                                            <Icon
+                                                name={getStatusIconName(asset.status)}
+                                                size={14}
+                                            />
+                                            {asset.status}
+                                        </span>
                                     </div>
-                                )}
-                                {locationDetails.length > 0 && (
-                                    <div className="rounded-xl border border-gray-200 p-4">
-                                        <h4 className="text-sm font-bold text-gray-950">
-                                            Data lokasi lengkap
-                                        </h4>
-                                        <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-                                            {locationDetails.map(({ label, value }) => (
-                                                <div key={label} className="min-w-0">
-                                                    <dt className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-                                                        {label}
-                                                    </dt>
-                                                    <dd className="mt-1 break-words text-xs font-medium text-gray-800">
-                                                        {value}
-                                                    </dd>
-                                                </div>
-                                            ))}
-                                        </dl>
-                                    </div>
-                                )}
-                            </div>
-                        )}
+                                    <h3 className="mt-3 text-xl font-bold leading-snug text-gray-950">
+                                        {asset.name}
+                                    </h3>
+                                    <p className="mt-1 text-xs text-gray-400">
+                                        {asset.code}
+                                    </p>
+                                </div>
 
-                        {asset.borrowingProgress &&
-                            [
-                                'Diproses Peminjam',
-                                'Dipinjam',
-                                'Diproses Pengembalian',
-                            ].includes(asset.status) && (
-                                <div className="mt-5">
+                                <div className="rounded-xl border border-gray-200 bg-white p-4">
+                                    <p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">
+                                        Deskripsi Aset
+                                    </p>
+                                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-gray-600">
+                                        {asset.description ||
+                                            'Tidak ada deskripsi aset.'}
+                                    </p>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="rounded-xl border border-gray-200 p-3">
+                                        <p className="text-[11px] text-gray-400">
+                                            Jumlah
+                                        </p>
+                                        <p className="mt-1 text-lg font-bold text-gray-900">
+                                            {asset.category === 'Barang'
+                                                ? `${asset.quantity ?? 0} unit`
+                                                : '1 ruangan'}
+                                        </p>
+                                    </div>
+                                    <div className="rounded-xl border border-gray-200 p-3">
+                                        <p className="text-[11px] text-gray-400">
+                                            Kondisi
+                                        </p>
+                                        <span
+                                            className={`mt-1 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${getStatusColorClass(asset.condition || '-')}`}
+                                        >
+                                            <Icon
+                                                name={getStatusIconName(asset.condition || '')}
+                                                size={14}
+                                            />
+                                            {asset.condition || '-'}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {[
+                                    'Diproses Peminjam',
+                                    'Dipinjam',
+                                    'Diproses Pengembalian',
+                                ].includes(asset.status) && (
                                     <AssetBorrowingDetails
                                         progress={asset.borrowingProgress}
                                         assetStatus={asset.status}
                                     />
-                                </div>
-                            )}
+                                )}
 
-                        {isLive && asset.status === 'Maintenance' && (
-                            <div className="mt-5">
-                                <MaintenanceDetails
-                                    complaint={
-                                        maintenanceComplaint ?? undefined
-                                    }
-                                    isLoading={maintenanceLoading}
-                                    error={maintenanceError || undefined}
-                                    onRetry={() =>
-                                        setMaintenanceReloadKey(
-                                            (current) => current + 1,
-                                        )
-                                    }
-                                />
+                                {asset.status === 'Maintenance' &&
+                                    isAuthenticated && (
+                                    <MaintenanceDetails
+                                        complaint={
+                                            maintenanceComplaint ?? undefined
+                                        }
+                                        isLoading={maintenanceLoading}
+                                        error={maintenanceError || undefined}
+                                        onRetry={() =>
+                                            setMaintenanceReloadKey(
+                                                (current) => current + 1,
+                                            )
+                                        }
+                                    />
+                                )}
+                                {asset.status === 'Maintenance' &&
+                                    !isAuthenticated && (
+                                        <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5">
+                                            <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">
+                                                Detail pemeliharaan
+                                            </p>
+                                            <p className="mt-2 text-sm leading-6 text-gray-600">
+                                                Status pemeliharaan tersedia
+                                                untuk umum. Identitas pelapor,
+                                                foto, dan catatan personal
+                                                disamarkan demi privasi.
+                                            </p>
+                                        </section>
+                                    )}
+
+                                <AssetDetailSection title="Informasi Umum">
+                                    <AssetDetailRow
+                                        label="Kode Aset"
+                                        value={asset.code}
+                                    />
+                                    <AssetDetailRow
+                                        label="Nama Aset"
+                                        value={asset.name}
+                                    />
+                                    <AssetDetailRow
+                                        label="Kategori"
+                                        value={
+                                            <AssetClassificationBadge
+                                                value={asset.category}
+                                            />
+                                        }
+                                    />
+                                    <AssetDetailRow
+                                        label="Jenis Aset"
+                                        value={asset.source?.name || asset.name}
+                                    />
+                                    <AssetDetailRow
+                                        label="Status"
+                                        value={asset.status}
+                                    />
+                                    <AssetDetailRow
+                                        label="Kondisi"
+                                        value={asset.condition || '-'}
+                                    />
+                                    <AssetDetailRow
+                                        label={
+                                            asset.category === 'Barang'
+                                                ? 'Jumlah Barang'
+                                                : 'Jumlah Ruangan'
+                                        }
+                                        value={
+                                            asset.category === 'Barang'
+                                                ? `${asset.quantity ?? 0} unit`
+                                                : '1 ruangan'
+                                        }
+                                    />
+                                    <AssetDetailRow
+                                        label="Tanggal pencatatan"
+                                        value={formatDetailDate(asset.createdAt)}
+                                    />
+                                </AssetDetailSection>
+
+                                <AssetDetailSection
+                                    title={`Data ${asset.category}`}
+                                >
+                                    {asset.source ? (
+                                        <>
+                                            <AssetDetailRow
+                                                label="Kode sumber"
+                                                value={asset.source.code || '-'}
+                                            />
+                                            <AssetDetailRow
+                                                label="Nama"
+                                                value={asset.source.name || '-'}
+                                            />
+                                            <AssetDetailRow
+                                                label="ID lokasi sumber"
+                                                value={
+                                                    asset.source.locationId ||
+                                                    '-'
+                                                }
+                                            />
+                                            <AssetDetailRow
+                                                label={
+                                                    asset.category === 'Barang'
+                                                        ? 'Kategori barang'
+                                                        : 'Jenis ruangan'
+                                                }
+                                                value={
+                                                    <AssetClassificationBadge
+                                                        value={
+                                                            asset.source.type ||
+                                                            asset.source.kind ||
+                                                            'Lainnya'
+                                                        }
+                                                    />
+                                                }
+                                            />
+                                            {asset.category === 'Barang' ? (
+                                                <>
+                                                    <AssetDetailRow
+                                                        label="Merek"
+                                                        value={
+                                                            asset.source.brand ||
+                                                            '-'
+                                                        }
+                                                    />
+                                                    <AssetDetailRow
+                                                        label="Model"
+                                                        value={
+                                                            asset.source.model ||
+                                                            '-'
+                                                        }
+                                                    />
+                                                    <AssetDetailRow
+                                                        label="Satuan"
+                                                        value={
+                                                            asset.source.unit ||
+                                                            '-'
+                                                        }
+                                                    />
+                                                    <AssetDetailRow
+                                                        label="Status barang"
+                                                        value={
+                                                            asset.source.status ||
+                                                            '-'
+                                                        }
+                                                    />
+                                                    <AssetDetailRow
+                                                        label="Spesifikasi"
+                                                        value={
+                                                            asset.source.specification ||
+                                                            '-'
+                                                        }
+                                                    />
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <AssetDetailRow
+                                                        label="Nomor ruangan"
+                                                        value={
+                                                            asset.source.roomNumber ||
+                                                            '-'
+                                                        }
+                                                    />
+                                                    <AssetDetailRow
+                                                        label="Lantai"
+                                                        value={
+                                                            asset.source.floor ||
+                                                            '-'
+                                                        }
+                                                    />
+                                                    <AssetDetailRow
+                                                        label="Kapasitas"
+                                                        value={`${asset.source.capacity ?? 0} orang`}
+                                                    />
+                                                    <AssetDetailRow
+                                                        label="Luas"
+                                                        value={`${asset.source.area ?? 0} m²`}
+                                                    />
+                                                    <AssetDetailRow
+                                                        label="Fasilitas"
+                                                        value={
+                                                            asset.source.facilities?.join(
+                                                                ', ',
+                                                            ) || '-'
+                                                        }
+                                                    />
+                                                </>
+                                            )}
+                                            <AssetDetailRow
+                                                label="Penanggung jawab"
+                                                value={
+                                                    asset.source
+                                                        .responsiblePerson || '-'
+                                                }
+                                            />
+                                            <AssetDetailRow
+                                                label="Tanggal data sumber"
+                                                value={formatDetailDate(
+                                                    asset.source.createdAt,
+                                                )}
+                                            />
+                                            <AssetDetailRow
+                                                label="Diperbarui"
+                                                value={formatDetailDate(
+                                                    asset.source.updatedAt,
+                                                )}
+                                            />
+                                            <AssetDetailRow
+                                                label={`Deskripsi ${asset.category.toLowerCase()}`}
+                                                value={
+                                                    asset.source.description ||
+                                                    '-'
+                                                }
+                                            />
+                                        </>
+                                    ) : (
+                                        <p className="text-xs leading-5 text-gray-500">
+                                            Data sumber {asset.category.toLowerCase()}{' '}
+                                            tidak ditemukan.
+                                        </p>
+                                    )}
+                                </AssetDetailSection>
+
+                                <AssetDetailSection title="Informasi Lokasi">
+                                    {asset.locationDetails ? (
+                                        <>
+                                            <AssetDetailRow
+                                                label="Kode lokasi"
+                                                value={
+                                                    asset.locationDetails.code ||
+                                                    '-'
+                                                }
+                                            />
+                                            <AssetDetailRow
+                                                label="Nama lokasi"
+                                                value={
+                                                    asset.locationDetails.name ||
+                                                    '-'
+                                                }
+                                            />
+                                            <AssetDetailRow
+                                                label="Jenis lokasi"
+                                                value={
+                                                    <AssetClassificationBadge
+                                                        value={
+                                                            asset.locationDetails.type ||
+                                                            'Lainnya'
+                                                        }
+                                                    />
+                                                }
+                                            />
+                                            <AssetDetailRow
+                                                label="Alamat"
+                                                value={
+                                                    asset.locationDetails.address ||
+                                                    '-'
+                                                }
+                                            />
+                                            <AssetDetailRow
+                                                label="Area"
+                                                value={
+                                                    asset.locationDetails.area ||
+                                                    '-'
+                                                }
+                                            />
+                                            <AssetDetailRow
+                                                label="Penanggung jawab"
+                                                value={
+                                                    asset.locationDetails
+                                                        .responsible || '-'
+                                                }
+                                            />
+                                            <AssetDetailRow
+                                                label="Nomor telepon"
+                                                value={
+                                                    asset.locationDetails.phone ||
+                                                    '-'
+                                                }
+                                            />
+                                            <AssetDetailRow
+                                                label="Deskripsi lokasi"
+                                                value={
+                                                    asset.locationDetails
+                                                        .description || '-'
+                                                }
+                                            />
+                                            <AssetDetailRow
+                                                label="Dibuat / diperbarui"
+                                                value={`${formatDetailDate(asset.locationDetails.createdAt)} / ${formatDetailDate(asset.locationDetails.updatedAt)}`}
+                                            />
+                                        </>
+                                    ) : (
+                                        <p className="text-xs leading-5 text-gray-500">
+                                            Data lokasi aset tidak ditemukan.
+                                        </p>
+                                    )}
+                                </AssetDetailSection>
+
+                                <AssetDetailSection title="Informasi Pengadaan">
+                                    <AssetDetailRow
+                                        label="Tanggal Perolehan"
+                                        value={formatDetailDate(
+                                            asset.acquisitionDate,
+                                        )}
+                                    />
+                                    <AssetDetailRow
+                                        label="Nilai Perolehan"
+                                        value={formatDetailCurrency(asset.price)}
+                                    />
+                                    <AssetDetailRow
+                                        label="Sumber Dana"
+                                        value={asset.fundingSource || '-'}
+                                    />
+                                </AssetDetailSection>
                             </div>
-                        )}
+                        </div>
 
                         <div className="mt-5 flex items-start gap-3 rounded-xl border border-orange-100 bg-orange-50/70 p-4">
                             <Icon
@@ -636,7 +808,6 @@ function AssetDetailModal({
                                 size={17}
                                 className="mt-0.5 shrink-0 text-orange-700"
                             />
-
                             <p className="text-xs leading-5 text-gray-600">
                                 {statusStyle.label}.{' '}
                                 {isLive
@@ -791,11 +962,15 @@ function AssetPagination({
 // =====================================================
 
 export default function AssetCatalogSection({
-    assets = demoAssets,
+    assets = [],
     isLive = false,
+    isLoading = false,
+    loadError = '',
 }: {
     assets?: Asset[];
     isLive?: boolean;
+    isLoading?: boolean;
+    loadError?: string;
 }) {
     const { props } = usePage();
     const isAuthenticated = Boolean(props.auth.user);
@@ -942,7 +1117,7 @@ export default function AssetCatalogSection({
 
                             <div className="mt-5 flex items-end gap-2">
                                 <span className="text-5xl font-bold tracking-tight">
-                                    {assets.length}
+                                    {isLoading ? '…' : assets.length}
                                 </span>
 
                                 <span className="mb-1 text-sm text-orange-300">
@@ -952,9 +1127,13 @@ export default function AssetCatalogSection({
 
                             <div className="mt-5 border-t border-white/10 pt-4">
                                 <p className="text-xs text-gray-400">
-                                    {isLive
-                                        ? 'Katalog langsung dari data FAMS'
-                                        : 'Data pratinjau katalog FAMS'}
+                                    {loadError
+                                        ? 'Katalog belum dapat dimuat'
+                                        : isLoading
+                                          ? 'Memuat data katalog FAMS'
+                                          : isLive
+                                            ? 'Katalog langsung dari data FAMS'
+                                            : 'Data katalog belum tersedia'}
                                 </p>
                             </div>
                         </div>
@@ -1133,7 +1312,31 @@ export default function AssetCatalogSection({
                 </div>
 
                 {/* Asset cards */}
-                {visibleAssets.length > 0 ? (
+                {loadError ? (
+                    <div
+                        role="alert"
+                        className="rounded-2xl border border-red-200 bg-white px-6 py-12 text-center"
+                    >
+                        <Icon
+                            name="alert-circle"
+                            size={28}
+                            className="mx-auto text-red-600"
+                        />
+                        <h3 className="mt-4 text-lg font-bold text-gray-950">
+                            Katalog aset gagal dimuat
+                        </h3>
+                        <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-gray-600">
+                            {loadError}
+                        </p>
+                    </div>
+                ) : isLoading ? (
+                    <div
+                        role="status"
+                        className="rounded-2xl border border-gray-200 bg-white px-6 py-12 text-center text-sm text-gray-500"
+                    >
+                        Memuat data katalog aset FAMS...
+                    </div>
+                ) : visibleAssets.length > 0 ? (
                     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                         {visibleAssets.map((asset, index) => (
                             <AssetCard
@@ -1153,22 +1356,27 @@ export default function AssetCatalogSection({
                         </div>
 
                         <h3 className="mt-5 text-lg font-bold text-gray-950">
-                            Aset tidak ditemukan
+                            {assets.length === 0
+                                ? 'Belum ada aset di katalog'
+                                : 'Aset tidak ditemukan'}
                         </h3>
 
                         <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-gray-500">
-                            Belum ada aset yang sesuai dengan kata kunci atau
-                            filter yang kamu pilih.
+                            {assets.length === 0
+                                ? 'Belum ada aset yang dapat ditampilkan.'
+                                : 'Belum ada aset yang sesuai dengan kata kunci atau filter yang kamu pilih.'}
                         </p>
 
-                        <button
-                            type="button"
-                            onClick={resetFilters}
-                            className="mt-6 inline-flex items-center gap-2 rounded-lg bg-charcoal-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-orange-700"
-                        >
-                            <Icon name="refresh-cw" size={15} />
-                            Hapus semua filter
-                        </button>
+                        {assets.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={resetFilters}
+                                className="mt-6 inline-flex items-center gap-2 rounded-lg bg-charcoal-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-orange-700"
+                            >
+                                <Icon name="refresh-cw" size={15} />
+                                Hapus semua filter
+                            </button>
+                        )}
                     </div>
                 )}
 
@@ -1235,6 +1443,7 @@ export default function AssetCatalogSection({
                 onClose={() => setSelectedAsset(null)}
                 isLive={isLive}
                 isAdmin={isAdmin}
+                isAuthenticated={isAuthenticated}
             />
         </section>
     );

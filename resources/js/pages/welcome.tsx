@@ -38,12 +38,13 @@ type CatalogResponseAsset = {
     quantity: number;
     condition: string;
     status: string;
+    createdAt: string;
     acquisitionDate: string;
     price: number;
     fundingSource: string;
     description: string;
     images: string[];
-    borrowingProgress: Asset['borrowingProgress'];
+    borrowingProgress?: Asset['borrowingProgress'];
     source: LandingSource | null;
     location: (LandingLocation & { id?: string }) | null;
 };
@@ -66,9 +67,11 @@ function mapLandingAsset(asset: CatalogResponseAsset, index: number): Asset {
         borrowingAssetId: asset.id,
         name: asset.name,
         category: asset.category,
+        quantity: asset.quantity,
         location: location?.name || source?.name || 'Lokasi belum diatur',
         status: asset.status,
         condition: asset.condition,
+        createdAt: asset.createdAt,
         acquisitionDate: asset.acquisitionDate,
         price: asset.price,
         fundingSource: asset.fundingSource,
@@ -93,6 +96,11 @@ export default function Welcome() {
     }>().props;
     const [liveData, setLiveData] = useState<LandingDashboardData | null>(null);
     const [dataLoadError, setDataLoadError] = useState('');
+    const [publicCatalogAssets, setPublicCatalogAssets] = useState<Asset[] | null>(
+        null,
+    );
+    const [publicCatalogLoading, setPublicCatalogLoading] = useState(true);
+    const [publicCatalogError, setPublicCatalogError] = useState('');
     const [scrollProgress, setScrollProgress] = useState(0);
 
     useEffect(() => {
@@ -214,6 +222,49 @@ export default function Welcome() {
     }, [auth.user?.id, auth.user?.role]);
 
     useEffect(() => {
+        if (auth.user) {
+            setPublicCatalogAssets(null);
+            setPublicCatalogLoading(false);
+            setPublicCatalogError('');
+            return;
+        }
+
+        let active = true;
+        setPublicCatalogAssets(null);
+        setPublicCatalogLoading(true);
+        setPublicCatalogError('');
+
+        managementRequest<{ assets: CatalogResponseAsset[] }>(
+            '/api/public/assets',
+            { cacheDurationMs: 0 },
+        )
+            .then((response) => {
+                if (!Array.isArray(response.assets)) {
+                    throw new Error('Data katalog aset publik tidak valid.');
+                }
+                if (active) {
+                    setPublicCatalogAssets(
+                        response.assets.map(mapLandingAsset),
+                    );
+                }
+            })
+            .catch((error: unknown) => {
+                if (active) {
+                    setPublicCatalogError(
+                        managementErrorMessage(error),
+                    );
+                }
+            })
+            .finally(() => {
+                if (active) setPublicCatalogLoading(false);
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [auth.user?.id, auth.user?.role]);
+
+    useEffect(() => {
         const revealTargets = document.querySelectorAll<HTMLElement>(
             'main > section > div:not([class*="pointer-events-none"]), main > section article, main > section form, main > section [class*="grid"] > button, main > footer > div',
         );
@@ -284,8 +335,22 @@ export default function Welcome() {
             <HowItWorksSection />
             <BookingCalendarSection />
             <AssetCatalogSection
-                assets={liveData?.assets}
-                isLive={Boolean(liveData)}
+                assets={
+                    auth.user
+                        ? liveData?.assets ?? []
+                        : publicCatalogAssets ?? []
+                }
+                isLive={
+                    auth.user
+                        ? Boolean(liveData)
+                        : publicCatalogAssets !== null
+                }
+                isLoading={
+                    auth.user
+                        ? !liveData && !dataLoadError
+                        : publicCatalogLoading
+                }
+                loadError={auth.user ? dataLoadError : publicCatalogError}
             />
             <ArticlesSection />
             <TestimonialsSection />
