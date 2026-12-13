@@ -396,9 +396,9 @@ export default function PengembalianPage() {
                             >
                                 <form
                                     onSubmit={submitReturn}
-                                    className="mobile-roomy-dialog flex max-h-[94vh] w-full max-w-[1600px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+                                    className="mobile-roomy-dialog flex min-h-0 max-h-[94vh] w-full max-w-[1600px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
                                 >
-                                    <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-4 sm:px-7">
+                                    <div className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-5 py-4 sm:px-7">
                                         <div>
                                             <h3 className="text-lg font-bold text-neutral-900">
                                                 Ajukan Pengembalian
@@ -419,7 +419,7 @@ export default function PengembalianPage() {
                                         </button>
                                     </div>
 
-                                    <div className="space-y-6 overflow-y-auto p-5 sm:p-7 lg:p-8">
+                                    <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-3 sm:p-7 lg:p-8">
                                         <section className="space-y-3">
                                             <div>
                                                 <h4 className="text-sm font-semibold text-neutral-900">
@@ -430,7 +430,7 @@ export default function PengembalianPage() {
                                                     akan dikembalikan.
                                                 </p>
                                             </div>
-                                            <div className="max-h-[280px] overflow-y-auto overscroll-contain pr-2 2xl:max-h-[250px]">
+                                            <div className="pr-2 md:max-h-[280px] md:overflow-y-auto md:overscroll-contain 2xl:max-h-[250px]">
                                                 <div className="mobile-two-column-card-grid grid grid-cols-2 gap-3 2xl:grid-cols-3">
                                                     {borrowings.map((borrowing) => {
                                                         const selected =
@@ -559,7 +559,7 @@ export default function PengembalianPage() {
                                                     </div>
 
                                                     {assetListExpanded ? (
-                                                        <div className="mt-4 max-h-[440px] overflow-y-auto overscroll-contain pr-2">
+                                                        <div className="mt-4 pr-2 md:max-h-[440px] md:overflow-y-auto md:overscroll-contain">
                                                             <div className="mobile-two-column-card-grid grid grid-cols-2 gap-3 lg:grid-cols-3">
                                                                 {selectedBorrowing.assets.map(
                                                                     (asset) => (
@@ -900,7 +900,7 @@ export default function PengembalianPage() {
                                             </p>
                                         )}
                                     </div>
-                                    <div className="flex flex-wrap justify-end gap-3 border-t border-neutral-100 px-5 py-4 sm:px-7">
+                                    <div className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-neutral-100 px-5 py-4 sm:px-7">
                                         <button
                                             type="button"
                                             onClick={requestCloseForm}

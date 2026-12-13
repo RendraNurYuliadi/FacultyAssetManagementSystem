@@ -1723,7 +1723,7 @@ export default function PeminjamanIndex() {
                                 Tidak ada {form.assetType.toLowerCase()} yang cocok dengan pencarian.
                             </div>
                         ) : (
-                        <div className="max-h-[440px] overflow-y-auto overscroll-contain pr-2">
+                        <div className="pr-2 md:max-h-[440px] md:overflow-y-auto md:overscroll-contain">
                             <div className="mobile-two-column-card-grid grid grid-cols-2 gap-3 lg:grid-cols-3">
                                 {filteredBorrowableAssets.map((asset) => {
                                     const selectedAsset =
@@ -1965,7 +1965,7 @@ export default function PeminjamanIndex() {
                         </div>
                             </div>
 
-                            <aside className="min-w-0 rounded-xl border border-gray-200 bg-white p-4">
+                            <aside className="order-first min-w-0 rounded-xl border border-gray-200 bg-white p-4 md:order-last">
                                 <h4 className="mb-4 text-sm font-semibold text-gray-800">
                                     Informasi Penggunaan
                                 </h4>
@@ -2246,7 +2246,7 @@ export default function PeminjamanIndex() {
                             description="Periksa kembali data yang telah diisi sebelum mengirim pengajuan."
                         />
 
-                        <div className="mobile-two-column-card-grid grid gap-5 xl:grid-cols-2">
+                        <div className="grid gap-5 xl:grid-cols-2">
                             <div className="rounded-xl border border-gray-200 p-4">
                                 <div className="mb-3 flex items-center justify-between">
                                     <h4 className="text-sm font-semibold text-gray-800">
@@ -2292,7 +2292,7 @@ export default function PeminjamanIndex() {
                                     </div>
                                 </div>
 
-                                <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="grid gap-3 md:grid-cols-2">
                                     <DetailItem
                                         label="Nama Lengkap"
                                         value={form.borrower}
@@ -2348,7 +2348,7 @@ export default function PeminjamanIndex() {
                                     </button>
                                 </div>
 
-                                <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="grid gap-3 md:grid-cols-2">
                                     <DetailItem
                                         label="Jenis Peminjaman"
                                         value={form.borrowingCategory}
@@ -2395,7 +2395,7 @@ export default function PeminjamanIndex() {
                                     </button>
                                 </div>
 
-                                <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="grid gap-3 md:grid-cols-2">
                                     <DetailItem
                                         label="Tipe Aset"
                                         value={selectedBorrowingType}
@@ -2637,7 +2637,7 @@ export default function PeminjamanIndex() {
                                     </div>
                                 </div>
 
-                                <div className="mt-4 grid grid-cols-2 gap-3">
+                                <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
                                     {form.selectedAssets.map((asset) => (
                                         <div
                                             key={asset.id}

@@ -437,7 +437,7 @@ export default function BookingCalendarSection() {
                                             </div>
 
                                             {/* BOOKING TAGS */}
-                                            <div className="mt-2 space-y-1">
+                                            <div className="mt-2 hidden space-y-1 md:block">
                                                 {dayBookings
                                                     .slice(0, 1)
                                                     .map((booking) => (
@@ -482,19 +482,25 @@ export default function BookingCalendarSection() {
 
                                             {/* BOOKING INDICATOR ON MOBILE */}
                                             {dayBookings.length > 0 && (
-                                                <div className="absolute right-1 bottom-1 flex gap-0.5 sm:hidden">
-                                                    {dayBookings
-                                                        .slice(0, 1)
-                                                        .map((booking) => (
-                                                            <span
-                                                                key={booking.id}
-                                                                className="size-1 rounded-full"
-                                                                style={{
-                                                                    backgroundColor:
-                                                                        booking.color,
-                                                                }}
-                                                            />
-                                                        ))}
+                                                <div
+                                                    aria-hidden="true"
+                                                    className="absolute right-1 bottom-1 inline-flex h-5 min-w-7 items-center justify-center gap-0.5 rounded-md border px-1 text-[8px] font-bold md:hidden"
+                                                    style={{
+                                                        backgroundColor:
+                                                            dayBookings[0]
+                                                                .colorLight,
+                                                        borderColor: `${dayBookings[0].color}25`,
+                                                        color: dayBookings[0]
+                                                            .color,
+                                                    }}
+                                                >
+                                                    <Icon
+                                                        name="package"
+                                                        size={10}
+                                                    />
+                                                    <span>
+                                                        +{dayBookings.length}
+                                                    </span>
                                                 </div>
                                             )}
                                         </button>

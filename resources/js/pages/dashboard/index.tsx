@@ -771,7 +771,7 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                             TODAY
                                         </span>
                                     )}
-                                    <div className="pointer-events-none relative z-10 mt-10 space-y-1.5 sm:mt-12">
+                                    <div className="pointer-events-none relative z-10 mt-10 hidden space-y-1.5 sm:mt-12 md:block">
                                         {dayBookings.slice(0, 1).map((booking) => (
                                             <button
                                                 key={booking.id}
@@ -833,6 +833,38 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                             </span>
                                         )}
                                     </div>
+                                    {dayBookings.length > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                selectBooking(
+                                                    dayBookings[0],
+                                                    cell.date,
+                                                )
+                                            }
+                                            aria-label={`Lihat ${dayBookings.length} peminjaman tanggal ${cell.day} ${monthNames[month]}; buka detail pertama`}
+                                            title={`${dayBookings.length} peminjaman`}
+                                            className="absolute right-1 bottom-1 z-10 inline-flex h-5 min-w-7 items-center justify-center gap-0.5 rounded-md border px-1 text-[8px] font-bold md:hidden"
+                                            style={{
+                                                backgroundColor:
+                                                    dayBookings[0].status ===
+                                                    'Disetujui'
+                                                        ? '#FFF0E5'
+                                                        : '#FEF3C7',
+                                                borderColor:
+                                                    dayBookings[0].status ===
+                                                    'Disetujui'
+                                                        ? '#FED7AA'
+                                                        : '#FDE68A',
+                                                color: bookingColor(
+                                                    dayBookings[0].status,
+                                                ),
+                                            }}
+                                        >
+                                            <Icon name="package" size={10} />
+                                            <span>+{dayBookings.length}</span>
+                                        </button>
+                                    )}
                                 </div>
                             );
                         })}
