@@ -24,6 +24,18 @@ async function GETHandler() {
             .find({})
             .sort({ createdAt: -1 })
             .toArray();
+        const borrowings = db.collection<BorrowingDocument>('borrowings');
+        await ensureBorrowingApprovalStatuses(borrowings);
+        const [totalBorrowings, pendingApprovals, pendingDamageReports] =
+            await Promise.all([
+                borrowings.countDocuments(),
+                borrowings.countDocuments({
+                    approvalStatus: 'Menunggu Persetujuan',
+                }),
+                db
+                    .collection<{ status: string }>('complaints')
+                    .countDocuments({ status: 'Menunggu' }),
+            ]);
         const assetsWithBorrowingProgress = assetDocuments.filter((asset) =>
             [
                 'Diproses Peminjam',
@@ -34,9 +46,6 @@ async function GETHandler() {
         const borrowingByAssetId = new Map<string, BorrowingDocument>();
 
         if (assetsWithBorrowingProgress.length > 0) {
-            const borrowings =
-                db.collection<BorrowingDocument>('borrowings');
-            await ensureBorrowingApprovalStatuses(borrowings);
             const assetIds = assetsWithBorrowingProgress.map((asset) =>
                 asset._id.toString(),
             );
@@ -96,6 +105,11 @@ async function GETHandler() {
         const displays = await listAssetDisplays(db, assetDocuments);
 
         return NextResponse.json({
+            summary: {
+                totalBorrowings,
+                pendingApprovals,
+                pendingDamageReports,
+            },
             assets: displays.map((asset) => ({
                 id: asset.id,
                 code: asset.code,

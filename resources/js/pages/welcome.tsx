@@ -49,14 +49,59 @@ type CatalogResponseAsset = {
     location: (LandingLocation & { id?: string }) | null;
 };
 
+type PublicCatalogResponse = {
+    assets: CatalogResponseAsset[];
+    summary: {
+        totalBorrowings: number;
+        pendingApprovals: number;
+        pendingDamageReports: number;
+    };
+};
+
 type LandingBorrowing = {
     approvalStatus: string;
+};
+
+type LandingComplaint = {
+    status: string;
 };
 
 type LandingDashboardData = {
     assets: Asset[];
     metrics: OverviewMetrics;
 };
+
+function getOverviewMetrics(
+    assets: Asset[],
+    borrowingSummary: Pick<
+        OverviewMetrics,
+        'pendingApprovals' | 'totalBorrowings' | 'pendingDamageReports'
+    >,
+    isPersonalScope: boolean,
+): OverviewMetrics {
+    return {
+        totalAssets: assets.length,
+        borrowedAssets: assets.filter(
+            (asset) => asset.status === 'Dipinjam',
+        ).length,
+        inspectionRequired: assets.filter(
+            (asset) =>
+                asset.status === 'Diproses Pengembalian' ||
+                asset.condition === 'Rusak Ringan' ||
+                asset.condition === 'Rusak Berat',
+        ).length,
+        maintenanceAssets: assets.filter(
+            (asset) => asset.status === 'Maintenance',
+        ).length,
+        availableAssets: assets.filter(
+            (asset) => asset.status === 'Tersedia',
+        ).length,
+        pendingApprovals: borrowingSummary.pendingApprovals,
+        totalBorrowings: borrowingSummary.totalBorrowings,
+        pendingDamageReports: borrowingSummary.pendingDamageReports,
+        isPersonalScope,
+    };
+}
 
 function mapLandingAsset(asset: CatalogResponseAsset, index: number): Asset {
     const location = asset.location;
@@ -99,6 +144,8 @@ export default function Welcome() {
     const [publicCatalogAssets, setPublicCatalogAssets] = useState<Asset[] | null>(
         null,
     );
+    const [publicOverviewMetrics, setPublicOverviewMetrics] =
+        useState<OverviewMetrics | null>(null);
     const [publicCatalogLoading, setPublicCatalogLoading] = useState(true);
     const [publicCatalogError, setPublicCatalogError] = useState('');
     const [scrollProgress, setScrollProgress] = useState(0);
@@ -162,49 +209,37 @@ export default function Welcome() {
             managementRequest<{ borrowings: LandingBorrowing[] }>(
                 `/api/borrowings${scope}`,
             ),
+            managementRequest<{ complaints: LandingComplaint[] }>(
+                '/api/complaints',
+            ),
         ])
-            .then(([catalog, borrowingData]) => {
+            .then(([catalog, borrowingData, complaintData]) => {
                 if (!active) return;
                 if (
                     !Array.isArray(catalog.assets) ||
-                    !Array.isArray(borrowingData.borrowings)
+                    !Array.isArray(borrowingData.borrowings) ||
+                    !Array.isArray(complaintData.complaints)
                 ) {
                     throw new Error('Data beranda tidak valid.');
                 }
 
                 const assets = catalog.assets.map(mapLandingAsset);
                 const borrowings = borrowingData.borrowings;
-                const totalAssets = assets.length;
-                const metrics: OverviewMetrics = {
-                    totalAssets,
-                    borrowedAssets: assets.filter(
-                        (asset) => asset.status === 'Dipinjam',
-                    ).length,
-                    inspectionRequired: assets.filter(
-                        (asset) =>
-                            asset.status === 'Diproses Pengembalian' ||
-                            asset.condition === 'Rusak Ringan' ||
-                            asset.condition === 'Rusak Berat',
-                    ).length,
-                    maintenanceAssets: assets.filter(
-                        (asset) => asset.status === 'Maintenance',
-                    ).length,
-                    availableAssets: assets.filter(
-                        (asset) => asset.status === 'Tersedia',
-                    ).length,
-                    pendingApprovals: borrowings.filter(
-                        (borrowing) =>
-                            borrowing.approvalStatus === 'Menunggu Persetujuan',
-                    ).length,
-                    totalBorrowings: borrowings.length,
-                    isPersonalScope:
-                        user.role !== 'admin' && user.role !== 'pengelola',
-                    damagedAssets: assets.filter((asset) =>
-                        ['Rusak Ringan', 'Rusak Berat'].includes(
-                            asset.condition ?? '',
-                        ),
-                    ).length,
-                };
+                const metrics = getOverviewMetrics(
+                    assets,
+                    {
+                        totalBorrowings: borrowings.length,
+                        pendingApprovals: borrowings.filter(
+                            (borrowing) =>
+                                borrowing.approvalStatus ===
+                                'Menunggu Persetujuan',
+                        ).length,
+                        pendingDamageReports: complaintData.complaints.filter(
+                            (complaint) => complaint.status === 'Menunggu',
+                        ).length,
+                    },
+                    user.role !== 'admin' && user.role !== 'pengelola',
+                );
 
                 setLiveData({ assets, metrics });
                 setDataLoadError('');
@@ -224,6 +259,7 @@ export default function Welcome() {
     useEffect(() => {
         if (auth.user) {
             setPublicCatalogAssets(null);
+            setPublicOverviewMetrics(null);
             setPublicCatalogLoading(false);
             setPublicCatalogError('');
             return;
@@ -231,20 +267,37 @@ export default function Welcome() {
 
         let active = true;
         setPublicCatalogAssets(null);
+        setPublicOverviewMetrics(null);
         setPublicCatalogLoading(true);
         setPublicCatalogError('');
 
-        managementRequest<{ assets: CatalogResponseAsset[] }>(
+        managementRequest<PublicCatalogResponse>(
             '/api/public/assets',
             { cacheDurationMs: 0 },
         )
             .then((response) => {
-                if (!Array.isArray(response.assets)) {
-                    throw new Error('Data katalog aset publik tidak valid.');
+                if (
+                    !Array.isArray(response.assets) ||
+                    !Number.isSafeInteger(response.summary?.totalBorrowings) ||
+                    response.summary.totalBorrowings < 0 ||
+                    !Number.isSafeInteger(response.summary?.pendingApprovals) ||
+                    response.summary.pendingApprovals < 0 ||
+                    !Number.isSafeInteger(
+                        response.summary?.pendingDamageReports,
+                    ) ||
+                    response.summary.pendingDamageReports < 0
+                ) {
+                    throw new Error('Data ringkasan publik tidak valid.');
                 }
                 if (active) {
-                    setPublicCatalogAssets(
-                        response.assets.map(mapLandingAsset),
+                    const assets = response.assets.map(mapLandingAsset);
+                    setPublicCatalogAssets(assets);
+                    setPublicOverviewMetrics(
+                        getOverviewMetrics(
+                            assets,
+                            response.summary,
+                            false,
+                        ),
                     );
                 }
             })
@@ -323,9 +376,17 @@ export default function Welcome() {
 
             <HeroSection />
             <OverviewSection
-                metrics={liveData?.metrics}
-                isLive={Boolean(liveData)}
-                loadError={dataLoadError}
+                metrics={
+                    auth.user
+                        ? liveData?.metrics
+                        : (publicOverviewMetrics ?? undefined)
+                }
+                isLoading={
+                    auth.user
+                        ? !liveData && !dataLoadError
+                        : publicCatalogLoading
+                }
+                loadError={auth.user ? dataLoadError : publicCatalogError}
             />
             <DesktopDownloadSection />
             <AssetFlowSection />

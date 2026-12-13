@@ -8,36 +8,9 @@ export type OverviewMetrics = {
     availableAssets: number;
     pendingApprovals: number;
     totalBorrowings: number;
-    damagedAssets: number;
+    pendingDamageReports: number;
     isPersonalScope: boolean;
 };
-
-const demoStats = [
-    {
-        icon: 'box' as const,
-        label: 'Total Aset',
-        value: '120',
-        description: 'Seluruh aset terdaftar',
-    },
-    {
-        icon: 'calendar' as const,
-        label: 'Dipinjam',
-        value: '25',
-        description: 'Aset sedang digunakan',
-    },
-    {
-        icon: 'search' as const,
-        label: 'Perlu Diperiksa',
-        value: '8',
-        description: 'Menunggu pemeriksaan',
-    },
-    {
-        icon: 'wrench' as const,
-        label: 'Maintenance',
-        value: '5',
-        description: 'Dalam pemeliharaan',
-    },
-];
 
 const statTones = [
     {
@@ -78,94 +51,69 @@ const statTones = [
     },
 ];
 
-const demoAdditionalStats = [
-    {
-        icon: 'check' as const,
-        label: 'Aset Tersedia',
-        value: '82',
-    },
-    {
-        icon: 'clock' as const,
-        label: 'Menunggu Persetujuan',
-        value: '6',
-    },
-    {
-        icon: 'file' as const,
-        label: 'Pengajuan Peminjaman',
-        value: '34',
-    },
-    {
-        icon: 'shield' as const,
-        label: 'Laporan Kerusakan',
-        value: '3',
-    },
-];
-
 export default function OverviewSection({
     metrics,
-    isLive = false,
+    isLoading = false,
     loadError = '',
 }: {
     metrics?: OverviewMetrics;
-    isLive?: boolean;
+    isLoading?: boolean;
     loadError?: string;
 }) {
-    const stats = metrics
-        ? [
-              {
-                  icon: 'box' as const,
-                  label: 'Total Aset',
-                  value: String(metrics.totalAssets),
-                  description: 'Seluruh aset terdaftar',
-              },
-              {
-                  icon: 'calendar' as const,
-                  label: 'Dipinjam',
-                  value: String(metrics.borrowedAssets),
-                  description: 'Aset sedang digunakan',
-              },
-              {
-                  icon: 'search' as const,
-                  label: 'Perlu Diperiksa',
-                  value: String(metrics.inspectionRequired),
-                  description: 'Menunggu pemeriksaan',
-              },
-              {
-                  icon: 'wrench' as const,
-                  label: 'Maintenance',
-                  value: String(metrics.maintenanceAssets),
-                  description: 'Dalam pemeliharaan',
-              },
-          ]
-        : demoStats;
-    const additionalStats = metrics
-        ? [
-              {
-                  icon: 'check' as const,
-                  label: 'Aset Tersedia',
-                  value: String(metrics.availableAssets),
-              },
-              {
-                  icon: 'clock' as const,
-                  label: metrics.isPersonalScope
-                      ? 'Pengajuan Menunggu'
-                      : 'Menunggu Persetujuan',
-                  value: String(metrics.pendingApprovals),
-              },
-              {
-                  icon: 'file' as const,
-                  label: metrics.isPersonalScope
-                      ? 'Pengajuan Saya'
-                      : 'Pengajuan Peminjaman',
-                  value: String(metrics.totalBorrowings),
-              },
-              {
-                  icon: 'shield' as const,
-                  label: 'Laporan Kerusakan',
-                  value: String(metrics.damagedAssets),
-              },
-          ]
-        : demoAdditionalStats;
+    const valueOrPlaceholder = (value?: number) =>
+        metrics ? String(value) : isLoading ? '...' : '—';
+    const stats = [
+        {
+            icon: 'box' as const,
+            label: 'Total Aset',
+            value: valueOrPlaceholder(metrics?.totalAssets),
+            description: 'Seluruh aset terdaftar',
+        },
+        {
+            icon: 'calendar' as const,
+            label: 'Dipinjam',
+            value: valueOrPlaceholder(metrics?.borrowedAssets),
+            description: 'Aset sedang digunakan',
+        },
+        {
+            icon: 'search' as const,
+            label: 'Perlu Diperiksa',
+            value: valueOrPlaceholder(metrics?.inspectionRequired),
+            description: 'Menunggu pemeriksaan',
+        },
+        {
+            icon: 'wrench' as const,
+            label: 'Maintenance',
+            value: valueOrPlaceholder(metrics?.maintenanceAssets),
+            description: 'Dalam pemeliharaan',
+        },
+    ];
+    const additionalStats = [
+        {
+            icon: 'check' as const,
+            label: 'Aset Tersedia',
+            value: valueOrPlaceholder(metrics?.availableAssets),
+        },
+        {
+            icon: 'clock' as const,
+            label: metrics?.isPersonalScope
+                ? 'Pengajuan Menunggu'
+                : 'Menunggu Persetujuan',
+            value: valueOrPlaceholder(metrics?.pendingApprovals),
+        },
+        {
+            icon: 'file' as const,
+            label: metrics?.isPersonalScope
+                ? 'Pengajuan Saya'
+                : 'Pengajuan Peminjaman',
+            value: valueOrPlaceholder(metrics?.totalBorrowings),
+        },
+        {
+            icon: 'shield' as const,
+            label: 'Laporan Kerusakan',
+            value: valueOrPlaceholder(metrics?.pendingDamageReports),
+        },
+    ];
 
     return (
         <section
@@ -223,20 +171,26 @@ export default function OverviewSection({
                             <span className="h-2 w-2 rounded-pill bg-[#F97316]" />
 
                             <span className="text-micro font-medium text-orange-700">
-                                {isLive ? 'DATA TERKINI' : 'DATA DEMONSTRASI'}
+                                {isLoading
+                                    ? 'MEMUAT DATA'
+                                    : metrics
+                                      ? 'DATA TERKINI'
+                                      : 'DATA TIDAK TERSEDIA'}
                             </span>
                         </div>
                     </div>
 
-                    <div className="p-5 sm:p-space-2xl">
+                    <div
+                        className="p-5 sm:p-space-2xl"
+                        aria-busy={isLoading}
+                    >
                         {loadError && (
                             <p
                                 role="status"
                                 className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"
                             >
-                                Data dashboard tidak dapat dimuat.{' '}
-                                {loadError} Ringkasan contoh ditampilkan
-                                sementara.
+                                Ringkasan aset tidak dapat dimuat. {loadError}
+                                {' '}Muat ulang halaman untuk mencoba kembali.
                             </p>
                         )}
 
@@ -343,9 +297,11 @@ export default function OverviewSection({
                         {/* Dashboard Footer */}
                         <div className="mt-space-2xl flex flex-col gap-space-md border-t border-orange-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
                             <p className="text-caption leading-5 text-gray-400">
-                                {isLive
-                                    ? 'Ringkasan diperbarui dari data aset dan peminjaman FAMS.'
-                                    : 'Contoh ringkasan inventaris dan aktivitas pengelolaan aset fakultas.'}
+                                {isLoading
+                                    ? 'Sedang memuat ringkasan dari data FAMS.'
+                                    : metrics
+                                      ? 'Ringkasan diperbarui dari data aset dan peminjaman FAMS.'
+                                      : 'Ringkasan belum tersedia karena data gagal dimuat.'}
                             </p>
 
                             <div className="flex items-center gap-space-sm text-caption font-medium text-gray-700">
