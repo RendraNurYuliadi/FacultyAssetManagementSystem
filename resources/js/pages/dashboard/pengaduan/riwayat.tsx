@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
+import ResponsiveIconSelect from '../../../components/dashboard/ResponsiveIconSelect';
 import MaintenanceDetails, {
     type MaintenanceComplaint,
 } from '../../../components/dashboard/MaintenanceDetails';
@@ -189,7 +190,43 @@ export default function PengaduanRiwayat() {
                     statusLabel="Riwayat tersimpan"
                     metrics={[]}
                 />
-                <DashboardMetricGrid metrics={metrics} />
+                <DashboardMetricGrid
+                    metrics={metrics}
+                    alignActionsOnMobile
+                    actions={
+                        <div className="dashboard-mobile-filter-tools">
+                            <ResponsiveIconSelect
+                                icon="filter"
+                                value={statusFilter}
+                                onChange={setStatusFilter}
+                                ariaLabel="Filter status pengajuan"
+                                active={statusFilter !== 'Semua'}
+                                className="w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-neutral-500"
+                                mobileOnly
+                            >
+                                <option>Semua</option>
+                                <option>Menunggu</option>
+                                <option>Diproses</option>
+                                <option>Selesai</option>
+                                <option>Ditolak</option>
+                            </ResponsiveIconSelect>
+                            <ResponsiveIconSelect
+                                icon="calendar-days"
+                                value={periodFilter}
+                                onChange={setPeriodFilter}
+                                ariaLabel="Filter periode pengajuan"
+                                active={periodFilter !== 'Semua'}
+                                className="w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-neutral-500"
+                                mobileOnly
+                            >
+                                <option>Semua</option>
+                                <option>7 Hari</option>
+                                <option>30 Hari</option>
+                                <option>Tahun Ini</option>
+                            </ResponsiveIconSelect>
+                        </div>
+                    }
+                />
 
                 <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
                     <div className="flex flex-col gap-3 border-b border-neutral-100 p-5 lg:flex-row lg:items-center lg:justify-between">
@@ -202,7 +239,7 @@ export default function PengaduanRiwayat() {
                                 pemeliharaan.
                             </p>
                         </div>
-                        <div className="grid gap-3 sm:grid-cols-3">
+                        <div className="complaint-history-filter-grid grid gap-3 sm:grid-cols-3">
                             <input
                                 type="search"
                                 value={search}
@@ -212,31 +249,33 @@ export default function PengaduanRiwayat() {
                                 placeholder="Cari laporan atau aset"
                                 className="w-full rounded-xl border border-neutral-200 px-3.5 py-3 text-sm outline-none focus:border-neutral-500 sm:w-64"
                             />
-                            <select
-                                value={statusFilter}
-                                onChange={(event) =>
-                                    setStatusFilter(event.target.value)
-                                }
-                                className="w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-neutral-500"
-                            >
-                                <option>Semua</option>
-                                <option>Menunggu</option>
-                                <option>Diproses</option>
-                                <option>Selesai</option>
-                                <option>Ditolak</option>
-                            </select>
-                            <select
-                                value={periodFilter}
-                                onChange={(event) =>
-                                    setPeriodFilter(event.target.value)
-                                }
-                                className="w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-neutral-500"
-                            >
-                                <option>Semua</option>
-                                <option>7 Hari</option>
-                                <option>30 Hari</option>
-                                <option>Tahun Ini</option>
-                            </select>
+                            <div className="dashboard-mobile-filter-in-search">
+                                <select
+                                    value={statusFilter}
+                                    onChange={(event) =>
+                                        setStatusFilter(event.target.value)
+                                    }
+                                    className="w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-neutral-500"
+                                >
+                                    <option>Semua</option>
+                                    <option>Menunggu</option>
+                                    <option>Diproses</option>
+                                    <option>Selesai</option>
+                                    <option>Ditolak</option>
+                                </select>
+                                <select
+                                    value={periodFilter}
+                                    onChange={(event) =>
+                                        setPeriodFilter(event.target.value)
+                                    }
+                                    className="w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-neutral-500"
+                                >
+                                    <option>Semua</option>
+                                    <option>7 Hari</option>
+                                    <option>30 Hari</option>
+                                    <option>Tahun Ini</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
 
@@ -265,7 +304,7 @@ export default function PengaduanRiwayat() {
                             {filteredComplaints.map((complaint) => (
                                 <article
                                     key={complaint.id}
-                                    className="overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-sm transition hover:border-orange-300 hover:shadow-md"
+                                    className="mobile-icon-only-badges overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-sm transition hover:border-orange-300 hover:shadow-md"
                                 >
                                     <button
                                         type="button"

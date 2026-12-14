@@ -5,7 +5,7 @@
 @source '../../app/**/*.tsx';
 
 @theme {
-    --font-sans: 'Poppins', sans-serif;
+    --font-sans: var(--font-poppins), sans-serif;
 
     --color-white: #ffffff;
     --color-black: #000000;
@@ -83,7 +83,7 @@
 }
 
 :root {
-    font-family: 'Poppins', sans-serif;
+    font-family: var(--font-poppins), sans-serif;
     color: var(--color-text-primary);
     background: var(--color-surface-primary);
     font-synthesis: none;
@@ -102,6 +102,10 @@ html {
 body {
     margin: 0;
     min-height: 100vh;
+}
+
+:where(button, input, select, textarea, optgroup, option) {
+    font-family: inherit;
 }
 
 .auth-page-shell {
@@ -370,6 +374,14 @@ body {
         display: none;
     }
 
+    .complaint-history-filter-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .complaint-history-filter-grid > input {
+        width: 100%;
+    }
+
     .auth-form-card .auth-form-login-register {
         margin-top: 0.75rem;
         padding-top: 0.75rem;
@@ -566,6 +578,8 @@ body {
 
     .mobile-two-column-card-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 0.5rem;
+        row-gap: 0.75rem;
     }
 
     .mobile-two-column-card-grid > * {
@@ -699,40 +713,78 @@ body {
     }
 
     .mobile-compact-card {
-        padding: 0.625rem;
+        padding: 0;
+    }
+
+    .mobile-icon-only-badges :is(
+        .status-badge-label,
+        .asset-classification-label,
+        .mobile-card-status-label
+    ),
+    .mobile-compact-card :is(
+        .status-badge-label,
+        .asset-classification-label,
+        .mobile-card-status-label
+    ) {
+        display: none;
+    }
+
+    .mobile-card-status-icon {
+        display: inline-flex !important;
+    }
+
+    .mobile-compact-card-padded {
+        padding: 0.5rem;
     }
 
     .mobile-compact-card :is(h3, h4, h5) {
-        font-size: 0.75rem;
-        line-height: 1rem;
+        font-size: 0.6875rem;
+        line-height: 0.875rem;
     }
 
     .mobile-compact-card :is(p, span) {
-        font-size: 0.625rem;
-        line-height: 0.875rem;
+        font-size: 0.5625rem;
+        line-height: 0.75rem;
     }
 
     .mobile-compact-card-image {
-        height: 7rem;
+        height: 6rem;
     }
 
     .mobile-compact-card-content {
-        padding: 0.75rem;
+        padding: 0.5rem;
+    }
+
+    .mobile-compact-card-content > :not(:first-child) {
+        margin-block-start: 0.375rem !important;
     }
 
     .mobile-compact-card-content :is(h3, h4, h5) {
-        font-size: 0.75rem;
-        line-height: 1rem;
-    }
-
-    .mobile-compact-card-content :is(p, span) {
-        font-size: 0.625rem;
+        font-size: 0.6875rem;
         line-height: 0.875rem;
     }
 
+    .mobile-compact-card-content :is(p, span) {
+        font-size: 0.5625rem;
+        line-height: 0.75rem;
+    }
+
     .mobile-compact-card-content .mobile-card-value {
-        font-size: 0.75rem;
-        line-height: 1rem;
+        font-size: 0.6875rem;
+        line-height: 0.875rem;
+    }
+
+    .mobile-card-details {
+        margin-top: 0.5rem !important;
+        gap: 0.25rem !important;
+        padding: 0.375rem !important;
+        font-size: 0.5625rem !important;
+        line-height: 0.75rem !important;
+    }
+
+    .mobile-compact-card-actions {
+        margin-top: 0.5rem !important;
+        gap: 0.375rem !important;
     }
 
     .mobile-roomy-dialog {
@@ -759,6 +811,10 @@ textarea {
     font: inherit;
 }
 
+.mobile-card-status-icon {
+    display: none;
+}
+
 @media (max-width: 767px) {
     .mobile-standard-action-button {
         width: 8.5rem !important;
@@ -772,6 +828,21 @@ textarea {
         white-space: nowrap;
     }
 
+    .dashboard-metric-visibility-button,
+    .notification-clear-all-button {
+        width: 2.5rem;
+        height: 2.5rem;
+        min-height: 2.5rem;
+        justify-content: center;
+        gap: 0;
+        padding: 0;
+    }
+
+    .dashboard-metric-visibility-label,
+    .notification-clear-all-label {
+        display: none;
+    }
+
     .asset-catalog-filter-control,
     .asset-catalog-filter-control option {
         font-size: 0.625rem !important;
@@ -779,12 +850,21 @@ textarea {
     }
 
     .asset-catalog-count-pill {
-        font-size: 0.625rem;
-        line-height: 1rem;
+        display: none;
     }
 
-    .asset-catalog-reset-button {
-        align-self: flex-start;
+    .clear-management-data-compact-button {
+        width: 2.5rem;
+        height: 2.5rem;
+        min-height: 2.5rem;
+        flex: 0 0 2.5rem;
+        justify-content: center;
+        gap: 0;
+        padding: 0 !important;
+    }
+
+    .clear-management-data-compact-label {
+        display: none;
     }
 
     .dashboard-header-bar,
@@ -916,9 +996,51 @@ textarea {
     }
 
     .mobile-standard-detail-dialog {
+        min-width: 0 !important;
         width: calc(100vw - 2rem) !important;
         max-width: calc(100vw - 2rem) !important;
         max-height: calc(100dvh - 2rem) !important;
+        overflow-x: hidden;
+    }
+
+    .mobile-roomy-dialog {
+        min-width: 0 !important;
+        overflow-x: hidden;
+    }
+
+    .mobile-standard-detail-dialog > *,
+    .mobile-roomy-dialog > *,
+    .mobile-standard-detail-dialog .grid > *,
+    .mobile-roomy-dialog .grid > * {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .mobile-standard-detail-dialog :is(.overflow-y-auto),
+    .mobile-roomy-dialog :is(.overflow-y-auto) {
+        overflow-x: hidden;
+    }
+
+    .mobile-standard-detail-dialog :is(img, video, canvas),
+    .mobile-roomy-dialog :is(img, video, canvas) {
+        max-width: 100%;
+    }
+
+    .dashboard-theme main .borrowing-qr-trigger {
+        width: 3rem !important;
+        height: 3rem !important;
+        min-width: 3rem !important;
+        min-height: 3rem !important;
+        padding: 0.25rem !important;
+        flex: 0 0 auto;
+    }
+
+    .dashboard-theme main .borrowing-qr-trigger img {
+        width: 2.5rem !important;
+        height: 2.5rem !important;
+        flex: 0 0 auto;
+        aspect-ratio: 1;
+        object-fit: contain;
     }
 
     .dashboard-mobile-sidebar {
@@ -984,38 +1106,69 @@ textarea {
         font-size: 0.8125rem;
     }
 
-    .borrowing-asset-type-grid {
+    .borrowing-asset-type-grid,
+    .asset-create-category-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 0.5rem;
     }
 
-    .borrowing-asset-type-option {
+    .borrowing-asset-type-option,
+    .asset-create-category-option {
         min-height: 3rem;
         justify-content: center;
         gap: 0;
         padding: 0.5rem;
     }
 
-    .borrowing-asset-type-icon {
+    .borrowing-asset-type-icon,
+    .asset-create-category-icon {
         height: 2.25rem;
         width: 2.25rem;
     }
 
-    .borrowing-asset-type-copy {
+    .borrowing-asset-type-copy,
+    .asset-create-category-copy {
         display: none;
     }
 
     .borrowing-add-asset-button {
-        width: 2.5rem !important;
-        height: 2.5rem;
+        width: 100% !important;
+        height: 2.5rem !important;
         min-height: 2.5rem !important;
-        margin-inline: auto;
-        padding: 0 !important;
-        gap: 0;
+        margin-inline: 0;
+        padding: 0.5rem 0.75rem !important;
+        gap: 0.5rem;
     }
 
     .borrowing-add-asset-label {
-        display: none;
+        display: inline;
+    }
+
+    .borrowing-selected-asset-actions {
+        flex-direction: column !important;
+        align-items: stretch;
+    }
+
+    .borrowing-quantity-controls {
+        display: grid !important;
+        width: 100%;
+        min-width: 0;
+        grid-template-columns: 2rem minmax(0, 1fr) 2rem;
+    }
+
+    .borrowing-quantity-controls .borrowing-quantity-stepper {
+        width: 2rem !important;
+        height: 2rem !important;
+        min-width: 2rem !important;
+        min-height: 2rem !important;
+        padding: 0 !important;
+        flex: 0 0 auto;
+    }
+
+    .borrowing-selected-asset-remove {
+        align-self: flex-end;
+        min-height: 1.5rem !important;
+        padding: 0 !important;
     }
 
     .borrowing-asset-search-input {
@@ -1090,7 +1243,7 @@ img {
 }
 
 .landing-page {
-    font-family: 'Poppins', sans-serif;
+    font-family: var(--font-poppins), sans-serif;
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
     --text-base: 0.875rem;
@@ -1335,5 +1488,366 @@ img {
 
     .banner-title-typewriter {
         clip-path: none;
+    }
+}
+
+.activity-log-filter-control {
+    position: relative;
+    display: block;
+    min-width: 0;
+}
+
+.activity-log-filter-input {
+    width: 100%;
+    min-width: 0;
+}
+
+.activity-log-filter-icon {
+    display: none;
+}
+
+.account-scope-select-icon {
+    top: 50%;
+    left: 0.75rem;
+    transform: translateY(-50%);
+}
+
+.asset-catalog-filter-options {
+    display: contents;
+}
+
+.report-filter-in-search {
+    display: contents;
+}
+
+.dashboard-mobile-filter-in-search {
+    display: contents;
+}
+
+.report-date-reset-in-search {
+    display: inline-flex;
+}
+
+.asset-catalog-filter-select-icon {
+    display: none;
+}
+
+.asset-master-filter-controls,
+.asset-master-icon-select {
+    display: contents;
+}
+
+.dashboard-mobile-filter-tools,
+.asset-master-mobile-icon-select,
+.dashboard-mobile-status-filter-select,
+.dashboard-mobile-scope-select {
+    display: none;
+}
+
+.dashboard-mobile-toolbar-primary {
+    display: contents;
+}
+
+.dashboard-mobile-toolbar-secondary {
+    display: none;
+}
+
+.asset-master-icon-select-icon {
+    display: none;
+}
+
+.status-filter-select-compact .status-filter-select-icon {
+    top: 50%;
+    left: 0.75rem;
+    transform: translateY(-50%);
+}
+
+@media (max-width: 767px) {
+    .activity-log-retention-panel {
+        display: none;
+    }
+
+    .activity-log-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 0.5rem;
+    }
+
+    .activity-log-search {
+        width: 100%;
+        flex: 0 0 100%;
+    }
+
+    .activity-log-filter-in-search,
+    .report-filter-in-search,
+    .dashboard-mobile-filter-in-search,
+    .report-date-reset-in-search {
+        display: none;
+    }
+
+    .activity-log-filter-control,
+    .activity-log-filter-input {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+
+    .activity-log-filter-control {
+        flex: 0 0 2.5rem;
+    }
+
+    .activity-log-filter-input {
+        appearance: none;
+        padding: 0;
+        color: transparent;
+        cursor: pointer;
+    }
+
+    .activity-log-filter-input option {
+        color: #404040;
+        font-size: 0.75rem;
+    }
+
+    .activity-log-filter-input[type='date']::-webkit-calendar-picker-indicator {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    .activity-log-filter-icon {
+        position: absolute;
+        z-index: 1;
+        top: 50%;
+        left: 50%;
+        display: block;
+        width: 1.0625rem;
+        height: 1.0625rem;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+    }
+
+    .account-scope-select-compact {
+        width: 2.5rem;
+        height: 2.5rem;
+        flex: 0 0 2.5rem;
+    }
+
+    .account-scope-select-compact select option {
+        color: #404040;
+        font-size: 0.75rem;
+    }
+
+    .account-scope-select-compact .account-scope-select-icon {
+        position: absolute;
+        z-index: 1;
+        top: 50%;
+        left: 50%;
+        display: block;
+        width: 1.0625rem;
+        height: 1.0625rem;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+    }
+
+    .account-scope-select-compact select {
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+        max-width: 100%;
+        -webkit-appearance: none;
+        appearance: none;
+        padding: 0;
+        color: transparent;
+        cursor: pointer;
+    }
+}
+
+@media (max-width: 767px) {
+    .dashboard-mobile-filter-tools {
+        display: contents;
+    }
+
+    .dashboard-mobile-toolbar-layout {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .dashboard-mobile-toolbar-primary {
+        display: contents;
+    }
+
+    .dashboard-mobile-toolbar-layout .dashboard-metric-visibility-button {
+        flex: 0 0 2.5rem;
+    }
+
+    .dashboard-mobile-toolbar-actions {
+        display: contents;
+    }
+
+    .dashboard-mobile-toolbar-actions button {
+        flex: 0 0 2.5rem;
+    }
+
+    .dashboard-mobile-toolbar-actions > div {
+        display: contents;
+    }
+
+    .dashboard-mobile-toolbar-secondary {
+        display: contents;
+    }
+
+    .asset-master-filter-controls,
+    .asset-catalog-filter-options {
+        display: none;
+    }
+
+    .asset-master-filter-bar {
+        flex-direction: column !important;
+        align-items: stretch;
+    }
+
+    .asset-master-filter-search {
+        width: 100%;
+    }
+
+    .asset-master-filter-search input {
+        width: 100% !important;
+    }
+
+    .asset-master-mobile-icon-select,
+    .status-filter-select-compact,
+    .dashboard-mobile-status-filter-select,
+    .dashboard-mobile-scope-select {
+        position: relative;
+        display: block;
+        width: 2.5rem;
+        height: 2.5rem;
+        flex: 0 0 2.5rem;
+    }
+
+    .asset-master-mobile-icon-select > select,
+    .status-filter-select-compact > select,
+    .dashboard-mobile-status-filter-select > select {
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+        padding: 0 !important;
+        appearance: none;
+        color: transparent;
+        cursor: pointer;
+    }
+
+    .asset-master-mobile-icon-select select option,
+    .status-filter-select-compact select option,
+    .dashboard-mobile-status-filter-select select option {
+        color: #404040;
+        font-size: 0.75rem;
+    }
+
+    .asset-master-mobile-icon-select .asset-master-icon-select-icon,
+    .status-filter-select-compact .status-filter-select-icon,
+    .dashboard-mobile-status-filter-select .status-filter-select-icon {
+        position: absolute;
+        z-index: 1;
+        top: 50%;
+        left: 50%;
+        display: block;
+        width: 1rem;
+        height: 1rem;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+    }
+
+    .status-filter-select-compact .status-filter-select-secondary-icon {
+        display: none;
+    }
+
+    .master-data-import-compact-button,
+    .asset-master-create-button,
+    .dashboard-mobile-icon-action {
+        width: 2.5rem;
+        height: 2.5rem;
+        min-height: 2.5rem;
+        flex: 0 0 2.5rem;
+        justify-content: center;
+        gap: 0;
+        padding: 0 !important;
+    }
+
+    .master-data-import-compact-label,
+    .asset-master-create-label,
+    .dashboard-mobile-icon-action-label {
+        display: none;
+    }
+
+    .asset-catalog-filter-options {
+        display: none;
+    }
+
+    .asset-catalog-filter-select-wrap,
+    .status-filter-select-compact {
+        position: relative;
+        display: block;
+        width: 2.5rem;
+        height: 2.5rem;
+        flex: 0 0 2.5rem;
+    }
+
+    .asset-catalog-filter-select-wrap > .asset-catalog-filter-control,
+    .status-filter-select-compact > .asset-catalog-filter-control {
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+        padding: 0 !important;
+        appearance: none;
+        color: transparent;
+        cursor: pointer;
+    }
+
+    .asset-catalog-filter-select-wrap select option,
+    .status-filter-select-compact select option {
+        color: #404040;
+        font-size: 0.75rem;
+    }
+
+    .asset-catalog-filter-select-icon,
+    .status-filter-select-compact .status-filter-select-icon {
+        position: absolute;
+        z-index: 1;
+        top: 50%;
+        left: 50%;
+        display: block;
+        width: 1rem;
+        height: 1rem;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+    }
+
+    .status-filter-select-compact .status-filter-select-secondary-icon {
+        display: none;
+    }
+
+    .asset-catalog-reset-button {
+        width: 2.5rem !important;
+        height: 2.5rem !important;
+        min-height: 2.5rem !important;
+        flex: 0 0 2.5rem;
+        align-self: center;
+        gap: 0;
+        padding: 0 !important;
+        background-color: #fff;
+    }
+
+    .asset-catalog-reset-label {
+        display: none;
     }
 }

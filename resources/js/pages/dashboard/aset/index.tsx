@@ -15,6 +15,8 @@ import AssetClassificationBadge from '../../../components/dashboard/AssetClassif
 import AssetQrCode from '../../../components/dashboard/AssetQrCode';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
+import LocationDetailsSummary from '../../../components/dashboard/LocationDetailsSummary';
+import ResponsiveIconSelect from '../../../components/dashboard/ResponsiveIconSelect';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
 import StatusFilterSelect from '../../../components/dashboard/StatusFilterSelect';
 import StatusSelect from '../../../components/dashboard/StatusSelect';
@@ -146,11 +148,6 @@ type MasterRecord = {
     updatedAt?: string;
 };
 
-type LocationOption = {
-    id: string;
-    name: string;
-};
-
 const emptyForm: AssetForm = {
     code: '',
     name: '',
@@ -216,7 +213,7 @@ export default function DataAset() {
     const [assets, setAssets] = useState<Asset[]>([]);
     const [items, setItems] = useState<MasterRecord[]>([]);
     const [rooms, setRooms] = useState<MasterRecord[]>([]);
-    const [locations, setLocations] = useState<LocationOption[]>([]);
+    const [locations, setLocations] = useState<LocationSnapshot[]>([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [search, setSearch] = useState('');
@@ -246,7 +243,7 @@ export default function DataAset() {
             managementRequest<{ assets: Asset[] }>('/api/admin/assets'),
             managementRequest<{ items: MasterRecord[] }>('/api/admin/items'),
             managementRequest<{ rooms: MasterRecord[] }>('/api/admin/rooms'),
-            managementRequest<{ locations: LocationOption[] }>(
+            managementRequest<{ locations: LocationSnapshot[] }>(
                 '/api/admin/locations',
             ),
         ])
@@ -554,6 +551,83 @@ export default function DataAset() {
         form.category === 'Barang'
             ? items.find((item) => item.id === form.itemId)
             : rooms.find((room) => room.id === form.roomId);
+    const selectedLocation = selectedMaster
+        ? locations.find(
+              (location) => location.id === selectedMaster.locationId,
+          )
+        : undefined;
+    const selectedMasterDetails: { label: string; value: string }[] =
+        selectedMaster
+            ? form.category === 'Barang'
+                ? [
+                      {
+                          label: 'Kategori',
+                          value: selectedMaster.category || '-',
+                      },
+                      {
+                          label: 'Merek / model',
+                          value: `${selectedMaster.brand || '-'} / ${selectedMaster.model || '-'}`,
+                      },
+                      {
+                          label: 'Satuan / status',
+                          value: `${selectedMaster.unit || '-'} / ${selectedMaster.status || '-'}`,
+                      },
+                      {
+                          label: 'Spesifikasi',
+                          value: selectedMaster.specification || '-',
+                      },
+                      {
+                          label: 'Penanggung jawab',
+                          value: selectedMaster.responsiblePerson || '-',
+                      },
+                      {
+                          label: 'Deskripsi',
+                          value: selectedMaster.description || '-',
+                      },
+                      {
+                          label: 'Dibuat',
+                          value: selectedMaster.createdAt || '-',
+                      },
+                      {
+                          label: 'Diperbarui',
+                          value: selectedMaster.updatedAt || '-',
+                      },
+                  ]
+                : [
+                      {
+                          label: 'Jenis ruangan',
+                          value: selectedMaster.type || '-',
+                      },
+                      {
+                          label: 'Lantai / nomor',
+                          value: `${selectedMaster.floor || '-'} / ${selectedMaster.roomNumber || '-'}`,
+                      },
+                      {
+                          label: 'Kapasitas',
+                          value: `${selectedMaster.capacity ?? 0} orang`,
+                      },
+                      {
+                          label: 'Luas',
+                          value: `${selectedMaster.area ?? 0} m²`,
+                      },
+                      {
+                          label: 'Fasilitas',
+                          value: selectedMaster.facilities?.join(', ') || '-',
+                      },
+                      {
+                          label: 'Penanggung jawab',
+                          value: selectedMaster.responsiblePerson || '-',
+                      },
+                      {
+                          label: 'Deskripsi',
+                          value: selectedMaster.description || '-',
+                      },
+                      {
+                          label: 'Dibuat / diperbarui',
+                          value: `${selectedMaster.createdAt || '-'} / ${selectedMaster.updatedAt || '-'}`,
+                      },
+                  ]
+            : [];
 
     return (
         <DashboardLayout>
@@ -577,29 +651,100 @@ export default function DataAset() {
 
                 {/* STATISTICS */}
                 <DashboardMetricVisibility
+                    alignActionsOnMobile
+                    mobileToolbarRows
                     actions={
-                        <div className="flex flex-wrap items-center gap-2">
+                        <>
                             {isAdmin && (
                                 <ClearManagementDataButton
                                     endpoint="/api/admin/assets/clear"
                                     dataLabel="aset"
                                     warning="Data aset juga tampil di Katalog Aset. Pembersihan di sini akan mengosongkan keduanya."
                                     onCleared={() => setAssets([])}
+                                    compactOnMobile
                                 />
                             )}
                             <MasterDataImportControls
                                 entity="assets"
                                 onImported={loadAssets}
+                                compactOnMobile
                             />
                             <button
                                 type="button"
+                                aria-label="Tambah Aset"
+                                title="Tambah Aset"
                                 onClick={openCreateModal}
                                 disabled={loading}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600"
+                                className="asset-master-create-button inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600"
                             >
                                 <Icon name="plus" size={17} />
-                                Tambah Aset
+                                <span className="asset-master-create-label">
+                                    Tambah Aset
+                                </span>
                             </button>
+                        </>
+                    }
+                    mobileSecondaryActions={
+                        <div className="dashboard-mobile-filter-tools">
+                            <ResponsiveIconSelect
+                                icon="layers"
+                                value={categoryFilter}
+                                onChange={(value) => {
+                                    setCategoryFilter(value);
+                                    setCurrentPage(1);
+                                }}
+                                ariaLabel="Filter kategori aset"
+                                active={categoryFilter !== 'Semua'}
+                                className={inputClass}
+                                mobileOnly
+                            >
+                                <option value="Semua">Semua Kategori</option>
+                                <option value="Barang">Barang</option>
+                                <option value="Ruangan">Ruangan</option>
+                            </ResponsiveIconSelect>
+                            <StatusFilterSelect
+                                value={statusFilter}
+                                onChange={(value) => {
+                                    setStatusFilter(value);
+                                    setCurrentPage(1);
+                                }}
+                                className={inputClass}
+                                allValue="Semua"
+                                mobileOnly
+                            >
+                                <option value="Semua">
+                                    Semua Status Ketersediaan
+                                </option>
+                                <option value="Tersedia">Tersedia</option>
+                                <option value="Diproses Peminjam">
+                                    Diproses Peminjam
+                                </option>
+                                <option value="Dipinjam">Dipinjam</option>
+                                <option value="Diproses Pengembalian">
+                                    Diproses Pengembalian
+                                </option>
+                                <option value="Maintenance">Maintenance</option>
+                                <option value="Tidak Aktif">Tidak Aktif</option>
+                            </StatusFilterSelect>
+                            <ResponsiveIconSelect
+                                icon="map-pin"
+                                value={locationFilter}
+                                onChange={(value) => {
+                                    setLocationFilter(value);
+                                    setCurrentPage(1);
+                                }}
+                                ariaLabel="Filter lokasi aset"
+                                active={locationFilter !== 'Semua'}
+                                className={inputClass}
+                                mobileOnly
+                            >
+                                <option value="Semua">Semua Lokasi</option>
+                                {locations.map((location) => (
+                                    <option key={location.id} value={location.id}>
+                                        {location.name}
+                                    </option>
+                                ))}
+                            </ResponsiveIconSelect>
                         </div>
                     }
                 >
@@ -628,8 +773,8 @@ export default function DataAset() {
                             </p>
                         </div>
 
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                            <div className="relative">
+                        <div className="asset-master-filter-bar flex flex-col gap-2 sm:flex-row">
+                            <div className="asset-master-filter-search relative">
                                 <span className="absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400">
                                     <Icon name="search" size={16} />
                                 </span>
@@ -645,57 +790,70 @@ export default function DataAset() {
                                 />
                             </div>
 
-                            <select
-                                value={categoryFilter}
-                                onChange={(event) => {
-                                    setCategoryFilter(event.target.value);
-                                    setCurrentPage(1);
-                                }}
-                                className={inputClass}
-                            >
-                                <option value="Semua">Semua Kategori</option>
-                                <option value="Barang">Barang</option>
-                                <option value="Ruangan">Ruangan</option>
-                            </select>
+                            <div className="asset-master-filter-controls">
+                                <ResponsiveIconSelect
+                                    icon="layers"
+                                    value={categoryFilter}
+                                    onChange={(value) => {
+                                        setCategoryFilter(value);
+                                        setCurrentPage(1);
+                                    }}
+                                    ariaLabel="Filter kategori aset"
+                                    active={categoryFilter !== 'Semua'}
+                                    className={inputClass}
+                                >
+                                    <option value="Semua">Semua Kategori</option>
+                                    <option value="Barang">Barang</option>
+                                    <option value="Ruangan">Ruangan</option>
+                                </ResponsiveIconSelect>
 
-                            <StatusFilterSelect
-                                value={statusFilter}
-                                onChange={(value) => {
-                                    setStatusFilter(value);
-                                    setCurrentPage(1);
-                                }}
-                                className={inputClass}
-                                allValue="Semua"
-                            >
-                                <option value="Semua">Semua Status Ketersediaan</option>
-                                <option value="Tersedia">Tersedia</option>
-                                <option value="Diproses Peminjam">
-                                    Diproses Peminjam
-                                </option>
-                                <option value="Dipinjam">Dipinjam</option>
-                                <option value="Diproses Pengembalian">
-                                    Diproses Pengembalian
-                                </option>
-                                <option value="Maintenance">Maintenance</option>
-                                <option value="Tidak Aktif">Tidak Aktif</option>
-                            </StatusFilterSelect>
-
-                            <select
-                                value={locationFilter}
-                                onChange={(event) => {
-                                    setLocationFilter(event.target.value);
-                                    setCurrentPage(1);
-                                }}
-                                className={inputClass}
-                            >
-                                <option value="Semua">Semua Lokasi</option>
-                                {locations.map((location) => (
-                                    <option key={location.id} value={location.id}>
-                                        {location.name}
+                                <StatusFilterSelect
+                                    value={statusFilter}
+                                    onChange={(value) => {
+                                        setStatusFilter(value);
+                                        setCurrentPage(1);
+                                    }}
+                                    className={inputClass}
+                                    allValue="Semua"
+                                    compactOnMobile
+                                >
+                                    <option value="Semua">
+                                        Semua Status Ketersediaan
                                     </option>
-                                ))}
-                            </select>
+                                    <option value="Tersedia">Tersedia</option>
+                                    <option value="Diproses Peminjam">
+                                        Diproses Peminjam
+                                    </option>
+                                    <option value="Dipinjam">Dipinjam</option>
+                                    <option value="Diproses Pengembalian">
+                                        Diproses Pengembalian
+                                    </option>
+                                    <option value="Maintenance">Maintenance</option>
+                                    <option value="Tidak Aktif">Tidak Aktif</option>
+                                </StatusFilterSelect>
 
+                                <ResponsiveIconSelect
+                                    icon="map-pin"
+                                    value={locationFilter}
+                                    onChange={(value) => {
+                                        setLocationFilter(value);
+                                        setCurrentPage(1);
+                                    }}
+                                    ariaLabel="Filter lokasi aset"
+                                    active={locationFilter !== 'Semua'}
+                                    className={inputClass}
+                                >
+                                    <option value="Semua">Semua Lokasi</option>
+                                    {locations.map((location) => (
+                                        <option
+                                            key={location.id}
+                                            value={location.id}
+                                        >
+                                            {location.name}
+                                        </option>
+                                    ))}
+                                </ResponsiveIconSelect>
+                            </div>
                         </div>
                     </div>
 
@@ -1174,7 +1332,7 @@ export default function DataAset() {
                                     </p>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-3">
+                                <div className="asset-create-category-grid grid grid-cols-2 gap-3">
                                     {(['Barang', 'Ruangan'] as AssetCategory[]).map(
                                         (category) => (
                                             <button
@@ -1183,24 +1341,24 @@ export default function DataAset() {
                                                 onClick={() =>
                                                     handleCategoryChange(category)
                                                 }
-                                                className={`flex items-center gap-3 rounded-xl border p-4 text-left transition ${
+                                                className={`asset-create-category-option flex items-center gap-3 rounded-xl border p-4 text-left transition ${
                                                     form.category === category
                                                         ? 'border-neutral-950 bg-neutral-50 ring-1 ring-neutral-950'
                                                         : 'border-neutral-200 hover:border-neutral-400'
                                                 }`}
                                             >
-                                                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-100">
+                                                <span className="asset-create-category-icon flex h-10 w-10 items-center justify-center rounded-xl bg-white text-neutral-600 shadow-sm">
                                                     <Icon
                                                         name={
                                                             category === 'Barang'
                                                                 ? 'package'
-                                                                : 'building'
+                                                                : 'building-2'
                                                         }
-                                                        size={19}
+                                                        size={20}
                                                     />
                                                 </span>
 
-                                                <span>
+                                                <span className="asset-create-category-copy">
                                                     <span className="block text-sm font-semibold text-neutral-900">
                                                         {category}
                                                     </span>
@@ -1283,7 +1441,38 @@ export default function DataAset() {
                                             </select>
                                         </Field>
                                     )}
+                                </div>
+                                {selectedMaster && (
+                                    <section className="space-y-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+                                        <header>
+                                            <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500">
+                                                Data sumber {form.category}
+                                            </p>
+                                            <h4 className="mt-1 break-words text-sm font-bold text-neutral-900">
+                                                {selectedMaster.code} · {selectedMaster.name}
+                                            </h4>
+                                        </header>
+                                        <dl className="grid gap-2 sm:grid-cols-2">
+                                            {selectedMasterDetails.map(
+                                                ({ label, value }) => (
+                                                    <div
+                                                        key={label}
+                                                        className="min-w-0 rounded-lg border border-neutral-100 bg-white p-3"
+                                                    >
+                                                        <dt className="text-[10px] text-neutral-500">
+                                                            {label}
+                                                        </dt>
+                                                        <dd className="mt-1 break-words text-xs font-medium text-neutral-800">
+                                                            {value}
+                                                        </dd>
+                                                    </div>
+                                                ),
+                                            )}
+                                        </dl>
+                                    </section>
+                                )}
 
+                                <div className="grid gap-4 sm:grid-cols-2">
                                     <Field label="Lokasi Sumber">
                                         <input
                                             readOnly
@@ -1292,29 +1481,20 @@ export default function DataAset() {
                                             placeholder="Otomatis dari data barang/ruangan"
                                         />
                                     </Field>
-
                                 </div>
-                                {selectedMaster && (
-                                    <div className="grid gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-xs text-neutral-600 sm:grid-cols-2">
-                                        <p><span className="font-semibold text-neutral-800">Sumber:</span> {selectedMaster.code} · {selectedMaster.name}</p>
-                                        <p><span className="font-semibold text-neutral-800">Kategori / jenis:</span> {selectedMaster.category || selectedMaster.type || '-'}</p>
-                                        {form.category === 'Barang' ? (
-                                            <>
-                                                <p><span className="font-semibold text-neutral-800">Merek / model:</span> {selectedMaster.brand || '-'} / {selectedMaster.model || '-'}</p>
-                                                <p><span className="font-semibold text-neutral-800">Satuan / status:</span> {selectedMaster.unit || '-'} / {selectedMaster.status || '-'}</p>
-                                                <p className="sm:col-span-2"><span className="font-semibold text-neutral-800">Spesifikasi:</span> {selectedMaster.specification || '-'}</p>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <p><span className="font-semibold text-neutral-800">Lantai / nomor:</span> {selectedMaster.floor || '-'} / {selectedMaster.roomNumber || '-'}</p>
-                                                <p><span className="font-semibold text-neutral-800">Kapasitas / luas:</span> {selectedMaster.capacity ?? 0} orang / {selectedMaster.area ?? 0} m²</p>
-                                                <p className="sm:col-span-2"><span className="font-semibold text-neutral-800">Fasilitas:</span> {selectedMaster.facilities?.join(', ') || '-'}</p>
-                                            </>
-                                        )}
-                                        <p><span className="font-semibold text-neutral-800">Penanggung jawab:</span> {selectedMaster.responsiblePerson || '-'}</p>
-                                        <p className="sm:col-span-2"><span className="font-semibold text-neutral-800">Deskripsi:</span> {selectedMaster.description || '-'}</p>
-                                        <p><span className="font-semibold text-neutral-800">Dibuat / diperbarui:</span> {selectedMaster.createdAt || '-'} / {selectedMaster.updatedAt || '-'}</p>
-                                    </div>
+
+                                {selectedLocation && (
+                                    <LocationDetailsSummary
+                                        location={selectedLocation}
+                                        onImageClick={(index) =>
+                                            setImagePreview({
+                                                images: selectedLocation.images,
+                                                index,
+                                                entityName:
+                                                    selectedLocation.name,
+                                            })
+                                        }
+                                    />
                                 )}
                             </section>
 
@@ -1764,31 +1944,32 @@ export default function DataAset() {
 
                             <AssetQrCode code={detailAsset.code} />
 
-                            <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
-                                {!isAdmin &&
-                                    detailAsset.status === 'Tersedia' && (
-                                        <a
-                                            href={`/dashboard/peminjaman?assetId=${encodeURIComponent(detailAsset.id)}`}
-                                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary-600 bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-700"
-                                        >
-                                            <Icon name="clipboard-list" size={16} />
-                                            Ajukan Peminjaman
-                                        </a>
-                                    )}
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        const asset = detailAsset;
-                                        setDetailAsset(null);
-                                        openEditModal(asset);
-                                    }}
-                                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-5 py-2.5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-100"
-                                >
-                                    <Icon name="pencil" size={15} />
-                                    Edit Aset
-                                </button>
                             </div>
-                            </div>
+                        </div>
+
+                        <div className="flex shrink-0 flex-col gap-2 border-t border-neutral-100 bg-white px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+                            {!isAdmin &&
+                                detailAsset.status === 'Tersedia' && (
+                                    <a
+                                        href={`/dashboard/peminjaman?assetId=${encodeURIComponent(detailAsset.id)}`}
+                                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary-600 bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-700"
+                                    >
+                                        <Icon name="clipboard-list" size={16} />
+                                        Ajukan Peminjaman
+                                    </a>
+                                )}
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const asset = detailAsset;
+                                    setDetailAsset(null);
+                                    openEditModal(asset);
+                                }}
+                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-5 py-2.5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-100"
+                            >
+                                <Icon name="pencil" size={15} />
+                                Edit Aset
+                            </button>
                         </div>
                     </div>
                 </div>

@@ -10,9 +10,9 @@ Setelah login, periksa menu yang muncul:
 
 | Jenis akun | Menu utama yang seharusnya bisa dipakai |
 |---|---|
-| Admin | Dashboard, aset, pengguna, persetujuan peminjaman, kalender, pemeriksaan pengembalian, QR, pengaduan/pemeliharaan, laporan, log aktivitas, notifikasi, Panduan Pengguna, pengaturan landing page, dan profil. **Data Peminjaman**, **Data Pengembalian**, serta **Kirim Testimoni** tidak ditampilkan. |
+| Admin | Dashboard, aset, pengguna, persetujuan peminjaman, kalender, pemeriksaan pengembalian, QR, pengaduan/pemeliharaan, laporan, log aktivitas, notifikasi, Panduan Pengguna, pengaturan landing page, dan profil. Submenu **Peminjaman** (daftar peminjaman), **Pengembalian** (daftar pengembalian), serta **Kirim Testimoni** tidak ditampilkan. |
 | Pengelola | Dashboard, artikel, aset, kalender, persetujuan peminjaman, pemeriksaan aset, QR, pengaduan/pemeliharaan, laporan, notifikasi, Panduan Pengguna, dan profil. Menu khusus admin serta **Kirim Testimoni** tidak ditampilkan. |
-| Peminjam | Dashboard, artikel, katalog aset, data peminjaman, kalender, data pengembalian, kirim testimoni, pengaduan/riwayat, notifikasi, dan profil. Menu admin/pengelola tidak ditampilkan. |
+| Peminjam | Dashboard, artikel, katalog aset, peminjaman, kalender, pengembalian, kirim testimoni, pengaduan/riwayat, notifikasi, dan profil. Menu admin/pengelola tidak ditampilkan. |
 
 ## Daftar pengujian
 

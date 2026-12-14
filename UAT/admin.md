@@ -6,14 +6,14 @@ Panduan ini untuk mencoba menu admin dengan bahasa sederhana. Gunakan akun dan d
 
 ## Menu yang seharusnya terlihat
 
-Admin dapat melihat menu pengelolaan aset, pengguna, persetujuan peminjaman, pemeriksaan pengembalian, QR, laporan, aktivitas, serta pengaturan landing page. Menu **Data Peminjaman**, **Data Pengembalian**, dan **Kirim Testimoni** tidak ditampilkan untuk admin. Menu **Persetujuan Peminjaman**, **Pemeriksaan Aset**, dan **Kelola Testimoni** tetap tersedia.
+Admin dapat melihat menu pengelolaan aset, pengguna, persetujuan peminjaman, pemeriksaan pengembalian, QR, laporan, aktivitas, serta pengaturan landing page. Submenu **Peminjaman** (daftar peminjaman), **Pengembalian** (daftar pengembalian), dan **Kirim Testimoni** tidak tersedia untuk admin. Menu **Persetujuan Peminjaman**, **Pemeriksaan Aset**, dan **Kelola Testimoni** tetap tersedia.
 
 ## Daftar pengujian
 
 | No. | ID | Menu/fitur | Langkah mudah | Hasil yang diharapkan | Status | Catatan |
 |---:|---|---|---|---|---|---|
 | 1 | ADM-001 | Login dan menu | Login memakai akun admin, lalu lihat menu di samping. | Berhasil masuk. Menu admin tampil sesuai bagian “Menu yang seharusnya terlihat”. | Belum diuji | |
-| 2 | ADM-002 | Menu yang dibatasi | Cari menu **Data Peminjaman**, **Data Pengembalian**, dan **Kirim Testimoni**. Coba buka alamatnya langsung jika mengetahui alamatnya. | Ketiga menu tidak tampil dan halaman tidak memberi akses ke fitur tersebut. | Belum diuji | |
+| 2 | ADM-002 | Menu yang dibatasi | Cari submenu **Peminjaman** (daftar peminjaman), **Pengembalian** (daftar pengembalian), dan **Kirim Testimoni**. Coba buka alamatnya langsung jika mengetahui alamatnya. | Menu tersebut tidak tampil dan halaman tidak memberi akses ke fitur tersebut. | Belum diuji | |
 | 3 | ADM-003 | Dashboard | Buka Dashboard dan cocokkan beberapa angka dengan data uji yang sudah disiapkan. | Ringkasan tampil dan angkanya sesuai data uji. | Belum diuji | |
 | 4 | ADM-004 | Cari aset | Buka **Aset**, cari aset memakai nama atau kode, lalu buka detailnya. | Aset yang dicari muncul dan informasi detailnya sesuai. | Belum diuji | |
 | 5 | ADM-005 | Lokasi | Buka **Aset > Lokasi**, tambah satu lokasi uji, lalu buka kembali. | Lokasi tersimpan dan informasinya tetap ada setelah halaman dimuat ulang. | Belum diuji | |

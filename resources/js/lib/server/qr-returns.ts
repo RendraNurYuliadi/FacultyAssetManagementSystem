@@ -4,65 +4,77 @@ import {
     ensureReturnDataModel,
     type ReturnDocument,
 } from './returns';
+import type { AssetCondition } from './assets';
 
-export async function markQrReturnAvailable(
+export async function markQrReturnProcessed(
     db: Db,
     returnId: ObjectId,
     assetId: string,
+    condition: AssetCondition,
     now: Date,
-    availableBy?: ObjectId,
+    processedBy: ObjectId,
 ) {
     try {
-        const result = await db
-            .collection<ReturnDocument>('returns')
-            .updateOne(
-                {
-                    _id: returnId,
-                    assets: {
-                        $elemMatch: {
-                            id: assetId,
-                            availableAt: { $exists: false },
-                            inspectedAt: { $exists: true, $nin: [null, ''] },
-                            inspectionCondition: 'Baik',
+            const result = await db
+                .collection<ReturnDocument>('returns')
+                .updateOne(
+                    {
+                        _id: returnId,
+                        assets: {
+                            $elemMatch: {
+                                id: assetId,
+                                availableAt: { $exists: false },
+                                qrProcessedAt: { $exists: false },
+                                inspectedAt: {
+                                    $exists: true,
+                                    $nin: [null, ''],
+                                },
+                                inspectionCondition: condition,
+                            },
+                    },
+                },
+                    {
+                        $set: {
+                            'assets.$.qrProcessedAt': now,
+                            'assets.$.qrProcessedBy': processedBy,
+                            ...(condition === 'Baik'
+                                ? {
+                                      'assets.$.availableAt': now,
+                                      'assets.$.availableBy': processedBy,
+                                      'assets.$.availabilityMethod': 'qr',
+                                  }
+                                : {}),
+                            updatedAt: now,
                         },
-                    },
                 },
-                {
-                    $set: {
-                        'assets.$.availableAt': now,
-                        'assets.$.availabilityMethod': 'qr',
-                        ...(availableBy
-                            ? { 'assets.$.availableBy': availableBy }
-                            : {}),
-                        updatedAt: now,
-                    },
-                },
-            );
-        return result.modifiedCount === 1;
+                );
+            return result.modifiedCount === 1;
     } catch (error) {
-        try {
-            await rollbackQrReturnAvailability(
-                db,
-                returnId,
-                assetId,
-                now,
-                false,
-            );
-        } catch (rollbackError) {
-            throw new Error(
-                'Pembaruan pengembalian gagal dan data tidak dapat dipulihkan.',
-                { cause: new AggregateError([error, rollbackError]) },
-            );
-        }
-        throw error;
+            try {
+                await rollbackQrReturnProcessed(
+                    db,
+                    returnId,
+                    assetId,
+                    now,
+                    processedBy,
+                    false,
+                );
+            } catch (rollbackError) {
+                throw new Error(
+                    'Pembaruan pengembalian gagal dan data tidak dapat dipulihkan.',
+                    { cause: new AggregateError([error, rollbackError]) },
+                );
+            }
+            throw error;
     }
 }
 
-export async function rollbackQrReturnAvailability(
+export async function rollbackQrReturnProcessed(
     db: Db,
     returnId: ObjectId,
     assetId: string,
     now: Date,
+    processedBy: ObjectId,
     requireMatch: boolean,
 ) {
     const result = await db
@@ -73,13 +85,15 @@ export async function rollbackQrReturnAvailability(
                 assets: {
                     $elemMatch: {
                         id: assetId,
-                        availableAt: now,
-                        availabilityMethod: 'qr',
+                        qrProcessedAt: now,
+                        qrProcessedBy: processedBy,
                     },
                 },
             },
             {
                 $unset: {
+                    'assets.$.qrProcessedAt': '',
+                    'assets.$.qrProcessedBy': '',
                     'assets.$.availableAt': '',
                     'assets.$.availableBy': '',
                     'assets.$.availabilityMethod': '',

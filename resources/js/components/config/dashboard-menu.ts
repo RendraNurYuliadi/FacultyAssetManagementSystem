@@ -78,7 +78,7 @@ export const dashboardMenu: DashboardMenuItem[] = [
         section: 'operations',
         children: [
             {
-                title: 'Data Peminjaman',
+                title: 'Peminjaman',
                 href: '/dashboard/peminjaman',
                 icon: 'file-text',
             },
@@ -101,7 +101,7 @@ export const dashboardMenu: DashboardMenuItem[] = [
         section: 'operations',
         children: [
             {
-                title: 'Data Pengembalian',
+                title: 'Pengembalian',
                 href: '/dashboard/pengembalian',
                 icon: 'file-check',
             },

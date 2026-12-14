@@ -70,7 +70,7 @@ export default function BorrowingQrCode({
         const style = printDocument.createElement('style');
         style.textContent = `
             @page { size: A4; margin: 20mm; }
-            body { margin: 0; color: #171717; font-family: Arial, sans-serif; }
+            body { margin: 0; color: #171717; font-family: 'Poppins', sans-serif; }
             main { min-height: calc(100vh - 40mm); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
             img { width: 280px; height: 280px; border: 1px solid #d4d4d4; padding: 16px; }
             h1 { margin: 20px 0 6px; font-size: 20px; }
@@ -115,18 +115,17 @@ export default function BorrowingQrCode({
                 disabled={!dataUrl}
                 aria-label={`Tampilkan QR peminjaman ${borrowingCode}`}
                 title={error || `Tampilkan QR ${borrowingCode}`}
-                className="inline-flex items-center gap-2 rounded-lg border border-primary-200 bg-primary-50 px-2 py-1.5 text-xs font-semibold text-primary-800 transition hover:border-primary-300 hover:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-50"
+                className="borrowing-qr-trigger inline-flex size-12 shrink-0 items-center justify-center rounded-lg border border-primary-200 bg-primary-50 p-1 transition hover:border-primary-300 hover:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
                 {dataUrl ? (
                     <img
                         src={dataUrl}
                         alt=""
-                        className="size-10 rounded border border-neutral-200 bg-white p-0.5"
+                        className="size-10 aspect-square shrink-0 rounded border border-neutral-200 bg-white p-0.5 object-contain"
                     />
                 ) : (
-                    <Icon name="qr-code" size={18} />
+                    <Icon name="qr-code" size={20} />
                 )}
-                <span>QR</span>
             </button>
 
             {open &&

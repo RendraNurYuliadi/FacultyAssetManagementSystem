@@ -5,5 +5,5 @@ export function getAdaptiveAssetGridClass(_cardCount: number): string {
 }
 
 export function getAdaptiveAssetCardClass(_cardCount: number): string {
-    return 'w-full justify-self-start';
+    return 'w-full min-w-0 max-w-full justify-self-start mobile-icon-only-badges';
 }

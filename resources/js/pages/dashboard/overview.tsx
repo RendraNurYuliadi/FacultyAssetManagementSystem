@@ -239,7 +239,11 @@ export default function DashboardOverview() {
                     <div
                         role="tablist"
                         aria-label="Alur kerja berdasarkan role"
-                        className="grid gap-2 rounded-xl bg-neutral-100 p-1 sm:grid-cols-3"
+                        className={`grid gap-2 rounded-xl bg-neutral-100 p-1 sm:grid-cols-3 ${
+                            visibleTabs.length > 1
+                                ? 'grid-cols-3'
+                                : 'grid-cols-1'
+                        }`}
                     >
                         {visibleTabs.map((tab) => (
                             <button
@@ -247,15 +251,25 @@ export default function DashboardOverview() {
                                 type="button"
                                 role="tab"
                                 aria-selected={activeRole === tab.key}
+                                aria-label={tab.label}
+                                title={tab.label}
                                 onClick={() => setActiveRole(tab.key)}
-                                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold transition md:px-4 ${
                                     activeRole === tab.key
                                         ? 'border border-primary-500 bg-primary-500 text-white shadow-sm'
                                         : 'text-neutral-600 hover:bg-white hover:text-neutral-950'
                                 }`}
                             >
                                 <Icon name={tab.icon} size={17} />
-                                {tab.label}
+                                <span
+                                    className={
+                                        visibleTabs.length > 1
+                                            ? 'hidden md:inline'
+                                            : ''
+                                    }
+                                >
+                                    {tab.label}
+                                </span>
                             </button>
                         ))}
                     </div>
@@ -282,7 +296,7 @@ export default function DashboardOverview() {
                             </div>
                         </div>
 
-                        <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-3">
+                        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                             {flow.steps.map((step, index) => {
                                 const featured = index === 2;
                                 const dark = index === 3;

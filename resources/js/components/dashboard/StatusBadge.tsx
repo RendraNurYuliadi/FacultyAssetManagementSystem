@@ -20,17 +20,16 @@ export default function StatusBadge({
 }: StatusBadgeProps) {
     return (
         <span
-            title={iconOnlyOnMobile ? status : undefined}
+            title={status}
+            aria-label={status}
             className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-medium ring-1 ${getStatusColorClass(status)} ${className}`}
         >
             <Icon name={getStatusIconName(status)} size={14} />
-            {iconOnlyOnMobile ? (
-                <span className="sr-only md:not-sr-only">
-                    {children ?? status}
-                </span>
-            ) : (
-                children ?? status
-            )}
+            <span
+                className={`status-badge-label ${iconOnlyOnMobile ? 'sr-only md:not-sr-only' : ''}`}
+            >
+                {children ?? status}
+            </span>
         </span>
     );
 }

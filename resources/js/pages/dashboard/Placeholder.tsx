@@ -70,8 +70,9 @@ export default function Placeholder({ title }: PlaceholderProps) {
 
             <div className="space-y-6 pb-8">
                 <DashboardPageBanner
-                    eyebrow="Dokumentasi aplikasi"
                     icon="book"
+                    eyebrow="Panduan Pengguna"
+                    eyebrowAsLabel
                     title="Manual Book FAMS"
                     description="Unduh panduan penggunaan sesuai role Anda."
                 />
@@ -102,7 +103,7 @@ export default function Placeholder({ title }: PlaceholderProps) {
                                     {manualBook.description}
                                 </p>
 
-                                <div className="mt-6 flex items-center gap-2 text-xs text-neutral-500">
+                                <div className="mt-6 mb-4 flex items-center gap-2 text-xs text-neutral-500">
                                     <Icon
                                         name="file-text"
                                         size={15}

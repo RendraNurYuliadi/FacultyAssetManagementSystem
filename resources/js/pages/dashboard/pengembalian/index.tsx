@@ -44,6 +44,8 @@ type ReturnAsset = BorrowingAsset & {
     inspectionNotes?: string;
     inspectedAt?: string;
     inspectedBy?: string;
+    qrProcessedAt?: string;
+    qrProcessedBy?: string;
     availableAt?: string;
     availabilityMethod?: 'qr';
 };
@@ -454,7 +456,7 @@ export default function PengembalianPage() {
                                                                         false,
                                                                     );
                                                                 }}
-                                                                className={`mobile-compact-card rounded-2xl border p-4 text-left transition ${
+                                                                className={`mobile-compact-card mobile-compact-card-padded rounded-2xl border p-4 text-left transition ${
                                                                     selected
                                                                         ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-500'
                                                                         : 'border-neutral-200 bg-white hover:border-primary-300 hover:bg-primary-50/40'
@@ -487,22 +489,38 @@ export default function PengembalianPage() {
                                                                         aset
                                                                     </span>
                                                                 </div>
-                                                                <p className="mt-3 line-clamp-2 text-xs leading-5 text-neutral-600">
+                                                                <p className="mt-2 line-clamp-1 text-xs leading-4 text-neutral-600 sm:mt-3 sm:line-clamp-2 sm:leading-5">
                                                                     {assetSummary(
                                                                         borrowing.assets,
                                                                     )}
                                                                 </p>
-                                                                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-neutral-500">
+                                                                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-neutral-500 sm:mt-3">
                                                                     <span>
                                                                         Batas kembali:{' '}
                                                                         {formatDate(
                                                                             borrowing.dueDate,
                                                                         )}
                                                                     </span>
-                                                                    <span>
-                                                                        {borrowing.identity}
-                                                                    </span>
                                                                 </div>
+                                                                <span
+                                                                    className={`mt-3 inline-flex items-center gap-1.5 text-xs font-semibold ${
+                                                                        selected
+                                                                            ? 'text-primary-700'
+                                                                            : 'text-neutral-600'
+                                                                    }`}
+                                                                >
+                                                                    <Icon
+                                                                        name={
+                                                                            selected
+                                                                                ? 'check-circle'
+                                                                                : 'plus'
+                                                                        }
+                                                                        size={14}
+                                                                    />
+                                                                    {selected
+                                                                        ? 'Peminjaman dipilih'
+                                                                        : 'Pilih aset'}
+                                                                </span>
                                                             </button>
                                                         );
                                                     })}
@@ -603,7 +621,7 @@ export default function PengembalianPage() {
                                                                                         asset.name
                                                                                     }
                                                                                 </h5>
-                                                                                <p className="mt-1 line-clamp-2 min-h-9 text-xs leading-5 text-gray-500">
+                                                                                <p className="mt-1 line-clamp-1 text-xs leading-4 text-gray-500 sm:line-clamp-2 sm:leading-5">
                                                                                     {
                                                                                         asset.summary
                                                                                     }
@@ -1228,18 +1246,20 @@ export default function PengembalianPage() {
                                                                     {asset.inspectionNotes}
                                                                 </p>
                                                             )}
-                                                            {asset.availableAt && (
+                                                            {(asset.qrProcessedAt ||
+                                                                asset.availableAt) && (
                                                                 <p className="mt-1 text-xs text-neutral-500">
-                                                                    Ditandai
-                                                                    tersedia{' '}
+                                                                    Diproses
+                                                                    melalui QR{' '}
                                                                     {formatDate(
-                                                                        asset.availableAt,
+                                                                        asset.qrProcessedAt ??
+                                                                            asset.availableAt ??
+                                                                            '',
                                                                     )}{' '}
-                                                                    melalui{' '}
-                                                                    {asset.availabilityMethod ===
-                                                                    'qr'
-                                                                        ? 'QR peminjaman'
-                                                                        : 'proses pengembalian'}
+                                                                    ·{' '}
+                                                                    {asset.availableAt
+                                                                        ? 'Tersedia'
+                                                                        : 'Masuk Maintenance'}
                                                                 </p>
                                                             )}
                                                         </div>
@@ -1248,6 +1268,8 @@ export default function PengembalianPage() {
                                                                 status={
                                                                     asset.availableAt
                                                                         ? 'Tersedia'
+                                                                        : asset.qrProcessedAt
+                                                                          ? 'Maintenance'
                                                                         : 'Diproses Pengembalian'
                                                                 }
                                                             />

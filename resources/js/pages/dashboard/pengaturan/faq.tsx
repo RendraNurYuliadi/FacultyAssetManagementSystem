@@ -240,19 +240,27 @@ export default function LandingFAQs() {
                 />
 
                 <DashboardMetricGrid
+                    alignActionsOnMobile
+                    mobileToolbarRows
+                    mobileSecondaryActions={null}
                     actions={
                         <div className="flex flex-wrap items-center gap-2">
                             <MasterDataImportControls
                                 entity="faqs"
                                 onImported={loadFAQs}
+                                compactOnMobile
                             />
                             <button
                                 type="button"
+                                aria-label="Tambah FAQ"
+                                title="Tambah FAQ"
                                 onClick={startCreate}
-                                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition hover:bg-primary-600"
+                                className="dashboard-mobile-icon-action inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition hover:bg-primary-600"
                             >
                                 <Icon name="plus" size={17} />
-                                Tambah FAQ
+                                <span className="dashboard-mobile-icon-action-label">
+                                    Tambah FAQ
+                                </span>
                             </button>
                         </div>
                     }
@@ -381,15 +389,24 @@ export default function LandingFAQs() {
                                                     {item.sortOrder}
                                                 </span>
                                                 <span
-                                                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                                                    title={item.showOnLanding ? 'Tampil' : 'Disembunyikan'}
+                                                    aria-label={item.showOnLanding ? 'Tampil' : 'Disembunyikan'}
+                                                    className={`mobile-card-status inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                                                         item.showOnLanding
                                                             ? 'bg-emerald-50 text-emerald-700'
                                                             : 'bg-neutral-100 text-neutral-600'
                                                     }`}
                                                 >
-                                                    {item.showOnLanding
-                                                        ? 'Tampil'
-                                                        : 'Disembunyikan'}
+                                                    <Icon
+                                                        name={item.showOnLanding ? 'eye' : 'eye-off'}
+                                                        size={13}
+                                                        className="mobile-card-status-icon"
+                                                    />
+                                                    <span className="mobile-card-status-label">
+                                                        {item.showOnLanding
+                                                            ? 'Tampil'
+                                                            : 'Disembunyikan'}
+                                                    </span>
                                                 </span>
                                             </span>
                                             <span className="mt-4 line-clamp-3 font-semibold leading-5 text-neutral-900">
@@ -398,19 +415,19 @@ export default function LandingFAQs() {
                                             <span className="mt-2 line-clamp-4 whitespace-pre-wrap text-sm leading-5 text-neutral-600">
                                                 {item.answer}
                                             </span>
-                                            <span className="mt-auto block pt-4 text-xs font-semibold text-primary-700">
-                                                Klik untuk detail
-                                            </span>
                                         </button>
                                     ))}
                                 </div>
                             ) : (
                                 <div className="overflow-x-auto">
-                                    <table className="w-full min-w-[850px] text-left text-sm">
+                                    <table className="w-full min-w-[1250px] text-left text-sm">
                                         <thead className="bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
                                             <tr>
                                                 <th className="px-5 py-3">
                                                     Pertanyaan
+                                                </th>
+                                                <th className="px-5 py-3">
+                                                    Jawaban
                                                 </th>
                                                 <th className="px-5 py-3">
                                                     Urutan
@@ -426,9 +443,11 @@ export default function LandingFAQs() {
                                         <tbody className="divide-y divide-neutral-100">
                                             {paginatedFAQs.map((item) => (
                                                 <tr key={item.id}>
-                                                    <td className="max-w-2xl px-5 py-4">
+                                                    <td className="w-[360px] px-5 py-4">
                                                         <p className="font-semibold text-neutral-900">{item.question}</p>
-                                                        <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-xs leading-5 text-neutral-600">
+                                                    </td>
+                                                    <td className="w-[440px] px-5 py-4">
+                                                        <p className="line-clamp-3 whitespace-pre-wrap text-xs leading-5 text-neutral-600">
                                                             {item.answer}
                                                         </p>
                                                     </td>
@@ -663,6 +682,7 @@ export default function LandingFAQs() {
                         : undefined
                 }
                 onClose={() => setDetailTarget(null)}
+                stickyFooter
                 fields={
                     detailTarget
                         ? [

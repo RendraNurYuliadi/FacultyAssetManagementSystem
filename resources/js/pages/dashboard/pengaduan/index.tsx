@@ -288,8 +288,9 @@ function CatalogStyleCard({
                     <button
                         type="button"
                         onClick={onAction}
-                        className="w-full rounded-lg bg-primary-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-600"
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-600"
                     >
+                        <Icon name="plus" size={14} />
                         {action}
                     </button>
                 </div>

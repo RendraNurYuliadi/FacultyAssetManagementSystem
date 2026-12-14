@@ -20,6 +20,8 @@ import StatusFilterSelect from '../../../components/dashboard/StatusFilterSelect
 import StatusSelect from '../../../components/dashboard/StatusSelect';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
+import LocationDetailsSummary from '../../../components/dashboard/LocationDetailsSummary';
+import ResponsiveIconSelect from '../../../components/dashboard/ResponsiveIconSelect';
 import ModalImageGallery from '../../../components/ModalImageGallery';
 import ImageUrlInputList from '../../../components/dashboard/ImageUrlInputList';
 import Pagination from '../../../components/Pagination';
@@ -614,6 +616,8 @@ export default function DataBarang() {
 
                 {/* STATISTICS */}
                 <DashboardMetricVisibility
+                    alignActionsOnMobile
+                    mobileToolbarRows
                     actions={
                         <>
                             {isAdmin && (
@@ -622,22 +626,84 @@ export default function DataBarang() {
                                     dataLabel="barang"
                                     warning="Data barang yang masih dipakai oleh aset tidak dapat dihapus. Bersihkan aset terkait terlebih dahulu."
                                     onCleared={() => setItems([])}
+                                    compactOnMobile
                                 />
                             )}
                             <MasterDataImportControls
                                 entity="items"
                                 onImported={loadItems}
+                                compactOnMobile
                             />
                             <button
                                 type="button"
+                                aria-label="Tambah Barang"
+                                title="Tambah Barang"
                                 onClick={openCreateModal}
                                 disabled={loading}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600"
+                                className="asset-master-create-button inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600"
                             >
                                 <Icon name="plus" size={17} />
-                                Tambah Barang
+                                <span className="asset-master-create-label">
+                                    Tambah Barang
+                                </span>
                             </button>
                         </>
+                    }
+                    mobileSecondaryActions={
+                        <div className="dashboard-mobile-filter-tools">
+                            <ResponsiveIconSelect
+                                icon="layers"
+                                value={categoryFilter}
+                                onChange={(value) => {
+                                    setCategoryFilter(value);
+                                    setCurrentPage(1);
+                                }}
+                                ariaLabel="Filter kategori barang"
+                                active={categoryFilter !== 'Semua'}
+                                className={inputClass}
+                                mobileOnly
+                            >
+                                <option value="Semua">Semua Kategori</option>
+                                {masterCategories.map((category) => (
+                                    <option key={category} value={category}>
+                                        {category}
+                                    </option>
+                                ))}
+                            </ResponsiveIconSelect>
+                            <StatusFilterSelect
+                                value={statusFilter}
+                                onChange={(value) => {
+                                    setStatusFilter(value);
+                                    setCurrentPage(1);
+                                }}
+                                className={inputClass}
+                                allValue="Semua"
+                                mobileOnly
+                            >
+                                <option value="Semua">Semua Status</option>
+                                <option value="Aktif">Aktif</option>
+                                <option value="Tidak Aktif">Tidak Aktif</option>
+                            </StatusFilterSelect>
+                            <ResponsiveIconSelect
+                                icon="map-pin"
+                                value={locationFilter}
+                                onChange={(value) => {
+                                    setLocationFilter(value);
+                                    setCurrentPage(1);
+                                }}
+                                ariaLabel="Filter lokasi barang"
+                                active={locationFilter !== 'Semua'}
+                                className={inputClass}
+                                mobileOnly
+                            >
+                                <option value="Semua">Semua Lokasi</option>
+                                {locations.map((location) => (
+                                    <option key={location.id} value={location.id}>
+                                        {location.name}
+                                    </option>
+                                ))}
+                            </ResponsiveIconSelect>
+                        </div>
                     }
                 >
                     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -665,8 +731,8 @@ export default function DataBarang() {
                             </p>
                         </div>
 
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                            <div className="relative">
+                        <div className="asset-master-filter-bar flex flex-col gap-2 sm:flex-row">
+                            <div className="asset-master-filter-search relative">
                                 <span className="absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400">
                                     <Icon name="search" size={16} />
                                 </span>
@@ -682,51 +748,63 @@ export default function DataBarang() {
                                 />
                             </div>
 
-                            <select
-                                value={categoryFilter}
-                                onChange={(event) => {
-                                    setCategoryFilter(event.target.value);
-                                    setCurrentPage(1);
-                                }}
-                                className={inputClass}
-                            >
-                                <option value="Semua">Semua Kategori</option>
-                                {masterCategories.map((category) => (
-                                    <option key={category} value={category}>
-                                        {category}
-                                    </option>
-                                ))}
-                            </select>
+                            <div className="asset-master-filter-controls">
+                                <ResponsiveIconSelect
+                                    icon="layers"
+                                    value={categoryFilter}
+                                    onChange={(value) => {
+                                        setCategoryFilter(value);
+                                        setCurrentPage(1);
+                                    }}
+                                    ariaLabel="Filter kategori barang"
+                                    active={categoryFilter !== 'Semua'}
+                                    className={inputClass}
+                                >
+                                    <option value="Semua">Semua Kategori</option>
+                                    {masterCategories.map((category) => (
+                                        <option key={category} value={category}>
+                                            {category}
+                                        </option>
+                                    ))}
+                                </ResponsiveIconSelect>
 
-                            <StatusFilterSelect
-                                value={statusFilter}
-                                onChange={(value) => {
-                                    setStatusFilter(value);
-                                    setCurrentPage(1);
-                                }}
-                                className={inputClass}
-                                allValue="Semua"
-                            >
-                                <option value="Semua">Semua Status</option>
-                                <option value="Aktif">Aktif</option>
-                                <option value="Tidak Aktif">Tidak Aktif</option>
-                            </StatusFilterSelect>
+                                <StatusFilterSelect
+                                    value={statusFilter}
+                                    onChange={(value) => {
+                                        setStatusFilter(value);
+                                        setCurrentPage(1);
+                                    }}
+                                    className={inputClass}
+                                    allValue="Semua"
+                                    compactOnMobile
+                                >
+                                    <option value="Semua">Semua Status</option>
+                                    <option value="Aktif">Aktif</option>
+                                    <option value="Tidak Aktif">Tidak Aktif</option>
+                                </StatusFilterSelect>
 
-                            <select
-                                value={locationFilter}
-                                onChange={(event) => {
-                                    setLocationFilter(event.target.value);
-                                    setCurrentPage(1);
-                                }}
-                                className={inputClass}
-                            >
-                                <option value="Semua">Semua Lokasi</option>
-                                {locations.map((location) => (
-                                    <option key={location.id} value={location.id}>
-                                        {location.name}
-                                    </option>
-                                ))}
-                            </select>
+                                <ResponsiveIconSelect
+                                    icon="map-pin"
+                                    value={locationFilter}
+                                    onChange={(value) => {
+                                        setLocationFilter(value);
+                                        setCurrentPage(1);
+                                    }}
+                                    ariaLabel="Filter lokasi barang"
+                                    active={locationFilter !== 'Semua'}
+                                    className={inputClass}
+                                >
+                                    <option value="Semua">Semua Lokasi</option>
+                                    {locations.map((location) => (
+                                        <option
+                                            key={location.id}
+                                            value={location.id}
+                                        >
+                                            {location.name}
+                                        </option>
+                                    ))}
+                                </ResponsiveIconSelect>
+                            </div>
                         </div>
                     </div>
 
@@ -1153,45 +1231,17 @@ export default function DataBarang() {
                                         </select>
                                     </Field>
                                     {selectedLocation && (
-                                        <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-xs text-neutral-600 sm:col-span-2">
-                                            <div className="grid gap-2 sm:grid-cols-2">
-                                                <p><span className="font-semibold text-neutral-800">Kode / nama:</span> {selectedLocation.code} · {selectedLocation.name}</p>
-                                                <p><span className="font-semibold text-neutral-800">Jenis:</span> {selectedLocation.type}</p>
-                                                <p><span className="font-semibold text-neutral-800">Area:</span> {selectedLocation.area || '-'}</p>
-                                                <p><span className="font-semibold text-neutral-800">Alamat:</span> {selectedLocation.address}</p>
-                                                <p><span className="font-semibold text-neutral-800">Penanggung jawab:</span> {selectedLocation.responsible || '-'}</p>
-                                                <p><span className="font-semibold text-neutral-800">Telepon:</span> {selectedLocation.phone || '-'}</p>
-                                                <p><span className="font-semibold text-neutral-800">Deskripsi:</span> {selectedLocation.description || '-'}</p>
-                                                <p><span className="font-semibold text-neutral-800">Dibuat / diperbarui:</span> {selectedLocation.createdAt || '-'} / {selectedLocation.updatedAt || '-'}</p>
-                                            </div>
-                                            <div className="mt-3 flex flex-wrap items-center gap-2">
-                                                <span className="font-semibold text-neutral-800">
-                                                    {selectedLocation.images.length} foto lokasi
-                                                </span>
-                                                {selectedLocation.images.map((image, index) => (
-                                                    <button
-                                                        key={`${image}-${index}`}
-                                                        type="button"
-                                                        onClick={() =>
-                                                            setImagePreview({
-                                                                images: selectedLocation.images,
-                                                                index,
-                                                                entityName: selectedLocation.name,
-                                                            })
-                                                        }
-                                                        className="h-12 w-12 overflow-hidden rounded-lg border border-neutral-200 bg-white"
-                                                        title={`Lihat foto lokasi ${index + 1}`}
-                                                    >
-                                                        <FallbackImage
-                                                            src={image}
-                                                            fallback="asset"
-                                                            alt={`Foto lokasi ${index + 1} ${selectedLocation.name}`}
-                                                            className="h-full w-full object-cover"
-                                                        />
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
+                                        <LocationDetailsSummary
+                                            location={selectedLocation}
+                                            onImageClick={(index) =>
+                                                setImagePreview({
+                                                    images: selectedLocation.images,
+                                                    index,
+                                                    entityName:
+                                                        selectedLocation.name,
+                                                })
+                                            }
+                                        />
                                     )}
 
                                     <Field label="Satuan" required>

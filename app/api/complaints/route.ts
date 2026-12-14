@@ -229,6 +229,9 @@ async function GETHandler(_request: Request) {
             ]),
         );
         const assetDisplays = await listAssetDisplays(db, assetDocuments);
+        const assetDisplaysById = new Map(
+            assetDisplays.map((asset) => [asset.id, asset]),
+        );
 
         return NextResponse.json({
             canManage: manager,
@@ -238,12 +241,14 @@ async function GETHandler(_request: Request) {
                 const reporter = reportersById.get(
                     complaint.userId.toString(),
                 );
+                const asset = assetDisplaysById.get(complaint.assetId);
                 return {
                     ...displayComplaint(
                         complaint,
                         canViewReporterIdentity,
                     ),
                     reporterImage: reporter?.avatar ?? '',
+                    assetImage: asset?.images[0] ?? '',
                     reporterIdentity: canViewReporterIdentity
                         ? reporter?.identityNumber ?? ''
                         : '',
@@ -415,7 +420,12 @@ async function POSTHandler(request: Request) {
         await collection.insertOne(complaint);
 
         return NextResponse.json(
-            { complaint: displayComplaint(complaint) },
+            {
+                complaint: {
+                    ...displayComplaint(complaint),
+                    assetImage: displayAsset.images[0] ?? '',
+                },
+            },
             { status: 201 },
         );
     } catch (error) {

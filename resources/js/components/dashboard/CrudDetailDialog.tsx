@@ -9,6 +9,7 @@ type Props = {
     onClose: () => void;
     featured?: ReactNode;
     featuredPosition?: 'top' | 'left';
+    stickyFooter?: boolean;
     children?: ReactNode;
 };
 
@@ -20,6 +21,7 @@ export default function CrudDetailDialog({
     onClose,
     featured,
     featuredPosition = 'top',
+    stickyFooter = false,
     children,
 }: Props) {
     if (!open) return null;
@@ -55,6 +57,8 @@ export default function CrudDetailDialog({
                 aria-labelledby="crud-detail-title"
                 className={`mobile-standard-detail-dialog max-h-[90vh] w-full ${
                     sideBySide ? 'max-w-5xl' : 'max-w-2xl'
+                } ${
+                    stickyFooter ? 'flex flex-col' : ''
                 } overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl`}
             >
                 <header className="flex items-start justify-between gap-4 border-b border-neutral-100 p-5 sm:px-6">
@@ -80,7 +84,13 @@ export default function CrudDetailDialog({
                         <Icon name="close" size={17} />
                     </button>
                 </header>
-                <div className="max-h-[calc(90vh-76px)] space-y-5 overflow-y-auto p-5 sm:p-6">
+                <div
+                    className={`space-y-5 p-5 sm:p-6 ${
+                        stickyFooter
+                            ? 'min-h-0 flex-1 overflow-y-auto'
+                            : 'max-h-[calc(90vh-76px)] overflow-y-auto'
+                    }`}
+                >
                     {sideBySide ? (
                         <div className="grid items-start gap-5 lg:grid-cols-[18.5rem_minmax(0,1fr)]">
                             <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
@@ -98,8 +108,13 @@ export default function CrudDetailDialog({
                             {fieldList}
                         </>
                     )}
-                    {children}
+                    {!stickyFooter && children}
                 </div>
+                {stickyFooter && children && (
+                    <div className="shrink-0 px-5 pb-6 sm:px-6 sm:pb-6">
+                        {children}
+                    </div>
+                )}
             </section>
         </div>
     );

@@ -16,7 +16,7 @@ export async function GET() {
         )
             .collection<LandingArticleDocument>('landing_articles')
             .find({ isPublished: true })
-            .sort({ sortOrder: 1, createdAt: -1 })
+            .sort({ createdAt: -1, sortOrder: 1 })
             .limit(50)
             .toArray();
         return NextResponse.json({

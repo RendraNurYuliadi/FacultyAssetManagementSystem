@@ -13,6 +13,7 @@ import ProfileImageCropDialog from '../../../components/dashboard/ProfileImageCr
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
 import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
 import MasterDataImportControls from '../../../components/dashboard/MasterDataImportControls';
+import ResponsiveIconSelect from '../../../components/dashboard/ResponsiveIconSelect';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
 import ImageUrlInputList from '../../../components/dashboard/ImageUrlInputList';
@@ -234,6 +235,7 @@ export default function ManageUser() {
     const [search, setSearch] = useState('');
     const [roleFilter, setRoleFilter] = useState('Semua');
     const [currentPage, setCurrentPage] = useState(1);
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
 
     const [modalOpen, setModalOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -686,21 +688,51 @@ export default function ManageUser() {
 
                 {/* STATISTICS */}
                 <DashboardMetricVisibility
+                    alignActionsOnMobile
+                    mobileToolbarRows
                     actions={
-                        <div className="flex flex-wrap items-center gap-2">
+                        <>
                             <MasterDataImportControls
                                 entity="users"
                                 onImported={loadUsers}
+                                compactOnMobile
                             />
                             <button
                                 type="button"
+                                aria-label="Tambah Pengguna"
+                                title="Tambah Pengguna"
                                 onClick={openCreateModal}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600"
+                                className="asset-master-create-button inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600"
                             >
                                 <Icon name="plus" size={17} />
-                                Tambah Pengguna
+                                <span className="asset-master-create-label">
+                                    Tambah Pengguna
+                                </span>
                             </button>
-                        </div>
+                        </>
+                    }
+                    mobileSecondaryActions={
+                        <>
+                            <div className="dashboard-mobile-filter-tools">
+                                <ResponsiveIconSelect
+                                    icon="users"
+                                    value={roleFilter}
+                                    onChange={(value) => {
+                                        setRoleFilter(value);
+                                        setCurrentPage(1);
+                                    }}
+                                    ariaLabel="Filter peran pengguna"
+                                    active={roleFilter !== 'Semua'}
+                                    className={inputClass}
+                                    mobileOnly
+                                >
+                                    <option value="Semua">Semua Role</option>
+                                    <option value="admin">Admin</option>
+                                    <option value="pengelola">Pengelola</option>
+                                    <option value="peminjam">Peminjam</option>
+                                </ResponsiveIconSelect>
+                            </div>
+                        </>
                     }
                 >
                     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -745,22 +777,132 @@ export default function ManageUser() {
                                 />
                             </div>
 
-                            <select
-                                value={roleFilter}
-                                onChange={(event) => {
-                                    setRoleFilter(event.target.value);
-                                    setCurrentPage(1);
-                                }}
-                                className={`${inputClass} sm:w-44`}
-                            >
-                                <option value="Semua">Semua Role</option>
-                                <option value="admin">Admin</option>
-                                <option value="pengelola">Pengelola</option>
-                                <option value="peminjam">Peminjam</option>
-                            </select>
+                            <div className="dashboard-mobile-filter-in-search">
+                                <select
+                                    value={roleFilter}
+                                    onChange={(event) => {
+                                        setRoleFilter(event.target.value);
+                                        setCurrentPage(1);
+                                    }}
+                                    className={`${inputClass} sm:w-44`}
+                                >
+                                    <option value="Semua">Semua Role</option>
+                                    <option value="admin">Admin</option>
+                                    <option value="pengelola">Pengelola</option>
+                                    <option value="peminjam">Peminjam</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
 
+                    <div className="flex justify-end gap-1 border-b border-neutral-100 px-4 py-3">
+                        {(['table', 'card'] as const).map((mode) => (
+                            <button
+                                key={mode}
+                                type="button"
+                                aria-pressed={viewMode === mode}
+                                onClick={() => setViewMode(mode)}
+                                className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                                    viewMode === mode
+                                        ? 'bg-neutral-950 text-white'
+                                        : 'text-neutral-500 hover:bg-neutral-100'
+                                }`}
+                            >
+                                {mode === 'table'
+                                    ? 'Tampilan Tabel'
+                                    : 'Tampilan Kartu'}
+                            </button>
+                        ))}
+                    </div>
+                    {viewMode === 'card' ? (
+                        <div className="mobile-two-column-card-grid grid grid-cols-2 gap-4 p-4 sm:grid-cols-3 xl:grid-cols-4">
+                            {paginatedUsers.map((user) => (
+                                <button
+                                    key={user.id}
+                                    type="button"
+                                    onClick={() => setDetailUser(user)}
+                                    aria-label={`Buka detail pengguna ${user.name}`}
+                                    className="mobile-compact-card mobile-icon-only-badges group overflow-hidden rounded-xl border border-neutral-200 bg-white text-left transition hover:border-neutral-300 hover:shadow-md"
+                                >
+                                    <div className="relative h-28 overflow-hidden bg-neutral-100">
+                                        <FallbackImage
+                                            src={user.avatar}
+                                            fallback="profile"
+                                            alt=""
+                                            className="h-full w-full object-cover"
+                                        />
+                                        <span
+                                            title={roleLabels[user.role]}
+                                            aria-label={roleLabels[user.role]}
+                                            className={`mobile-card-status absolute top-2 right-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${roleStyles[user.role]}`}
+                                        >
+                                            <Icon
+                                                name={
+                                                    user.role === 'admin'
+                                                        ? 'shield-check'
+                                                        : user.role === 'pengelola'
+                                                          ? 'user-round'
+                                                          : 'user'
+                                                }
+                                                size={13}
+                                                className="mobile-card-status-icon"
+                                            />
+                                            <span className="mobile-card-status-label">
+                                                {roleLabels[user.role]}
+                                            </span>
+                                        </span>
+                                    </div>
+                                    <span className="mobile-compact-card-content block space-y-2 p-3">
+                                        <span className="block min-w-0">
+                                            <span className="block truncate text-sm font-bold text-neutral-900">
+                                                {user.name}
+                                            </span>
+                                            <span className="mt-1 block truncate text-xs text-neutral-500">
+                                                {user.email}
+                                            </span>
+                                        </span>
+                                        <span className="grid grid-cols-2 gap-2 border-t border-neutral-100 pt-2">
+                                            <span>
+                                                <span className="block text-[10px] text-neutral-400">
+                                                    Kategori
+                                                </span>
+                                                <span className="mt-1 block truncate text-xs font-medium text-neutral-700">
+                                                    {user.borrowerType
+                                                        ? borrowerLabels[user.borrowerType]
+                                                        : '-'}
+                                                </span>
+                                            </span>
+                                            <span>
+                                                <span className="block text-[10px] text-neutral-400">
+                                                    NIM / NIP
+                                                </span>
+                                                <span className="mt-1 block truncate text-xs font-medium text-neutral-700">
+                                                    {user.identityNumber || '-'}
+                                                </span>
+                                            </span>
+                                            <span className="col-span-2">
+                                                <span className="block text-[10px] text-neutral-400">
+                                                    Fakultas / Program Studi
+                                                </span>
+                                                <span className="mt-1 block truncate text-xs font-medium text-neutral-700">
+                                                    {[user.faculty, user.studyProgram]
+                                                        .filter(Boolean)
+                                                        .join(' / ') || '-'}
+                                                </span>
+                                            </span>
+                                        </span>
+                                    </span>
+                                </button>
+                            ))}
+                            {paginatedUsers.length === 0 && (
+                                <p className="col-span-full px-4 py-10 text-center text-sm text-neutral-500">
+                                    {loading
+                                        ? 'Memuat data pengguna...'
+                                        : 'Pengguna tidak ditemukan'}
+                                </p>
+                            )}
+                        </div>
+                    ) : (
                     <div className="overflow-x-auto">
                         <table className="dashboard-table-sticky-actions w-full min-w-[1000px] text-left text-sm">
                             <thead className="bg-neutral-50 text-xs text-neutral-500">
@@ -919,6 +1061,7 @@ export default function ManageUser() {
                             </tbody>
                         </table>
                     </div>
+                    )}
 
                     {/* PAGINATION */}
                     <div className="flex flex-col gap-3 border-t border-neutral-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">

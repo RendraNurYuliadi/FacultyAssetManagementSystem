@@ -85,6 +85,7 @@ export default function ActivityLogs() {
     const [notice, setNotice] = useState('');
     const [confirmClear, setConfirmClear] = useState(false);
     const [clearingLogs, setClearingLogs] = useState(false);
+    const [showRetentionSettings, setShowRetentionSettings] = useState(false);
 
     const loadLogs = useCallback(async () => {
         setLoading(true);
@@ -212,9 +213,149 @@ export default function ActivityLogs() {
                     statusLabel={`${total.toLocaleString('id-ID')} aktivitas ditemukan`}
                     metrics={[]}
                 />
-                <DashboardMetricGrid metrics={metrics} />
+                <DashboardMetricGrid
+                    metrics={metrics}
+                    alignActionsOnMobile
+                    actions={
+                        <div className="dashboard-mobile-filter-tools">
+                            <label
+                                className="activity-log-filter-control"
+                                title="Filter berdasarkan tingkat status"
+                            >
+                                <span className="sr-only">
+                                    Filter tingkat status
+                                </span>
+                                <Icon
+                                    name="alert-circle"
+                                    size={17}
+                                    className={`activity-log-filter-icon ${severity ? 'text-primary-600' : 'text-neutral-500'}`}
+                                />
+                                <select
+                                    aria-label="Filter tingkat status"
+                                    value={severity}
+                                    onChange={(event) => {
+                                        setSeverity(event.target.value);
+                                        setPage(1);
+                                    }}
+                                    className="activity-log-filter-input rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-neutral-500"
+                                >
+                                    <option value="">Semua tingkat</option>
+                                    <option value="info">Informasi</option>
+                                    <option value="success">Berhasil</option>
+                                    <option value="warning">Peringatan</option>
+                                    <option value="error">Kesalahan</option>
+                                </select>
+                            </label>
+                            <label
+                                className="activity-log-filter-control"
+                                title="Filter berdasarkan metode aksi"
+                            >
+                                <span className="sr-only">
+                                    Filter metode permintaan
+                                </span>
+                                <Icon
+                                    name="activity"
+                                    size={17}
+                                    className={`activity-log-filter-icon ${method ? 'text-primary-600' : 'text-neutral-500'}`}
+                                />
+                                <select
+                                    aria-label="Filter metode permintaan"
+                                    value={method}
+                                    onChange={(event) => {
+                                        setMethod(event.target.value);
+                                        setPage(1);
+                                    }}
+                                    className="activity-log-filter-input rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-neutral-500"
+                                >
+                                    <option value="">Semua aksi</option>
+                                    {['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(
+                                        (value) => (
+                                            <option key={value} value={value}>
+                                                {value}
+                                            </option>
+                                        ),
+                                    )}
+                                </select>
+                            </label>
+                            <label
+                                className="activity-log-filter-control"
+                                title="Pilih tanggal mulai aktivitas"
+                            >
+                                <span className="sr-only">
+                                    Tanggal mulai aktivitas
+                                </span>
+                                <Icon
+                                    name="calendar-days"
+                                    size={17}
+                                    className={`activity-log-filter-icon ${from ? 'text-primary-600' : 'text-neutral-500'}`}
+                                />
+                                <input
+                                    type="date"
+                                    value={from}
+                                    max={to || undefined}
+                                    aria-label="Tanggal mulai aktivitas"
+                                    onChange={(event) => {
+                                        setFrom(event.target.value);
+                                        setPage(1);
+                                    }}
+                                    className="activity-log-filter-input rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-neutral-500"
+                                />
+                            </label>
+                            <label
+                                className="activity-log-filter-control"
+                                title="Pilih tanggal akhir aktivitas"
+                            >
+                                <span className="sr-only">
+                                    Tanggal akhir aktivitas
+                                </span>
+                                <Icon
+                                    name="calendar-days"
+                                    size={17}
+                                    className={`activity-log-filter-icon ${to ? 'text-primary-600' : 'text-neutral-500'}`}
+                                />
+                                <input
+                                    type="date"
+                                    value={to}
+                                    min={from || undefined}
+                                    aria-label="Tanggal akhir aktivitas"
+                                    onChange={(event) => {
+                                        setTo(event.target.value);
+                                        setPage(1);
+                                    }}
+                                    className="activity-log-filter-input rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-neutral-500"
+                                />
+                            </label>
+                            <button
+                                type="button"
+                                aria-label="Pengaturan retensi log aktivitas"
+                                aria-controls="activity-retention-mobile-panel"
+                                aria-expanded={showRetentionSettings}
+                                title="Pengaturan retensi log aktivitas"
+                                onClick={() =>
+                                    setShowRetentionSettings((isOpen) => !isOpen)
+                                }
+                                className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-600 transition hover:bg-neutral-50"
+                            >
+                                <Icon name="settings" size={17} />
+                            </button>
+                            <button
+                                type="button"
+                                aria-label="Hapus semua aktivitas"
+                                title="Hapus semua aktivitas"
+                                onClick={() => setConfirmClear(true)}
+                                disabled={clearingLogs}
+                                className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-white text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                                <Icon name="trash-2" size={17} />
+                            </button>
+                        </div>
+                    }
+                />
 
-                <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-5">
+                <section
+                    id="activity-retention-desktop-panel"
+                    className="activity-log-retention-panel rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-5"
+                >
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h2 className="text-sm font-bold text-neutral-900">
@@ -297,14 +438,14 @@ export default function ActivityLogs() {
                                 type="button"
                                 onClick={() => setConfirmClear(true)}
                                 disabled={clearingLogs}
-                                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+                                className="hidden shrink-0 items-center justify-center gap-2 rounded-xl border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 md:inline-flex"
                             >
                                 <Icon name="trash-2" size={15} />
                                 Hapus semua aktivitas
                             </button>
                         </div>
-                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                            <label className="relative sm:col-span-2 xl:col-span-1">
+                        <div className="activity-log-filters grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                            <label className="activity-log-search relative sm:col-span-2 xl:col-span-1">
                                 <span className="sr-only">Cari log aktivitas</span>
                                 <Icon
                                     name="search"
@@ -322,61 +463,167 @@ export default function ActivityLogs() {
                                     className="w-full rounded-xl border border-neutral-200 py-2.5 pr-3 pl-9 text-xs outline-none focus:border-neutral-500"
                                 />
                             </label>
-                            <select
-                                aria-label="Filter tingkat status"
-                                value={severity}
-                                onChange={(event) => {
-                                    setSeverity(event.target.value);
-                                    setPage(1);
-                                }}
-                                className="rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-neutral-500"
+                            <label
+                                className="activity-log-filter-control activity-log-filter-in-search"
+                                title="Filter berdasarkan tingkat status"
                             >
-                                <option value="">Semua tingkat</option>
-                                <option value="info">Informasi</option>
-                                <option value="success">Berhasil</option>
-                                <option value="warning">Peringatan</option>
-                                <option value="error">Kesalahan</option>
-                            </select>
-                            <select
-                                aria-label="Filter metode permintaan"
-                                value={method}
-                                onChange={(event) => {
-                                    setMethod(event.target.value);
-                                    setPage(1);
-                                }}
-                                className="rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-neutral-500"
+                                <span className="sr-only">
+                                    Filter tingkat status
+                                </span>
+                                <Icon
+                                    name="alert-circle"
+                                    size={17}
+                                    className={`activity-log-filter-icon ${severity ? 'text-primary-600' : 'text-neutral-500'}`}
+                                />
+                                <select
+                                    aria-label="Filter tingkat status"
+                                    value={severity}
+                                    onChange={(event) => {
+                                        setSeverity(event.target.value);
+                                        setPage(1);
+                                    }}
+                                    className="activity-log-filter-input rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-neutral-500"
+                                >
+                                    <option value="">Semua tingkat</option>
+                                    <option value="info">Informasi</option>
+                                    <option value="success">Berhasil</option>
+                                    <option value="warning">Peringatan</option>
+                                    <option value="error">Kesalahan</option>
+                                </select>
+                            </label>
+                            <label
+                                className="activity-log-filter-control activity-log-filter-in-search"
+                                title="Filter berdasarkan metode aksi"
                             >
-                                <option value="">Semua aksi</option>
-                                {['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(
-                                    (value) => (
-                                        <option key={value} value={value}>
-                                            {value}
-                                        </option>
-                                    ),
+                                <span className="sr-only">
+                                    Filter metode permintaan
+                                </span>
+                                <Icon
+                                    name="activity"
+                                    size={17}
+                                    className={`activity-log-filter-icon ${method ? 'text-primary-600' : 'text-neutral-500'}`}
+                                />
+                                <select
+                                    aria-label="Filter metode permintaan"
+                                    value={method}
+                                    onChange={(event) => {
+                                        setMethod(event.target.value);
+                                        setPage(1);
+                                    }}
+                                    className="activity-log-filter-input rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-neutral-500"
+                                >
+                                    <option value="">Semua aksi</option>
+                                    {['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(
+                                        (value) => (
+                                            <option key={value} value={value}>
+                                                {value}
+                                            </option>
+                                        ),
+                                    )}
+                                </select>
+                            </label>
+                            <label
+                                className="activity-log-filter-control activity-log-filter-in-search"
+                                title="Pilih tanggal mulai aktivitas"
+                            >
+                                <span className="sr-only">
+                                    Tanggal mulai aktivitas
+                                </span>
+                                <Icon
+                                    name="calendar-days"
+                                    size={17}
+                                    className={`activity-log-filter-icon ${from ? 'text-primary-600' : 'text-neutral-500'}`}
+                                />
+                                <input
+                                    type="date"
+                                    value={from}
+                                    max={to || undefined}
+                                    aria-label="Tanggal mulai aktivitas"
+                                    onChange={(event) => {
+                                        setFrom(event.target.value);
+                                        setPage(1);
+                                    }}
+                                    className="activity-log-filter-input rounded-xl border border-neutral-200 px-3 py-2.5 text-xs outline-none focus:border-neutral-500"
+                                />
+                            </label>
+                            <label
+                                className="activity-log-filter-control activity-log-filter-in-search"
+                                title="Pilih tanggal akhir aktivitas"
+                            >
+                                <span className="sr-only">
+                                    Tanggal akhir aktivitas
+                                </span>
+                                <Icon
+                                    name="calendar-days"
+                                    size={17}
+                                    className={`activity-log-filter-icon ${to ? 'text-primary-600' : 'text-neutral-500'}`}
+                                />
+                                <input
+                                    type="date"
+                                    value={to}
+                                    min={from || undefined}
+                                    aria-label="Tanggal akhir aktivitas"
+                                    onChange={(event) => {
+                                        setTo(event.target.value);
+                                        setPage(1);
+                                    }}
+                                    className="activity-log-filter-input rounded-xl border border-neutral-200 px-3 py-2.5 text-xs outline-none focus:border-neutral-500"
+                                />
+                            </label>
+                        </div>
+                        <div
+                            id="activity-retention-mobile-panel"
+                            className={`mt-3 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-3 md:hidden ${
+                                showRetentionSettings ? '' : 'hidden'
+                            }`}
+                        >
+                                <input
+                                    type="number"
+                                    min={1}
+                                    max={9999}
+                                    step={1}
+                                    value={retention.amount}
+                                    aria-label="Jumlah masa simpan"
+                                    onChange={(event) =>
+                                        setRetention((value) => ({
+                                            ...value,
+                                            amount: Number(event.target.value),
+                                        }))
+                                    }
+                                    className="min-w-0 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-500"
+                                />
+                                <select
+                                    value={retention.unit}
+                                    aria-label="Satuan masa simpan"
+                                    onChange={(event) =>
+                                        setRetention((value) => ({
+                                            ...value,
+                                            unit: event.target.value as Retention['unit'],
+                                        }))
+                                    }
+                                    className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-500"
+                                >
+                                    <option value="weeks">Minggu</option>
+                                    <option value="months">Bulan</option>
+                                    <option value="years">Tahun</option>
+                                </select>
+                                <button
+                                    type="button"
+                                    onClick={saveRetention}
+                                    disabled={savingRetention}
+                                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white hover:bg-neutral-700 disabled:opacity-50"
+                                >
+                                    <Icon name="check" size={15} />
+                                    {savingRetention ? 'Menyimpan...' : 'Simpan'}
+                                </button>
+                                {notice && (
+                                    <p
+                                        role="status"
+                                        className="col-span-full rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800"
+                                    >
+                                        {notice}
+                                    </p>
                                 )}
-                            </select>
-                            <input
-                                type="date"
-                                value={from}
-                                max={to || undefined}
-                                aria-label="Tanggal mulai aktivitas"
-                                onChange={(event) => {
-                                    setFrom(event.target.value);
-                                    setPage(1);
-                                }}
-                                className="rounded-xl border border-neutral-200 px-3 py-2.5 text-xs outline-none focus:border-neutral-500"
-                            />
-                            <input
-                                type="date"
-                                value={to}
-                                min={from || undefined}
-                                aria-label="Tanggal akhir aktivitas"
-                                onChange={(event) => {
-                                    setTo(event.target.value);
-                                    setPage(1);
-                                }}
-                                className="rounded-xl border border-neutral-200 px-3 py-2.5 text-xs outline-none focus:border-neutral-500"
-                            />
                         </div>
                     </div>
 
@@ -417,10 +664,10 @@ export default function ActivityLogs() {
                                                     log.actorRole}
                                             </p>
                                         </td>
-                                        <td className="px-5 py-3 font-mono font-semibold text-neutral-700">
+                                        <td className="px-5 py-3 font-sans font-semibold text-neutral-700">
                                             {log.method}
                                         </td>
-                                        <td className="max-w-[280px] truncate px-5 py-3 font-mono text-[10px] text-neutral-500">
+                                        <td className="max-w-[280px] truncate px-5 py-3 font-sans text-[10px] text-neutral-500">
                                             {log.path}
                                         </td>
                                         <td className="px-5 py-3">
@@ -535,7 +782,7 @@ export default function ActivityLogs() {
                             <summary className="cursor-pointer text-xs font-semibold text-neutral-700">
                                 Informasi teknis permintaan
                             </summary>
-                            <p className="mt-3 font-mono text-xs leading-6 break-all text-neutral-700">
+                            <p className="mt-3 font-sans text-xs leading-6 break-all text-neutral-700">
                                 {selected.description}
                             </p>
                         </details>
@@ -551,7 +798,7 @@ export default function ActivityLogs() {
                                 {formatTime(selected.createdAt)}
                             </dd>
                             <dt className="text-neutral-400">Permintaan</dt>
-                            <dd className="break-all font-mono text-neutral-800">
+                            <dd className="break-all font-sans text-neutral-800">
                                 {selected.method} {selected.path}
                             </dd>
                             <dt className="text-neutral-400">Kode HTTP</dt>

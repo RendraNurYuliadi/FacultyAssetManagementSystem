@@ -38,6 +38,13 @@ type UserDocument = {
     imageUrls?: string[];
 };
 
+type PasswordResetUserDocument = {
+    _id: ObjectId;
+    name: string;
+    role: UserDocument['role'];
+    avatar?: string;
+};
+
 type ResetCode = {
     email: string;
     codeHash: string;
@@ -522,7 +529,7 @@ async function requestPasswordReset(
                             <meta name="viewport" content="width=device-width, initial-scale=1">
                             <title>Kode reset password FAMS</title>
                         </head>
-                        <body style="margin:0;padding:0;background-color:#fff7ed;font-family:Arial,Helvetica,sans-serif;color:#292524;">
+                        <body style="margin:0;padding:0;background-color:#fff7ed;font-family:'Poppins',Arial,Helvetica,sans-serif;color:#292524;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color:#fff7ed;padding:32px 16px;">
                                 <tr>
                                     <td align="center">
@@ -682,11 +689,17 @@ async function resetPassword(request: NextRequest, fields: FormFields) {
         return response;
     }
 
+    const resetUser = await db
+        .collection<PasswordResetUserDocument>('users')
+        .findOne(
+            { email },
+            { projection: { _id: 1, name: 1, role: 1, avatar: 1 } },
+        );
     const updateResult = await db.collection('users').updateOne(
         { email },
         { $set: { passwordHash: await hashSecret(password), updatedAt: new Date() } },
     );
-    if (updateResult.matchedCount !== 1) {
+    if (updateResult.matchedCount !== 1 || !resetUser) {
         await db.collection('password_reset_codes').deleteOne({ email });
         const response = redirectResponse(
             '/forgot-password',
@@ -697,11 +710,16 @@ async function resetPassword(request: NextRequest, fields: FormFields) {
         return response;
     }
     await db.collection('password_reset_codes').deleteOne({ email });
-    const response = redirectResponse(
-        '/login',
-        'Password berhasil diperbarui. Silakan masuk dengan password baru.',
-    );
+    const response = NextResponse.json({
+        user: {
+            id: resetUser._id.toString(),
+            name: resetUser.name,
+            role: resetUser.role,
+            avatar: resetUser.avatar,
+        },
+    });
     const cookie = clearPasswordResetGrant();
+    response.cookies.set(cookie.name, cookie.value, cookie.options);
     response.cookies.set(cookie.name, cookie.value, cookie.options);
     return response;
 }

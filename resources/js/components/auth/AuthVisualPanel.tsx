@@ -2,12 +2,10 @@ import famsHeroImage from '../../../images/fams-hero.jpg';
 import Icon from '../Icon';
 
 type AuthVisualPanelProps = {
-    badgeLabel?: string;
     className?: string;
 };
 
 export default function AuthVisualPanel({
-    badgeLabel = 'SMART FACULTY MANAGEMENT',
     className = '',
 }: AuthVisualPanelProps) {
     return (
@@ -31,12 +29,7 @@ export default function AuthVisualPanel({
                 </div>
 
                 <div className="relative z-10 p-6 xl:p-8">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-[9px] font-semibold tracking-[0.16em] text-white backdrop-blur-md">
-                        <span className="h-1.5 w-1.5 rounded-full bg-primary-400" />
-                        {badgeLabel}
-                    </span>
-
-                    <h2 className="mt-5 text-3xl leading-[1.2] font-semibold tracking-tight text-white xl:text-4xl">
+                    <h2 className="text-3xl leading-[1.2] font-semibold tracking-tight text-white xl:text-4xl">
                         Kelola aset.
                         <br />
                         <span className="text-white/75">Lebih mudah,</span>

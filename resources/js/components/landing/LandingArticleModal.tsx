@@ -9,6 +9,7 @@ type Props = {
     onClose: () => void;
     actions?: ReactNode;
     adminDetails?: { label: string; value: string }[];
+    showCloseButton?: boolean;
 };
 
 function formatArticleDate(value: string) {
@@ -22,6 +23,7 @@ export default function LandingArticleModal({
     onClose,
     actions,
     adminDetails = [],
+    showCloseButton = true,
 }: Props) {
     useEffect(() => {
         const previousOverflow = document.body.style.overflow;
@@ -50,7 +52,7 @@ export default function LandingArticleModal({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="article-modal-title"
-                className="mobile-standard-detail-dialog relative grid h-[min(92vh,900px)] w-full max-w-7xl grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-3xl border border-orange-100 bg-white shadow-[0_30px_100px_rgba(0,0,0,0.25)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:grid-rows-1"
+                className="mobile-standard-detail-dialog relative grid h-[min(92vh,900px)] w-full max-w-7xl grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-3xl border border-orange-100 bg-white shadow-[0_30px_100px_rgba(0,0,0,0.25)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:grid-rows-[minmax(0,1fr)_auto]"
             >
                 <button
                     type="button"
@@ -61,7 +63,7 @@ export default function LandingArticleModal({
                     <Icon name="close" size={18} />
                 </button>
 
-                <div className="order-1 min-h-0 overflow-y-auto border-b border-orange-100 bg-[#FFFCF8] p-4 sm:p-6 lg:order-2 lg:border-b-0 lg:border-l">
+                <div className="row-start-1 min-h-0 overflow-hidden border-b border-orange-100 bg-[#FFFCF8] p-4 sm:p-6 lg:col-start-1 lg:row-span-2 lg:border-r lg:border-b-0">
                     <ModalImageGallery
                         key={article.id}
                         images={article.images}
@@ -81,7 +83,7 @@ export default function LandingArticleModal({
                     </div>
                 </div>
 
-                <div className="order-2 min-h-0 overflow-y-auto bg-white lg:order-1">
+                <div className="row-start-2 min-h-0 overflow-y-auto bg-white lg:col-start-2 lg:row-start-1">
                     <div className="flex-1 p-6 sm:p-9 lg:p-11">
                         <div className="flex items-center gap-3">
                             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF0E3] text-[#EA580C]">
@@ -177,15 +179,17 @@ export default function LandingArticleModal({
                             </div>
                         </div>
                     </div>
+                </div>
 
-                    <div className="flex flex-col gap-4 border-t border-orange-100 bg-[#FFFCF8] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-9 lg:px-11">
-                        {actions ? (
-                            <div className="flex flex-wrap gap-2">{actions}</div>
-                        ) : (
-                            <p className="text-[10px] font-medium tracking-wide text-gray-400">
-                                FACULTY ASSET MANAGEMENT SYSTEM
-                            </p>
-                        )}
+                <div className="row-start-3 flex flex-col gap-4 border-t border-orange-100 bg-[#FFFCF8] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-9 lg:col-start-2 lg:row-start-2 lg:px-11">
+                    {actions ? (
+                        <div className="flex flex-wrap gap-2">{actions}</div>
+                    ) : (
+                        <p className="text-[10px] font-medium tracking-wide text-gray-400">
+                            FACULTY ASSET MANAGEMENT SYSTEM
+                        </p>
+                    )}
+                    {showCloseButton && (
                         <button
                             type="button"
                             onClick={onClose}
@@ -194,7 +198,7 @@ export default function LandingArticleModal({
                             Tutup artikel
                             <Icon name="arrow-right" size={16} />
                         </button>
-                    </div>
+                    )}
                 </div>
             </div>
         </div>

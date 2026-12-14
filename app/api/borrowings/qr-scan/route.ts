@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/server/db';
 import {
     ensureAssetDataModel,
+    type AssetCondition,
     type AssetStatus,
     type AssetDocument,
 } from '@/lib/server/assets';
@@ -16,8 +17,8 @@ import {
     type ReturnDocument,
 } from '@/lib/server/returns';
 import {
-    markQrReturnAvailable,
-    rollbackQrReturnAvailability,
+    markQrReturnProcessed,
+    rollbackQrReturnProcessed,
 } from '@/lib/server/qr-returns';
 import { BORROWING_QR_PREFIX } from '@/lib/borrowing-qr';
 import {
@@ -32,6 +33,8 @@ export const dynamic = 'force-dynamic';
 type ScanTarget = {
     asset: AssetDocument;
     returnRequest?: ReturnDocument;
+    inspectionCondition?: AssetCondition;
+    nextStatus: AssetStatus;
 };
 
 class ScanConflictError extends Error {}
@@ -158,13 +161,14 @@ async function POSTHandler(request: Request) {
         let operation: 'pickup' | 'return';
         let targets: ScanTarget[];
         let previousStatus: AssetStatus;
-        let newStatus: AssetStatus;
 
         if (assets.every((asset) => asset.status === 'Diproses Peminjam')) {
             operation = 'pickup';
-            targets = assets.map((asset) => ({ asset }));
+            targets = assets.map((asset) => ({
+                asset,
+                nextStatus: 'Dipinjam',
+            }));
             previousStatus = 'Diproses Peminjam';
-            newStatus = 'Dipinjam';
         } else {
             const returnInProgress = assets.filter(
                 (asset) => asset.status === 'Diproses Pengembalian',
@@ -198,7 +202,8 @@ async function POSTHandler(request: Request) {
                             .filter(
                                 (returnAsset) =>
                                     returnAsset.id === asset._id.toString() &&
-                                    !returnAsset.availableAt,
+                                    !returnAsset.availableAt &&
+                                    !returnAsset.qrProcessedAt,
                             )
                             .map(() => returnRequest),
                 );
@@ -215,30 +220,46 @@ async function POSTHandler(request: Request) {
                 const returnAsset = returnRequest.assets.find(
                     (item) =>
                         item.id === asset._id.toString() &&
-                        !item.availableAt,
+                        !item.availableAt &&
+                        !item.qrProcessedAt,
                 );
-                if (!returnAsset?.inspectedAt) {
+                const inspectionCondition =
+                    returnAsset?.inspectionCondition;
+                if (
+                    !returnAsset?.inspectedAt ||
+                    !inspectionCondition ||
+                    !['Baik', 'Rusak Ringan', 'Rusak Berat'].includes(
+                        inspectionCondition,
+                    )
+                ) {
                     return errorResponse(
                         'Periksa kondisi semua aset yang dikembalikan sebelum memindai QR.',
                         409,
                     );
                 }
-                if (returnAsset.inspectionCondition !== 'Baik') {
+                if (asset.condition !== inspectionCondition) {
                     return errorResponse(
-                        'Aset yang kondisinya rusak belum dapat ditandai tersedia.',
+                        'Kondisi aset dan hasil pemeriksaan tidak cocok. Periksa ulang data sebelum memindai QR.',
                         409,
                     );
                 }
-                returnTargets.push({ asset, returnRequest });
+                returnTargets.push({
+                    asset,
+                    returnRequest,
+                    inspectionCondition,
+                    nextStatus:
+                        inspectionCondition === 'Baik'
+                            ? 'Tersedia'
+                            : 'Maintenance',
+                });
             }
 
             operation = 'return';
             targets = returnTargets;
             previousStatus = 'Diproses Pengembalian';
-            newStatus = 'Tersedia';
         }
 
-        const updatedAssets: AssetDocument[] = [];
+        const updatedAssets: ScanTarget[] = [];
         const updatedReturns: {
             asset: AssetDocument;
             returnRequest: ReturnDocument;
@@ -249,26 +270,34 @@ async function POSTHandler(request: Request) {
                     {
                         _id: target.asset._id,
                         status: previousStatus,
-                        ...(operation === 'return' ? { condition: 'Baik' } : {}),
+                        ...(target.inspectionCondition
+                            ? { condition: target.inspectionCondition }
+                            : {}),
                     },
-                    { $set: { status: newStatus, updatedAt: now } },
+                    {
+                        $set: {
+                            status: target.nextStatus,
+                            updatedAt: now,
+                        },
+                    },
                 );
                 if (result.modifiedCount !== 1) {
                     throw new ScanConflictError(
                         'Status salah satu aset berubah. Muat ulang data sebelum memindai kembali.',
                     );
                 }
-                updatedAssets.push(target.asset);
+                updatedAssets.push(target);
 
-                if (target.returnRequest) {
-                    const markedAvailable = await markQrReturnAvailable(
+                if (target.returnRequest && target.inspectionCondition) {
+                    const markedProcessed = await markQrReturnProcessed(
                         db,
                         target.returnRequest._id,
                         target.asset._id.toString(),
+                        target.inspectionCondition,
                         now,
                         new ObjectId(access.user.id),
                     );
-                    if (!markedAvailable) {
+                    if (!markedProcessed) {
                         throw new ScanConflictError(
                             'Data pengembalian berubah. Muat ulang lalu pindai kembali.',
                         );
@@ -284,23 +313,24 @@ async function POSTHandler(request: Request) {
             const rollbackErrors: unknown[] = [];
             for (const target of [...updatedReturns].reverse()) {
                 try {
-                    await rollbackQrReturnAvailability(
+                    await rollbackQrReturnProcessed(
                         db,
                         target.returnRequest._id,
                         target.asset._id.toString(),
                         now,
+                        new ObjectId(access.user.id),
                         true,
                     );
                 } catch (rollbackError) {
                     rollbackErrors.push(rollbackError);
                 }
             }
-            for (const asset of [...updatedAssets].reverse()) {
+            for (const target of [...updatedAssets].reverse()) {
                 try {
                     const rollback = await assetCollection.updateOne(
                         {
-                            _id: asset._id,
-                            status: newStatus,
+                            _id: target.asset._id,
+                            status: target.nextStatus,
                             updatedAt: now,
                         },
                         {
@@ -336,19 +366,19 @@ async function POSTHandler(request: Request) {
             message:
                 operation === 'pickup'
                     ? 'Peminjaman berhasil diproses. Status aset berubah menjadi Dipinjam.'
-                    : 'Pengembalian berhasil diproses. Status aset berubah menjadi Tersedia.',
+                    : 'Pengembalian berhasil diproses. Status aset diperbarui sesuai kondisi pemeriksaan.',
             borrowingCode: borrowing.code,
-            assets: targets.map(({ asset }) => ({
-                id: asset._id.toString(),
+            assets: targets.map((target) => ({
+                id: target.asset._id.toString(),
                 code:
-                    snapshotsByAssetId.get(asset._id.toString())?.code ??
-                    asset.code,
+                    snapshotsByAssetId.get(target.asset._id.toString())?.code ??
+                    target.asset.code,
                 name:
-                    snapshotsByAssetId.get(asset._id.toString())?.name ||
-                    asset.name ||
-                    asset.code,
+                    snapshotsByAssetId.get(target.asset._id.toString())?.name ||
+                    target.asset.name ||
+                    target.asset.code,
                 previousStatus,
-                status: newStatus,
+                status: target.nextStatus,
             })),
         });
     } catch (error) {

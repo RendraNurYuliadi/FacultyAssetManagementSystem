@@ -118,6 +118,12 @@ type ApiResponse = {
     redirect?: string;
     errors?: Record<string, string>;
     message?: string;
+    user?: {
+        id: string;
+        name: string;
+        role: string;
+        avatar?: string;
+    };
 };
 
 type SetFormData<T extends Record<string, unknown>> = {

@@ -113,17 +113,16 @@ export default function AssetClassificationBadge({
 
     return (
         <span
-            title={iconOnlyOnMobile ? value : undefined}
+            title={value || classification}
+            aria-label={value || classification}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${style.className} ${className}`}
         >
             <Icon name={style.icon} size={13} />
-            {iconOnlyOnMobile ? (
-                <span className="sr-only md:not-sr-only">
-                    {value || classification}
-                </span>
-            ) : (
-                value || classification
-            )}
+            <span
+                className={`asset-classification-label ${iconOnlyOnMobile ? 'sr-only md:not-sr-only' : ''}`}
+            >
+                {value || classification}
+            </span>
         </span>
     );
 }

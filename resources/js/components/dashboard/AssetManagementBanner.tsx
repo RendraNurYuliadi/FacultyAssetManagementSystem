@@ -8,9 +8,9 @@ import { dashboardMenuIconForPath } from '../config/dashboard-menu';
 type Props = {
     title: string;
     description: string;
-    contextLabel: string;
+    contextLabel?: string;
     icon: IconName;
-    statusLabel: string;
+    statusLabel?: string;
     actions?: ReactNode;
     actionsClassName?: string;
     metrics?: {
@@ -22,9 +22,7 @@ type Props = {
 export default function AssetManagementBanner({
     title,
     description,
-    contextLabel,
     icon,
-    statusLabel,
     actions,
     actionsClassName = '',
 }: Props) {
@@ -40,7 +38,7 @@ export default function AssetManagementBanner({
                 <div className="max-w-xl">
                     <div className="mb-3 inline-flex max-w-[calc(100%-3rem)] items-center gap-2 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 backdrop-blur-sm md:max-w-none">
                         <span className="size-1.5 rounded-full bg-primary-400" />
-                        <span className="min-w-0 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/80">
+                        <span className="min-w-0 text-[7px] font-semibold uppercase tracking-[0.2em] text-white/80 md:text-[9px]">
                             Faculty Asset Management System
                         </span>
                     </div>
@@ -63,19 +61,13 @@ export default function AssetManagementBanner({
                         {description}
                     </p>
 
-                    <div
-                        className={`dashboard-banner-actions mt-4 flex flex-wrap items-center gap-2 ${actionsClassName}`}
-                    >
-                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary-500 px-2 py-2 text-[9px] font-semibold text-white shadow-lg">
-                            <Icon name={sidebarIcon} size={14} />
-                            {contextLabel}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/20 bg-white/10 px-2 py-2 text-[9px] font-medium text-white/90 backdrop-blur-sm">
-                            <span className="size-1.5 rounded-full bg-primary-400" />
-                            {statusLabel}
-                        </span>
-                        {actions}
-                    </div>
+                    {actions && (
+                        <div
+                            className={`dashboard-banner-actions mt-4 flex flex-wrap items-center gap-2 ${actionsClassName}`}
+                        >
+                            {actions}
+                        </div>
+                    )}
                 </div>
             </div>
         </DashboardImageBanner>

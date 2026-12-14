@@ -18,6 +18,7 @@ import CrudActionButton from '@/components/dashboard/CrudActionButton';
 import BorrowingQrCode from '@/components/dashboard/BorrowingQrCode';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import StatusFilterSelect from '@/components/dashboard/StatusFilterSelect';
+import ResponsiveIconSelect from '@/components/dashboard/ResponsiveIconSelect';
 import Pagination from '@/components/Pagination';
 import {
     managementErrorMessage,
@@ -1768,7 +1769,7 @@ export default function PeminjamanIndex() {
                                                 <h5 className="mt-1 line-clamp-1 text-sm font-semibold text-gray-900">
                                                     {asset.name}
                                                 </h5>
-                                                <p className="mt-1 line-clamp-2 min-h-9 text-xs leading-5 text-gray-500">
+                                                <p className="mt-1 line-clamp-1 text-xs leading-4 text-gray-500 sm:line-clamp-2 sm:leading-5">
                                                     {asset.summary}
                                                 </p>
                                             </div>
@@ -1809,8 +1810,8 @@ export default function PeminjamanIndex() {
                                             </div>
 
                                             {selectedAsset ? (
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <div className="flex items-center gap-2">
+                                                <div className="borrowing-selected-asset-actions flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+                                                    <div className="borrowing-quantity-controls grid min-w-0 grid-cols-[2rem_minmax(0,1fr)_2rem] items-center gap-1 sm:flex sm:items-center sm:gap-2">
                                                         <button
                                                             type="button"
                                                             aria-label={`Kurangi ${asset.name}`}
@@ -1825,14 +1826,14 @@ export default function PeminjamanIndex() {
                                                                 selectedAsset.quantity <=
                                                                 1
                                                             }
-                                                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-700 disabled:opacity-40"
+                                                            className="borrowing-quantity-stepper flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-700 disabled:opacity-40"
                                                         >
                                                             <Icon
                                                                 name="minus"
                                                                 size={14}
                                                             />
                                                         </button>
-                                                        <span className="min-w-16 text-center text-xs font-semibold text-gray-800">
+                                                        <span className="min-w-0 whitespace-nowrap text-center text-[10px] font-semibold text-gray-800 sm:min-w-16 sm:text-xs">
                                                             {
                                                                 selectedAsset.quantity
                                                             }{' '}
@@ -1855,7 +1856,7 @@ export default function PeminjamanIndex() {
                                                                 selectedAsset.quantity >=
                                                                 asset.availableQuantity
                                                             }
-                                                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-700 disabled:opacity-40"
+                                                            className="borrowing-quantity-stepper flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-700 disabled:opacity-40"
                                                         >
                                                             <Icon
                                                                 name="plus"
@@ -1870,7 +1871,7 @@ export default function PeminjamanIndex() {
                                                                 asset.id,
                                                             )
                                                         }
-                                                        className="text-xs font-semibold text-gray-500 underline underline-offset-2 hover:text-gray-900"
+                                                        className="borrowing-selected-asset-remove self-end whitespace-nowrap text-xs font-semibold text-gray-500 underline underline-offset-2 hover:text-gray-900 sm:self-auto"
                                                     >
                                                         Batalkan
                                                     </button>
@@ -1891,7 +1892,7 @@ export default function PeminjamanIndex() {
                                                         size={15}
                                                     />
                                                     <span className="borrowing-add-asset-label">
-                                                        Pinjam aset
+                                                        Pilih aset
                                                     </span>
                                                 </button>
                                             )}
@@ -2240,14 +2241,14 @@ export default function PeminjamanIndex() {
 
             case 5:
                 return (
-                    <div>
+                    <div className="min-w-0 max-w-full">
                         <SectionHeading
                             title="Konfirmasi Pengajuan"
                             description="Periksa kembali data yang telah diisi sebelum mengirim pengajuan."
                         />
 
-                        <div className="grid gap-5 xl:grid-cols-2">
-                            <div className="rounded-xl border border-gray-200 p-4">
+                        <div className="grid min-w-0 gap-5 xl:grid-cols-2">
+                            <div className="min-w-0 rounded-xl border border-gray-200 p-4">
                                 <div className="mb-3 flex items-center justify-between">
                                     <h4 className="text-sm font-semibold text-gray-800">
                                         Identitas Peminjam
@@ -2637,19 +2638,21 @@ export default function PeminjamanIndex() {
                                     </div>
                                 </div>
 
-                                <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+                                <div className="mt-4 grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
                                     {form.selectedAssets.map((asset) => (
                                         <div
                                             key={asset.id}
-                                            className="flex min-w-0 gap-3 rounded-xl border border-gray-100 p-3"
+                                            className="mobile-compact-card min-w-0 overflow-hidden rounded-xl border border-gray-100"
                                         >
-                                            <FallbackImage
-                                                src={asset.image}
-                                                fallback="asset"
-                                                alt={asset.name}
-                                                className="h-20 w-24 shrink-0 rounded-lg object-cover"
-                                            />
-                                            <div className="min-w-0">
+                                            <div className="mobile-compact-card-image relative h-24 overflow-hidden bg-gray-100 sm:h-32">
+                                                <FallbackImage
+                                                    src={asset.image}
+                                                    fallback="asset"
+                                                    alt={asset.name}
+                                                    className="h-full w-full object-cover"
+                                                />
+                                            </div>
+                                            <div className="mobile-compact-card-content space-y-1.5 p-2.5">
                                                 <p className="text-[10px] font-medium text-gray-400">
                                                     {asset.code}
                                                 </p>
@@ -2672,7 +2675,7 @@ export default function PeminjamanIndex() {
                                 </div>
                             </div>
 
-                            <div className="rounded-xl border border-gray-200 p-4">
+                            <div className="min-w-0 rounded-xl border border-gray-200 p-4">
                                 <div className="mb-3 flex items-center justify-between">
                                     <h4 className="text-sm font-semibold text-gray-800">
                                         Dokumen Terlampir
@@ -2706,7 +2709,7 @@ export default function PeminjamanIndex() {
                                                     file={file}
                                                     imageUrl={imageUrls[0]}
                                                     fallback="content"
-                                                    className="h-14 w-16 rounded-lg border border-gray-200"
+                                                    className="h-14 w-16 shrink-0 rounded-lg border border-gray-200"
                                                 />
                                                 <div className="min-w-0">
                                                     <p className="text-[10px] font-medium text-gray-400">
@@ -2808,7 +2811,55 @@ export default function PeminjamanIndex() {
                     metrics={[]}
                 />
 
-                <DashboardMetricGrid metrics={stats} />
+                <DashboardMetricGrid
+                    metrics={stats}
+                    alignActionsOnMobile
+                    actions={
+                        <div className="dashboard-mobile-filter-tools">
+                            <ResponsiveIconSelect
+                                icon="layers"
+                                value={typeFilter}
+                                onChange={(value) => {
+                                    setTypeFilter(value);
+                                    setCurrentPage(1);
+                                }}
+                                ariaLabel="Filter tipe aset"
+                                active={typeFilter !== 'Semua Tipe Aset'}
+                                className={inputClass}
+                                mobileOnly
+                            >
+                                <option>Semua Tipe Aset</option>
+                                <option>Barang</option>
+                                <option>Ruangan</option>
+                            </ResponsiveIconSelect>
+                            <StatusFilterSelect
+                                value={statusFilter}
+                                onChange={(value) => {
+                                    setStatusFilter(value);
+                                    setCurrentPage(1);
+                                }}
+                                className={inputClass}
+                                allValue="Semua Status"
+                                mobileOnly
+                            >
+                                <option>Semua Status</option>
+                                <option>Menunggu Persetujuan</option>
+                                <option>Disetujui</option>
+                                <option>Tidak Disetujui</option>
+                                <option>Dibatalkan</option>
+                            </StatusFilterSelect>
+                            <button
+                                type="button"
+                                aria-label="Reset filter peminjaman"
+                                title="Reset filter peminjaman"
+                                onClick={resetFilters}
+                                className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 transition hover:bg-gray-50"
+                            >
+                                <Icon name="rotate-ccw" size={15} />
+                            </button>
+                        </div>
+                    }
+                />
 
                 {/* Table */}
                 <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
@@ -2854,42 +2905,45 @@ export default function PeminjamanIndex() {
                             />
                         </div>
 
-                        <select
-                            value={typeFilter}
-                            onChange={(event) => {
-                                setTypeFilter(event.target.value);
-                                setCurrentPage(1);
-                            }}
-                            className={`${inputClass} lg:w-48`}
-                        >
-                            <option>Semua Tipe Aset</option>
-                            <option>Barang</option>
-                            <option>Ruangan</option>
-                        </select>
+                        <div className="dashboard-mobile-filter-in-search">
+                            <select
+                                value={typeFilter}
+                                onChange={(event) => {
+                                    setTypeFilter(event.target.value);
+                                    setCurrentPage(1);
+                                }}
+                                className={`${inputClass} lg:w-48`}
+                            >
+                                <option>Semua Tipe Aset</option>
+                                <option>Barang</option>
+                                <option>Ruangan</option>
+                            </select>
 
-                        <StatusFilterSelect
-                            value={statusFilter}
-                            onChange={(value) => {
-                                setStatusFilter(value);
-                                setCurrentPage(1);
-                            }}
-                            className={`${inputClass} lg:w-48`}
-                            allValue="Semua Status"
-                        >
-                            <option>Semua Status</option>
-                            <option>Menunggu Persetujuan</option>
-                            <option>Disetujui</option>
-                            <option>Tidak Disetujui</option>
-                            <option>Dibatalkan</option>
-                        </StatusFilterSelect>
+                            <StatusFilterSelect
+                                value={statusFilter}
+                                onChange={(value) => {
+                                    setStatusFilter(value);
+                                    setCurrentPage(1);
+                                }}
+                                className={`${inputClass} lg:w-48`}
+                                allValue="Semua Status"
+                            >
+                                <option>Semua Status</option>
+                                <option>Menunggu Persetujuan</option>
+                                <option>Disetujui</option>
+                                <option>Tidak Disetujui</option>
+                                <option>Dibatalkan</option>
+                            </StatusFilterSelect>
 
-                        <button
-                            onClick={resetFilters}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-500 transition hover:bg-gray-50"
-                        >
-                            <Icon name="rotate-ccw" size={15} />
-                            Reset
-                        </button>
+                            <button
+                                type="button"
+                                onClick={resetFilters}
+                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-500 transition hover:bg-gray-50"
+                            >
+                                <Icon name="rotate-ccw" size={15} />
+                                Reset
+                            </button>
+                        </div>
                     </div>
 
                     <div className="overflow-x-auto">
@@ -3308,7 +3362,7 @@ export default function PeminjamanIndex() {
                                     </div>
                                 )}
 
-                                <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2 md:px-7 md:py-6">
+                                <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-2 md:px-7 md:py-6">
                                     {renderStepContent()}
                                 </div>
 

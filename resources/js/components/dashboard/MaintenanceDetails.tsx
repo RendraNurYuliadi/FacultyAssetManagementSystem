@@ -11,6 +11,7 @@ export type MaintenanceComplaint = {
     reporterIdentity?: string;
     assetCode: string;
     assetName: string;
+    assetImage?: string;
     category: string;
     location: string;
     conditionAtReport: string;

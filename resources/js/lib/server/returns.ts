@@ -9,6 +9,8 @@ export type ReturnAssetSnapshot = BorrowingAssetSnapshot & {
     inspectionNotes?: string;
     inspectedAt?: Date | string;
     inspectedBy?: ObjectId;
+    qrProcessedAt?: Date | string;
+    qrProcessedBy?: ObjectId;
     availableAt?: Date | string;
     availableBy?: ObjectId;
     availabilityMethod?: 'qr';
@@ -105,6 +107,11 @@ export function displayReturn(returnRequest: ReturnDocument) {
             inspectedBy:
                 asset.inspectedBy instanceof ObjectId
                     ? asset.inspectedBy.toString()
+                    : '',
+            qrProcessedAt: dateOnly(asset.qrProcessedAt),
+            qrProcessedBy:
+                asset.qrProcessedBy instanceof ObjectId
+                    ? asset.qrProcessedBy.toString()
                     : '',
             availableAt: dateOnly(asset.availableAt),
             availableBy:

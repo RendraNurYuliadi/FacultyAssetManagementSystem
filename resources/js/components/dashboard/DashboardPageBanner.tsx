@@ -6,6 +6,7 @@ import { dashboardMenuIconForPath } from '../config/dashboard-menu';
 
 type Props = {
     eyebrow?: string;
+    eyebrowAsLabel?: boolean;
     title: string;
     description: string;
     icon?: IconName;
@@ -13,6 +14,7 @@ type Props = {
 
 export default function DashboardPageBanner({
     eyebrow,
+    eyebrowAsLabel = false,
     title,
     description,
     icon,
@@ -26,12 +28,12 @@ export default function DashboardPageBanner({
                 <div className="max-w-3xl">
                     <div className="mb-3 inline-flex max-w-[calc(100%-3rem)] items-center gap-2 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 backdrop-blur-sm md:max-w-none">
                         <span className="size-1.5 rounded-full bg-primary-400" />
-                        <span className="min-w-0 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/80">
+                        <span className="min-w-0 text-[7px] font-semibold uppercase tracking-[0.2em] text-white/80 md:text-[9px]">
                             Faculty Asset Management System
                         </span>
                     </div>
                     {eyebrow &&
-                        (icon ? (
+                        (icon && !eyebrowAsLabel ? (
                             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/75">
                                 <Icon
                                     name={icon}

@@ -386,19 +386,27 @@ export default function LandingArticles() {
                 />
 
                 <DashboardMetricGrid
+                    alignActionsOnMobile
+                    mobileToolbarRows
+                    mobileSecondaryActions={null}
                     actions={
                         <div className="flex flex-wrap items-center gap-2">
                             <MasterDataImportControls
                                 entity="articles"
                                 onImported={loadArticles}
+                                compactOnMobile
                             />
                             <button
                                 type="button"
+                                aria-label="Buat artikel"
+                                title="Buat artikel"
                                 onClick={startCreate}
-                                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition hover:bg-primary-600"
+                                className="dashboard-mobile-icon-action inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition hover:bg-primary-600"
                             >
                                 <Icon name="plus" size={17} />
-                                Buat artikel
+                                <span className="dashboard-mobile-icon-action-label">
+                                    Buat artikel
+                                </span>
                             </button>
                         </div>
                     }
@@ -469,7 +477,7 @@ export default function LandingArticles() {
                             </div>
                             {viewMode === 'card' ? (
                                 <div
-                                    className="grid grid-cols-2 gap-4 p-5 lg:grid-cols-3 2xl:grid-cols-4"
+                                    className="mobile-two-column-card-grid grid min-w-0 grid-cols-2 gap-4 p-4 sm:p-5 lg:grid-cols-3 2xl:grid-cols-4"
                                 >
                                     {paginatedArticles.map((item) => (
                                         <button
@@ -477,40 +485,46 @@ export default function LandingArticles() {
                                             type="button"
                                             aria-label={`Buka detail artikel: ${item.title}`}
                                             onClick={() => setDetailTarget(item)}
-                                            className={`overflow-hidden rounded-xl border border-neutral-200 bg-white text-left transition hover:border-neutral-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 ${getAdaptiveAssetCardClass(paginatedArticles.length)}`}
+                                            className={`mobile-compact-card flex min-w-0 flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white text-left transition hover:border-neutral-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 ${getAdaptiveAssetCardClass(paginatedArticles.length)}`}
                                         >
-                                            <FallbackImage
-                                                src={item.images[item.coverImageIndex]}
-                                                fallback="content"
-                                                alt=""
-                                                className="h-44 w-full bg-neutral-100 object-cover"
-                                            />
-                                            <span className="block p-4">
+                                            <span className="mobile-compact-card-image relative block h-36 w-full overflow-hidden bg-neutral-100 sm:h-56">
+                                                <FallbackImage
+                                                    src={item.images[item.coverImageIndex]}
+                                                    fallback="content"
+                                                    alt=""
+                                                    className="h-full w-full object-cover"
+                                                />
+                                            </span>
+                                            <span className="mobile-compact-card-content flex flex-1 flex-col p-3 sm:p-5">
                                                 <span className="flex flex-wrap items-center gap-2">
                                                     <span
-                                                        className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${item.isPublished ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-neutral-200 bg-neutral-50 text-neutral-600'}`}
+                                                        title={item.isPublished ? 'Dipublikasikan' : 'Draf'}
+                                                        aria-label={item.isPublished ? 'Dipublikasikan' : 'Draf'}
+                                                        className={`mobile-card-status inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${item.isPublished ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-neutral-200 bg-neutral-50 text-neutral-600'}`}
                                                     >
-                                                        {item.isPublished
-                                                            ? 'Dipublikasikan'
-                                                            : 'Draf'}
+                                                        <Icon
+                                                            name={item.isPublished ? 'file-check' : 'file-text'}
+                                                            size={13}
+                                                            className="mobile-card-status-icon"
+                                                        />
+                                                        <span className="mobile-card-status-label">
+                                                            {item.isPublished
+                                                                ? 'Dipublikasikan'
+                                                                : 'Draf'}
+                                                        </span>
                                                     </span>
                                                     <span className="text-xs text-neutral-500">
                                                         {item.category}
                                                     </span>
                                                 </span>
-                                                <span className="mt-3 block line-clamp-2 font-bold text-neutral-900">
+                                                <h3 className="mt-3 line-clamp-2 text-sm leading-5 font-bold text-neutral-900">
                                                     {item.title}
-                                                </span>
-                                                <span className="mt-2 block line-clamp-2 text-sm leading-5 text-neutral-600">
+                                                </h3>
+                                                <p className="mt-2 line-clamp-2 text-xs leading-5 text-neutral-600 sm:line-clamp-3">
                                                     {item.excerpt}
-                                                </span>
-                                                <span className="mt-4 flex items-center justify-between border-t border-neutral-100 pt-3 text-xs text-neutral-500">
-                                                    <span>
-                                                        Diperbarui {formatDate(item.updatedAt)}
-                                                    </span>
-                                                    <span className="font-semibold text-primary-700">
-                                                        Lihat detail
-                                                    </span>
+                                                </p>
+                                                <span className="mt-4 flex items-center border-t border-neutral-100 pt-3 text-xs text-neutral-500">
+                                                    Diperbarui {formatDate(item.updatedAt)}
                                                 </span>
                                             </span>
                                         </button>
@@ -518,10 +532,13 @@ export default function LandingArticles() {
                                 </div>
                             ) : (
                                 <div className="overflow-x-auto">
-                                    <table className="w-full min-w-[900px] text-left text-sm">
+                                    <table className="w-full min-w-[1500px] text-left text-sm">
                                         <thead className="bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
                                             <tr>
-                                                <th className="px-5 py-3">Artikel</th>
+                                                <th className="px-5 py-3">Judul</th>
+                                                <th className="px-5 py-3">Kategori</th>
+                                                <th className="px-5 py-3">Ringkasan</th>
+                                                <th className="px-5 py-3">Tag</th>
                                                 <th className="px-5 py-3">Status</th>
                                                 <th className="px-5 py-3">Urutan</th>
                                                 <th className="px-5 py-3">Diperbarui</th>
@@ -532,23 +549,31 @@ export default function LandingArticles() {
                                         <tbody className="divide-y divide-neutral-100">
                                             {paginatedArticles.map((item) => (
                                                 <tr key={item.id}>
-                                                    <td className="max-w-md px-5 py-4">
+                                                    <td className="w-[220px] px-5 py-4">
                                                         <p className="font-semibold text-neutral-900">{item.title}</p>
-                                                        <p className="mt-1 text-xs text-neutral-500">{item.category}</p>
-                                                        <p className="mt-2 line-clamp-2 text-xs text-neutral-600">{item.excerpt}</p>
-                                                        {(item.tags ?? []).length > 0 && (
-                                                            <div className="mt-2 flex flex-wrap gap-1">
-                                                                {item.tags.map(
-                                                                    (tag) => (
-                                                                        <span
-                                                                            key={tag}
-                                                                            className="rounded-full bg-orange-50 px-2 py-1 text-[10px] font-medium text-orange-800"
-                                                                        >
-                                                                            {tag}
-                                                                        </span>
-                                                                    ),
-                                                                )}
+                                                    </td>
+                                                    <td className="w-[150px] px-5 py-4 text-neutral-600">
+                                                        {item.category}
+                                                    </td>
+                                                    <td className="w-[300px] px-5 py-4">
+                                                        <p className="line-clamp-3 text-xs leading-5 text-neutral-600">
+                                                            {item.excerpt}
+                                                        </p>
+                                                    </td>
+                                                    <td className="w-[220px] px-5 py-4">
+                                                        {(item.tags ?? []).length > 0 ? (
+                                                            <div className="flex flex-wrap gap-1">
+                                                                {item.tags.map((tag) => (
+                                                                    <span
+                                                                        key={tag}
+                                                                        className="rounded-full bg-orange-50 px-2 py-1 text-[10px] font-medium text-orange-800"
+                                                                    >
+                                                                        {tag}
+                                                                    </span>
+                                                                ))}
                                                             </div>
+                                                        ) : (
+                                                            <span className="text-neutral-400">—</span>
                                                         )}
                                                     </td>
                                                     <td className="px-5 py-4">
@@ -634,29 +659,6 @@ export default function LandingArticles() {
                             </p>
                         </div>
                     )}
-                    <div className="mt-4">
-                        <ImageUrlInputList
-                            value={imageUrls}
-                            max={10}
-                            onChange={(urls) => {
-                                setImageUrls(urls);
-                                const imageCount =
-                                    uploadedImages.length > 0
-                                        ? uploadedImages.length
-                                        : urls.length;
-                                setArticle((current) => ({
-                                    ...current,
-                                    coverImageIndex: Math.min(
-                                        current.coverImageIndex,
-                                        Math.max(
-                                            imageCount - 1,
-                                            0,
-                                        ),
-                                    ),
-                                }));
-                            }}
-                        />
-                    </div>
                 </section>
             </div>
 
@@ -845,7 +847,7 @@ export default function LandingArticles() {
                                                 content: event.target.value,
                                             })
                                         }
-                                        className={`${inputClass} resize-y rounded-t-none font-mono text-[13px] leading-6`}
+                                        className={`${inputClass} resize-y rounded-t-none font-sans text-[13px] leading-6`}
                                         placeholder={'## Judul bagian\n\nTulis isi artikel di sini. Gunakan **tebal**, *miring*, dan - daftar.'}
                                     />
                                     <p className="text-xs text-neutral-500">
@@ -966,6 +968,24 @@ export default function LandingArticles() {
                                         </p>
                                     )}
                                 </section>
+                                <ImageUrlInputList
+                                    value={imageUrls}
+                                    max={10}
+                                    onChange={(urls) => {
+                                        setImageUrls(urls);
+                                        const imageCount =
+                                            uploadedImages.length > 0
+                                                ? uploadedImages.length
+                                                : urls.length;
+                                        setArticle((current) => ({
+                                            ...current,
+                                            coverImageIndex: Math.min(
+                                                current.coverImageIndex,
+                                                Math.max(imageCount - 1, 0),
+                                            ),
+                                        }));
+                                    }}
+                                />
                                 <section className="rounded-xl border border-neutral-200 p-4">
                                     <h3 className="text-sm font-bold text-neutral-900">
                                         Pratinjau isi
@@ -1007,6 +1027,7 @@ export default function LandingArticles() {
                 <LandingArticleModal
                     article={detailTarget}
                     onClose={() => setDetailTarget(null)}
+                    showCloseButton={false}
                     adminDetails={[
                         {
                             label: 'Status',

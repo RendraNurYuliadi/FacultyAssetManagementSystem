@@ -23,7 +23,7 @@ export default function ModalImageGallery({
     const activeImage = images[currentIndex];
 
     return (
-        <section className="min-w-0 rounded-xl border border-neutral-200 bg-white p-3 sm:p-4">
+        <section className="min-w-0 w-full max-w-full rounded-xl border border-neutral-200 bg-white p-3 sm:p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
                 <h3 className="text-xs font-semibold text-neutral-800">
                     {label}
@@ -35,19 +35,19 @@ export default function ModalImageGallery({
 
             {activeImage ? (
                 <>
-                    <div className="flex aspect-[16/10] items-center justify-center overflow-hidden rounded-lg bg-neutral-100">
+                    <div className="flex aspect-[16/10] min-w-0 w-full max-w-full items-center justify-center overflow-hidden rounded-lg bg-neutral-100">
                         {onImageClick ? (
                             <button
                                 type="button"
                                 onClick={() => onImageClick(currentIndex)}
                                 aria-label={`Perbesar foto ${currentIndex + 1}`}
-                                className="h-full w-full"
+                                className="h-full min-w-0 w-full"
                             >
                                 <FallbackImage
                                     src={activeImage}
                                     fallback={fallback}
                                     alt={`${altText} ${currentIndex + 1}`}
-                                    className="h-full w-full object-contain"
+                                    className="block h-full w-full max-w-full object-contain"
                                 />
                             </button>
                         ) : (
@@ -55,13 +55,13 @@ export default function ModalImageGallery({
                                 src={activeImage}
                                 fallback={fallback}
                                 alt={`${altText} ${currentIndex + 1}`}
-                                className="h-full w-full object-contain"
+                                className="block h-full w-full max-w-full object-contain"
                             />
                         )}
                     </div>
                     {images.length > 1 && (
                         <div
-                            className="mt-3 flex gap-2 overflow-x-auto pb-1"
+                            className="mt-3 flex min-w-0 w-full max-w-full gap-2 overflow-x-auto pb-1"
                             aria-label={`Pilihan foto ${label.toLowerCase()}`}
                         >
                             {images.map((image, index) => (
@@ -89,12 +89,12 @@ export default function ModalImageGallery({
                     )}
                 </>
             ) : (
-                <div className="aspect-[16/10] overflow-hidden rounded-lg bg-neutral-100">
+                <div className="aspect-[16/10] min-w-0 w-full max-w-full overflow-hidden rounded-lg bg-neutral-100">
                     <FallbackImage
                         src={null}
                         fallback={fallback}
                         alt={`${altText}, foto belum tersedia`}
-                        className="h-full w-full object-contain"
+                        className="block h-full w-full max-w-full object-contain"
                     />
                 </div>
             )}

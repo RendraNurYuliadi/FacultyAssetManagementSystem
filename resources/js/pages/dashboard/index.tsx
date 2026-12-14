@@ -2194,20 +2194,6 @@ export default function DashboardIndex() {
         (borrowing) => borrowing.approvalStatus === 'Menunggu Persetujuan',
     ).length;
     const currentJakartaDate = jakartaDateParts();
-    const formattedDate = new Date(
-        Date.UTC(
-            currentJakartaDate.year,
-            currentJakartaDate.month - 1,
-            currentJakartaDate.day,
-            12,
-        ),
-    ).toLocaleDateString('id-ID', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-        timeZone: 'Asia/Jakarta',
-    });
     const manager = role === 'admin' || role === 'pengelola';
     const stats: {
         title: string;
@@ -2543,24 +2529,10 @@ export default function DashboardIndex() {
                               ? 'Pantau antrean persetujuan, pengembalian, kerusakan, dan pemeliharaan aset.'
                               : 'Pantau ringkasan aset dan aktivitas terbaru FAMS yang diperbarui dari data operasional.'
                     }
-                    contextLabel={
-                        role === 'peminjam'
-                            ? 'Dashboard Peminjam'
-                            : role === 'pengelola'
-                              ? 'Dashboard Pengelola'
-                              : 'Dashboard Administrator'
-                    }
                     icon="chart"
-                    statusLabel={
-                        loading ? 'Memperbarui data' : 'Data operasional'
-                    }
                     actionsClassName="min-[560px]:flex-nowrap min-[560px]:gap-1"
                     actions={
                         <>
-                            <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-white px-2 py-2 text-[9px] font-semibold text-neutral-950 shadow-lg">
-                                <Icon name="calendar" size={14} />
-                                {formattedDate}
-                            </span>
                             <button
                                 type="button"
                                 onClick={() =>

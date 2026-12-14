@@ -60,7 +60,7 @@ async function GETHandler() {
         )
             .collection<LandingArticleDocument>('landing_articles')
             .find({})
-            .sort({ sortOrder: 1, createdAt: -1 })
+            .sort({ createdAt: -1, sortOrder: 1 })
             .limit(200)
             .toArray();
         return NextResponse.json({

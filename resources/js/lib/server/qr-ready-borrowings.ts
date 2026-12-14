@@ -128,7 +128,7 @@ export async function getQrReadyBorrowings(
 
             const returnRequests =
                 returnsByBorrowingId.get(borrowing._id.toString()) ?? [];
-            const allReturnsInspectedAndGood = returnInProgress.every(
+            const allReturnsInspected = returnInProgress.every(
                 (asset) => {
                     const pendingReturns = returnRequests.flatMap(
                         (returnRequest) =>
@@ -137,7 +137,8 @@ export async function getQrReadyBorrowings(
                                     (returnAsset) =>
                                         returnAsset.id ===
                                             asset._id.toString() &&
-                                        !returnAsset.availableAt,
+                                        !returnAsset.availableAt &&
+                                        !returnAsset.qrProcessedAt,
                                 )
                                 .map((returnAsset) => ({
                                     returnRequest,
@@ -145,15 +146,18 @@ export async function getQrReadyBorrowings(
                                 })),
                     );
                     const pendingReturn = pendingReturns[0];
+                    const inspectionCondition =
+                        pendingReturn?.returnAsset.inspectionCondition;
                     return (
                         pendingReturns.length === 1 &&
                         Boolean(pendingReturn?.returnAsset.inspectedAt) &&
-                        pendingReturn?.returnAsset.inspectionCondition ===
-                            'Baik'
+                        (inspectionCondition === 'Baik' ||
+                            inspectionCondition === 'Rusak Ringan' ||
+                            inspectionCondition === 'Rusak Berat')
                     );
                 },
             );
-            if (!allReturnsInspectedAndGood) continue;
+            if (!allReturnsInspected) continue;
 
             action = 'return';
             readyAssetIds = returnInProgress.map((asset) =>

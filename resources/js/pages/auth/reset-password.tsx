@@ -1,10 +1,19 @@
 import { Head, Link, useForm } from '@/lib/next-compat';
+import { useState } from 'react';
 import PasswordInput from '../../components/auth/PasswordInput';
 import AuthInput from '../../components/auth/AuthInput';
 import AuthBrand from '../../components/auth/AuthBrand';
 import AuthFooter from '../../components/auth/AuthFooter';
 import Icon from '../../components/Icon';
 import AuthVisualPanel from '../../components/auth/AuthVisualPanel';
+import DashboardWelcomePopup from '../../components/dashboard/DashboardWelcomePopup';
+
+type ResetUser = {
+    id: string;
+    name: string;
+    role: string;
+    avatar?: string;
+};
 
 type Props = {
     email: string;
@@ -16,11 +25,23 @@ export default function ResetPassword({ email }: Props) {
         password: '',
         password_confirmation: '',
     });
+    const [resetUser, setResetUser] = useState<ResetUser | null>(null);
+    const [successError, setSuccessError] = useState('');
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
 
         post('/reset-password', {
+            onSuccess: (result) => {
+                if (!result.user) {
+                    setSuccessError(
+                        'Kata sandi telah diperbarui, tetapi informasi akun tidak berhasil dimuat. Silakan masuk kembali.',
+                    );
+                    return;
+                }
+                setSuccessError('');
+                setResetUser(result.user);
+            },
             onFinish: () => reset('password', 'password_confirmation'),
         });
     }
@@ -71,6 +92,15 @@ export default function ResetPassword({ email }: Props) {
                         </div>
 
                         <div className="auth-form-inputs px-4 py-3 sm:px-12 sm:py-4 lg:px-14">
+                        {successError && (
+                            <p
+                                role="alert"
+                                className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800"
+                            >
+                                {successError}
+                            </p>
+                        )}
+
                         {/* Reset Form */}
                         <form
                             id="reset-password-form"
@@ -163,6 +193,12 @@ export default function ResetPassword({ email }: Props) {
                     {/* RIGHT: Visual Panel */}
                     <AuthVisualPanel />
                 </section>
+
+                <DashboardWelcomePopup
+                    userOverride={resetUser}
+                    variant="password-reset"
+                    redirectTo="/login"
+                />
 
                 {/* Animation */}
                 <style>{`

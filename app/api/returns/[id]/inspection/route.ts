@@ -107,9 +107,9 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
                 404,
             );
         }
-        if (returnAsset.availableAt) {
+        if (returnAsset.availableAt || returnAsset.qrProcessedAt) {
             return errorResponse(
-                'Pemeriksaan tidak dapat diubah setelah aset ditandai tersedia.',
+                'Pemeriksaan tidak dapat diubah setelah aset diproses melalui QR.',
                 409,
             );
         }
@@ -172,6 +172,7 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
                         $elemMatch: {
                             id: assetIdString,
                             availableAt: { $exists: false },
+                            qrProcessedAt: { $exists: false },
                         },
                     },
                 },

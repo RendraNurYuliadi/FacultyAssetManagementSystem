@@ -12,6 +12,7 @@ import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCa
 import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
 import AssetClassificationBadge from '../../../components/dashboard/AssetClassificationBadge';
 import MasterDataImportControls from '../../../components/dashboard/MasterDataImportControls';
+import ResponsiveIconSelect from '../../../components/dashboard/ResponsiveIconSelect';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
@@ -507,6 +508,7 @@ export default function DataLokasi() {
 
                 {/* STATISTICS */}
                 <DashboardMetricVisibility
+                    alignActionsOnMobile
                     actions={
                         <>
                             {isAdmin && (
@@ -515,20 +517,46 @@ export default function DataLokasi() {
                                     dataLabel="lokasi"
                                     warning="Lokasi yang masih digunakan oleh barang, ruangan, atau aset tidak dapat dihapus."
                                     onCleared={() => setLocations([])}
+                                    compactOnMobile
                                 />
                             )}
                             <MasterDataImportControls
                                 entity="locations"
                                 onImported={loadLocations}
+                                compactOnMobile
                             />
                             <button
                                 type="button"
+                                aria-label="Tambah Lokasi"
+                                title="Tambah Lokasi"
                                 onClick={openCreateModal}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600"
+                                className="asset-master-create-button inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600"
                             >
                                 <Icon name="plus" size={17} />
-                                Tambah Lokasi
+                                <span className="asset-master-create-label">
+                                    Tambah Lokasi
+                                </span>
                             </button>
+                            <div className="dashboard-mobile-filter-tools">
+                                <ResponsiveIconSelect
+                                    icon="map-pin"
+                                    value={typeFilter}
+                                    onChange={(value) => {
+                                        setTypeFilter(value);
+                                        setCurrentPage(1);
+                                    }}
+                                    ariaLabel="Filter jenis lokasi"
+                                    active={typeFilter !== 'Semua'}
+                                    className={inputClass}
+                                    mobileOnly
+                                >
+                                    <option value="Semua">Semua Jenis</option>
+                                    <option value="Gedung">Gedung</option>
+                                    <option value="Area">Area</option>
+                                    <option value="Kompleks">Kompleks</option>
+                                    <option value="Lainnya">Lainnya</option>
+                                </ResponsiveIconSelect>
+                            </div>
                         </>
                     }
                 >
@@ -557,8 +585,8 @@ export default function DataLokasi() {
                             </p>
                         </div>
 
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                            <div className="relative">
+                        <div className="asset-master-filter-bar flex flex-col gap-2 sm:flex-row">
+                            <div className="asset-master-filter-search relative">
                                 <span className="absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400">
                                     <Icon name="search" size={16} />
                                 </span>
@@ -574,20 +602,25 @@ export default function DataLokasi() {
                                 />
                             </div>
 
-                            <select
-                                value={typeFilter}
-                                onChange={(event) => {
-                                    setTypeFilter(event.target.value);
-                                    setCurrentPage(1);
-                                }}
-                                className={inputClass}
-                            >
-                                <option value="Semua">Semua Jenis</option>
-                                <option value="Gedung">Gedung</option>
-                                <option value="Area">Area</option>
-                                <option value="Kompleks">Kompleks</option>
-                                <option value="Lainnya">Lainnya</option>
-                            </select>
+                            <div className="asset-master-filter-controls">
+                                <ResponsiveIconSelect
+                                    icon="map-pin"
+                                    value={typeFilter}
+                                    onChange={(value) => {
+                                        setTypeFilter(value);
+                                        setCurrentPage(1);
+                                    }}
+                                    ariaLabel="Filter jenis lokasi"
+                                    active={typeFilter !== 'Semua'}
+                                    className={inputClass}
+                                >
+                                    <option value="Semua">Semua Jenis</option>
+                                    <option value="Gedung">Gedung</option>
+                                    <option value="Area">Area</option>
+                                    <option value="Kompleks">Kompleks</option>
+                                    <option value="Lainnya">Lainnya</option>
+                                </ResponsiveIconSelect>
+                            </div>
                         </div>
                     </div>
 
@@ -1307,63 +1340,63 @@ export default function DataLokasi() {
                                     />
                                 </div>
 
-                            <div className="grid grid-cols-2 gap-3">
-                                {[
-                                    ['Kode Lokasi', detailLocation.code],
-                                    ['Area / Wilayah', detailLocation.area],
-                                    [
-                                        'Penanggung Jawab',
-                                        detailLocation.responsible,
-                                    ],
-                                    ['Nomor Telepon', detailLocation.phone],
-                                ].map(([label, value]) => (
-                                    <div
-                                        key={label}
-                                        className="rounded-xl bg-neutral-50 p-3"
-                                    >
-                                        <p className="text-[11px] text-neutral-500">
-                                            {label}
-                                        </p>
-                                        <p className="mt-1 text-sm font-semibold text-neutral-800">
-                                            {value || '-'}
-                                        </p>
-                                    </div>
-                                ))}
-                            </div>
+                                <div className="grid grid-cols-2 gap-3">
+                                    {[
+                                        ['Kode Lokasi', detailLocation.code],
+                                        ['Area / Wilayah', detailLocation.area],
+                                        [
+                                            'Penanggung Jawab',
+                                            detailLocation.responsible,
+                                        ],
+                                        ['Nomor Telepon', detailLocation.phone],
+                                    ].map(([label, value]) => (
+                                        <div
+                                            key={label}
+                                            className="rounded-xl bg-neutral-50 p-3"
+                                        >
+                                            <p className="text-[11px] text-neutral-500">
+                                                {label}
+                                            </p>
+                                            <p className="mt-1 text-sm font-semibold text-neutral-800">
+                                                {value || '-'}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
 
-                            <div>
-                                <p className="text-xs text-neutral-500">
-                                    Alamat Lengkap
-                                </p>
-                                <p className="mt-1 text-sm leading-6 text-neutral-700">
-                                    {detailLocation.address || '-'}
-                                </p>
-                            </div>
+                                <div>
+                                    <p className="text-xs text-neutral-500">
+                                        Alamat Lengkap
+                                    </p>
+                                    <p className="mt-1 text-sm leading-6 text-neutral-700">
+                                        {detailLocation.address || '-'}
+                                    </p>
+                                </div>
 
-                            <div>
-                                <p className="text-xs text-neutral-500">
-                                    Deskripsi
-                                </p>
-                                <p className="mt-1 text-sm leading-6 text-neutral-700">
-                                    {detailLocation.description ||
-                                        'Tidak ada deskripsi.'}
-                                </p>
+                                <div>
+                                    <p className="text-xs text-neutral-500">
+                                        Deskripsi
+                                    </p>
+                                    <p className="mt-1 text-sm leading-6 text-neutral-700">
+                                        {detailLocation.description ||
+                                            'Tidak ada deskripsi.'}
+                                    </p>
+                                </div>
                             </div>
+                        </div>
 
-                            <div className="flex justify-end pt-2">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        const location = detailLocation;
-                                        setDetailLocation(null);
-                                        openEditModal(location);
-                                    }}
-                                    className="rounded-xl bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white"
-                                >
-                                    Edit Lokasi
-                                </button>
-                            </div>
-                            </div>
+                        <div className="flex shrink-0 justify-end border-t border-neutral-100 px-6 py-4">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const location = detailLocation;
+                                    setDetailLocation(null);
+                                    openEditModal(location);
+                                }}
+                                className="rounded-xl bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white"
+                            >
+                                Edit Lokasi
+                            </button>
                         </div>
                     </div>
                 </div>

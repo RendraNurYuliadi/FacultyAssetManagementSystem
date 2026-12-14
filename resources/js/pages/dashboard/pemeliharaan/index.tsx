@@ -5,6 +5,8 @@ import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGr
 import MaintenanceDetails, {
     type MaintenanceComplaint,
 } from '../../../components/dashboard/MaintenanceDetails';
+import AssetClassificationBadge from '../../../components/dashboard/AssetClassificationBadge';
+import FallbackImage from '../../../components/FallbackImage';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
 import Icon from '../../../components/Icon';
 import { usePage } from '../../../lib/next-compat';
@@ -312,84 +314,103 @@ export default function DataPemeliharaan() {
                             {activeCases.map((item) => (
                                 <article
                                     key={item.id}
-                                    className="rounded-xl border border-neutral-200 p-4"
+                                    className="mobile-compact-card overflow-hidden rounded-xl border border-neutral-200"
                                 >
-                                    <div className="flex flex-wrap items-start justify-between gap-3">
-                                        <div>
-                                            <h3 className="font-semibold text-neutral-900">
-                                                {item.assetName}
-                                            </h3>
-                                            <p className="mt-1 text-xs text-neutral-500">
-                                                {item.assetCode} · {item.code}
+                                    <div className="mobile-compact-card-image relative h-28 overflow-hidden bg-neutral-100 sm:h-40">
+                                        <FallbackImage
+                                            src={item.assetImage}
+                                            fallback="asset"
+                                            alt={item.assetName}
+                                            className="h-full w-full object-cover"
+                                        />
+                                        <AssetClassificationBadge
+                                            value={item.category}
+                                            iconOnlyOnMobile
+                                            className="absolute top-3 left-3"
+                                        />
+                                        <StatusBadge
+                                            status="Maintenance"
+                                            iconOnlyOnMobile
+                                            className="absolute top-3 right-3"
+                                        />
+                                    </div>
+                                    <div className="mobile-compact-card-content space-y-2 p-3 sm:p-4">
+                                        <div className="flex flex-wrap items-start justify-between gap-3">
+                                            <div>
+                                                <h3 className="font-semibold text-neutral-900">
+                                                    {item.assetName}
+                                                </h3>
+                                                <p className="mt-1 text-xs text-neutral-500">
+                                                    {item.assetCode} · {item.code}
+                                                </p>
+                                            </div>
+                                            <div className="flex flex-wrap gap-2">
+                                                <StatusBadge status={item.priority} />
+                                            </div>
+                                        </div>
+                                        <p className="mt-2 text-sm font-medium text-neutral-800 sm:mt-4">
+                                            {item.title}
+                                        </p>
+                                        <p className="mt-1 line-clamp-2 text-sm text-neutral-600">
+                                            {item.description}
+                                        </p>
+                                        <div className="mobile-card-details mt-4 grid gap-1 rounded-lg bg-neutral-50 p-2 text-[10px] sm:gap-2 sm:p-3 sm:text-sm sm:grid-cols-2">
+                                            <div className="text-neutral-600">
+                                                Kondisi awal:{' '}
+                                                <StatusBadge
+                                                    status={item.conditionAtReport}
+                                                    className="align-middle"
+                                                />
+                                            </div>
+                                            <p className="text-neutral-600">
+                                                Dilaporkan:{' '}
+                                                <span className="font-semibold text-neutral-800">
+                                                    {formatDate(item.reportedAt)}
+                                                </span>
+                                            </p>
+                                            <p className="text-neutral-600">
+                                                Teknisi:{' '}
+                                                <span className="font-semibold text-neutral-800">
+                                                    {item.maintenanceSchedule
+                                                        ?.technician ?? 'Belum ditentukan'}
+                                                </span>
+                                            </p>
+                                            <p className="text-neutral-600">
+                                                Jadwal:{' '}
+                                                <span className="font-semibold text-neutral-800">
+                                                    {item.maintenanceSchedule
+                                                        ? `${formatDate(item.maintenanceSchedule.startDate)} ${item.maintenanceSchedule.startTime} – ${formatDate(item.maintenanceSchedule.endDate)} ${item.maintenanceSchedule.endTime}`
+                                                        : 'Belum ditentukan'}
+                                                </span>
                                             </p>
                                         </div>
-                                        <div className="flex flex-wrap gap-2">
-                                            <StatusBadge status="Maintenance" />
-                                            <StatusBadge status={item.priority} />
-                                        </div>
-                                    </div>
-                                    <p className="mt-4 text-sm font-medium text-neutral-800">
-                                        {item.title}
-                                    </p>
-                                    <p className="mt-1 line-clamp-2 text-sm text-neutral-600">
-                                        {item.description}
-                                    </p>
-                                    <div className="mt-4 grid gap-1 rounded-lg bg-neutral-50 p-2 text-[10px] sm:gap-2 sm:p-3 sm:text-sm sm:grid-cols-2">
-                                        <div className="text-neutral-600">
-                                            Kondisi awal:{' '}
-                                            <StatusBadge
-                                                status={item.conditionAtReport}
-                                                className="align-middle"
-                                            />
-                                        </div>
-                                        <p className="text-neutral-600">
-                                            Dilaporkan:{' '}
-                                            <span className="font-semibold text-neutral-800">
-                                                {formatDate(item.reportedAt)}
-                                            </span>
-                                        </p>
-                                        <p className="text-neutral-600">
-                                            Teknisi:{' '}
-                                            <span className="font-semibold text-neutral-800">
-                                                {item.maintenanceSchedule
-                                                    ?.technician ?? 'Belum ditentukan'}
-                                            </span>
-                                        </p>
-                                        <p className="text-neutral-600">
-                                            Jadwal:{' '}
-                                            <span className="font-semibold text-neutral-800">
-                                                {item.maintenanceSchedule
-                                                    ? `${formatDate(item.maintenanceSchedule.startDate)} ${item.maintenanceSchedule.startTime} – ${formatDate(item.maintenanceSchedule.endDate)} ${item.maintenanceSchedule.endTime}`
-                                                    : 'Belum ditentukan'}
-                                            </span>
-                                        </p>
-                                    </div>
-                                    <div className="mt-4 flex flex-wrap justify-end gap-2">
-                                        {isAdmin ? (
+                                        <div className="mobile-compact-card-actions mt-2 flex flex-wrap justify-end gap-2 sm:mt-4">
+                                            {isAdmin ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        openMonitorCase(item)
+                                                    }
+                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50"
+                                                >
+                                                    <Icon name="eye" size={14} />
+                                                    Pantau kondisi aset
+                                                </button>
+                                            ) : null}
                                             <button
                                                 type="button"
-                                                onClick={() =>
-                                                    openMonitorCase(item)
-                                                }
-                                                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50"
+                                                onClick={() => openCase(item)}
+                                                className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800 transition hover:bg-green-100"
                                             >
-                                                <Icon name="eye" size={14} />
-                                                Pantau kondisi aset
+                                                <Icon
+                                                    name="refresh-cw"
+                                                    size={14}
+                                                />
+                                                {isAdmin
+                                                    ? 'Perbarui kondisi aset'
+                                                    : 'Perbarui progres'}
                                             </button>
-                                        ) : null}
-                                        <button
-                                            type="button"
-                                            onClick={() => openCase(item)}
-                                            className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800 transition hover:bg-green-100"
-                                        >
-                                            <Icon
-                                                name="refresh-cw"
-                                                size={14}
-                                            />
-                                            {isAdmin
-                                                ? 'Perbarui kondisi aset'
-                                                : 'Perbarui progres'}
-                                        </button>
+                                        </div>
                                     </div>
                                 </article>
                             ))}

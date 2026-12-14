@@ -4,6 +4,7 @@ import DashboardLayout from '../../components/layouts/DashboardLayout';
 import AssetManagementBanner from '../../components/dashboard/AssetManagementBanner';
 import DashboardMetricCard from '../../components/dashboard/DashboardMetricCard';
 import DashboardMetricVisibility from '../../components/dashboard/DashboardMetricVisibility';
+import ResponsiveIconSelect from '../../components/dashboard/ResponsiveIconSelect';
 import Icon from '../../components/Icon';
 import LandingArticleCard from '../../components/landing/LandingArticleCard';
 import LandingArticleModal from '../../components/landing/LandingArticleModal';
@@ -131,11 +132,44 @@ export default function ArticleLibrary() {
                 />
 
                 <DashboardMetricVisibility
+                    alignActionsOnMobile
                     actions={
-                        <div className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm text-neutral-600">
-                            <span className="h-2 w-2 rounded-full bg-neutral-800" />
-                            <span>{articles.length} artikel tersedia</span>
-                        </div>
+                        <>
+                            <div className="hidden items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm text-neutral-600 md:flex">
+                                <span className="h-2 w-2 rounded-full bg-neutral-800" />
+                                <span>{articles.length} artikel tersedia</span>
+                            </div>
+                            <div className="dashboard-mobile-filter-tools">
+                                <ResponsiveIconSelect
+                                    icon="layers"
+                                    value={categoryFilter}
+                                    onChange={(value) => {
+                                        setCategoryFilter(value);
+                                        setPage(1);
+                                    }}
+                                    ariaLabel="Filter kategori artikel"
+                                    active={categoryFilter !== 'Semua'}
+                                    className="rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
+                                    mobileOnly
+                                >
+                                    <option value="Semua">Semua Kategori</option>
+                                    {categories.map((category) => (
+                                        <option key={category} value={category}>
+                                            {category}
+                                        </option>
+                                    ))}
+                                </ResponsiveIconSelect>
+                                <button
+                                    type="button"
+                                    onClick={resetFilters}
+                                    aria-label="Reset filter artikel"
+                                    title="Reset filter artikel"
+                                    className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-600 transition hover:bg-neutral-50"
+                                >
+                                    <Icon name="refresh-cw" size={15} />
+                                </button>
+                            </div>
+                        </>
                     }
                 >
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
@@ -173,30 +207,32 @@ export default function ArticleLibrary() {
                             />
                         </div>
 
-                        <select
-                            value={categoryFilter}
-                            onChange={(event) => {
-                                setCategoryFilter(event.target.value);
-                                setPage(1);
-                            }}
-                            aria-label="Filter kategori artikel"
-                            className="rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
-                        >
-                            <option value="Semua">Semua Kategori</option>
-                            {categories.map((category) => (
-                                <option key={category} value={category}>
-                                    {category}
-                                </option>
-                            ))}
-                        </select>
+                        <div className="dashboard-mobile-filter-in-search">
+                            <select
+                                value={categoryFilter}
+                                onChange={(event) => {
+                                    setCategoryFilter(event.target.value);
+                                    setPage(1);
+                                }}
+                                aria-label="Filter kategori artikel"
+                                className="rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
+                            >
+                                <option value="Semua">Semua Kategori</option>
+                                {categories.map((category) => (
+                                    <option key={category} value={category}>
+                                        {category}
+                                    </option>
+                                ))}
+                            </select>
 
-                        <button
-                            type="button"
-                            onClick={resetFilters}
-                            className="rounded-xl border border-neutral-200 px-4 py-3 text-sm font-medium text-neutral-600 transition hover:bg-neutral-100"
-                        >
-                            Reset
-                        </button>
+                            <button
+                                type="button"
+                                onClick={resetFilters}
+                                className="rounded-xl border border-neutral-200 px-4 py-3 text-sm font-medium text-neutral-600 transition hover:bg-neutral-100"
+                            >
+                                Reset
+                            </button>
+                        </div>
                     </div>
 
                     <div className="mt-3 flex items-center justify-between text-xs text-neutral-400">
@@ -244,6 +280,7 @@ export default function ArticleLibrary() {
                                 key={article.id}
                                 article={article}
                                 number={(page - 1) * PAGE_SIZE + index + 1}
+                                variant="stacked"
                                 className={getAdaptiveAssetCardClass(
                                     paginatedArticles.length,
                                 )}

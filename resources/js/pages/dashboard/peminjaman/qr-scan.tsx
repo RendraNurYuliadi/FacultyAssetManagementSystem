@@ -64,7 +64,7 @@ export default function BorrowingQrScanPage() {
         useState(true);
     const [readyBorrowingsError, setReadyBorrowingsError] = useState('');
     const [readyBorrowingsVisible, setReadyBorrowingsVisible] =
-        useState(false);
+        useState(true);
     const [reloadKey, setReloadKey] = useState(0);
     const videoRef = useRef<HTMLVideoElement>(null);
     const stopScannerRef = useRef<(() => void) | null>(null);

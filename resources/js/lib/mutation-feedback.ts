@@ -1,5 +1,5 @@
 export function showMutationFeedback(
-    severity: 'success' | 'error',
+    severity: 'success' | 'warning' | 'error' | 'info',
     message: string,
 ) {
     window.dispatchEvent(

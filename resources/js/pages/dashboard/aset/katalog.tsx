@@ -19,6 +19,7 @@ import MaintenanceDetails, {
 } from '../../../components/dashboard/MaintenanceDetails';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
 import StatusFilterSelect from '../../../components/dashboard/StatusFilterSelect';
+import ResponsiveIconSelect from '../../../components/dashboard/ResponsiveIconSelect';
 import ModalImageGallery from '../../../components/ModalImageGallery';
 import {
     managementErrorMessage,
@@ -374,6 +375,7 @@ export default function KatalogAset() {
 
                 {/* Statistics */}
                 <DashboardMetricVisibility
+                    alignActionsOnMobile
                     actions={
                         <>
                             {isAdmin && (
@@ -382,11 +384,79 @@ export default function KatalogAset() {
                                     dataLabel="aset"
                                     warning="Data aset juga tampil di menu Data Aset. Pembersihan di sini akan mengosongkan keduanya."
                                     onCleared={() => setAssets([])}
+                                    compactOnMobile
                                 />
                             )}
-                            <div className="asset-catalog-count-pill flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm text-neutral-600">
-                                <span className="h-2 w-2 rounded-full bg-neutral-800" />
-                                <span>{assets.length} aset terdaftar</span>
+                            <div
+                                role="status"
+                                aria-label={`${assets.length} aset terdaftar`}
+                                title={`${assets.length} aset terdaftar`}
+                                className="asset-catalog-count-pill flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm text-neutral-600"
+                            >
+                                <Icon name="package" size={15} />
+                                <span className="asset-catalog-count-label">
+                                    {assets.length} aset terdaftar
+                                </span>
+                            </div>
+                            <div className="dashboard-mobile-filter-tools">
+                                <ResponsiveIconSelect
+                                    icon="layers"
+                                    value={categoryFilter}
+                                    onChange={(value) => {
+                                        setCategoryFilter(value);
+                                        setPage(1);
+                                    }}
+                                    ariaLabel="Filter kategori aset"
+                                    active={categoryFilter !== 'Semua'}
+                                    className="asset-catalog-filter-control rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
+                                    mobileOnly
+                                >
+                                    <option value="Semua">Semua Kategori</option>
+                                    <option value="Barang">Barang</option>
+                                    <option value="Ruangan">Ruangan</option>
+                                </ResponsiveIconSelect>
+                                <StatusFilterSelect
+                                    value={statusFilter}
+                                    onChange={(value) => {
+                                        setStatusFilter(value);
+                                        setPage(1);
+                                    }}
+                                    className="asset-catalog-filter-control rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
+                                    allValue="Semua"
+                                    ariaLabel="Filter status ketersediaan"
+                                    mobileOnly
+                                >
+                                    <option value="Semua">
+                                        Semua Status Ketersediaan
+                                    </option>
+                                    <option value="Tersedia">Tersedia</option>
+                                    <option value="Diproses Peminjam">
+                                        Diproses Peminjam
+                                    </option>
+                                    <option value="Dipinjam">Dipinjam</option>
+                                    <option value="Diproses Pengembalian">
+                                        Diproses Pengembalian
+                                    </option>
+                                    <option value="Maintenance">Maintenance</option>
+                                    <option value="Tidak Aktif">Tidak Aktif</option>
+                                </StatusFilterSelect>
+                                <button
+                                    type="button"
+                                    aria-label="Reset filter katalog aset"
+                                    title="Reset filter katalog aset"
+                                    onClick={() => {
+                                        setSearch('');
+                                        setCategoryFilter('Semua');
+                                        setStatusFilter('Semua');
+                                        setPage(1);
+                                    }}
+                                    className="mobile-standard-action-button asset-catalog-reset-button inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 px-4 py-3 text-sm font-medium text-neutral-600 transition hover:bg-neutral-100"
+                                >
+                                    <Icon name="refresh-cw" size={14} />
+                                    <span className="asset-catalog-reset-label">
+                                        Reset
+                                    </span>
+                                </button>
                             </div>
                         </>
                     }
@@ -407,7 +477,7 @@ export default function KatalogAset() {
 
                 {/* Filter */}
                 <div className="rounded-2xl border border-neutral-200 bg-white p-4">
-                    <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+                    <div className="asset-catalog-filters flex flex-col gap-3 lg:flex-row lg:items-center">
                         <div className="relative flex-1">
                             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400">
                                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -428,54 +498,82 @@ export default function KatalogAset() {
                             />
                         </div>
 
-                        <select
-                            value={categoryFilter}
-                            onChange={(event) => {
-                                setCategoryFilter(event.target.value);
-                                setPage(1);
-                            }}
-                            className="asset-catalog-filter-control rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
-                        >
-                            <option value="Semua">Semua Kategori</option>
-                            <option value="Barang">Barang</option>
-                            <option value="Ruangan">Ruangan</option>
-                        </select>
+                        <div className="asset-catalog-filter-options">
+                            <label
+                                className="asset-catalog-filter-select-wrap relative"
+                                title="Filter kategori aset"
+                            >
+                                <span className="sr-only">
+                                    Filter kategori aset
+                                </span>
+                                <Icon
+                                    name="layers"
+                                    size={16}
+                                    className={`asset-catalog-filter-select-icon ${
+                                        categoryFilter !== 'Semua'
+                                            ? 'text-primary-600'
+                                            : 'text-neutral-500'
+                                    }`}
+                                />
+                                <select
+                                    value={categoryFilter}
+                                    aria-label="Filter kategori aset"
+                                    onChange={(event) => {
+                                        setCategoryFilter(event.target.value);
+                                        setPage(1);
+                                    }}
+                                    className="asset-catalog-filter-control rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
+                                >
+                                    <option value="Semua">Semua Kategori</option>
+                                    <option value="Barang">Barang</option>
+                                    <option value="Ruangan">Ruangan</option>
+                                </select>
+                            </label>
 
-                        <StatusFilterSelect
-                            value={statusFilter}
-                            onChange={(value) => {
-                                setStatusFilter(value);
-                                setPage(1);
-                            }}
-                            className="asset-catalog-filter-control rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
-                            allValue="Semua"
-                        >
-                            <option value="Semua">Semua Status Ketersediaan</option>
-                            <option value="Tersedia">Tersedia</option>
-                            <option value="Diproses Peminjam">
-                                Diproses Peminjam
-                            </option>
-                            <option value="Dipinjam">Dipinjam</option>
-                            <option value="Diproses Pengembalian">
-                                Diproses Pengembalian
-                            </option>
-                            <option value="Maintenance">Maintenance</option>
-                            <option value="Tidak Aktif">Tidak Aktif</option>
-                        </StatusFilterSelect>
+                            <StatusFilterSelect
+                                value={statusFilter}
+                                onChange={(value) => {
+                                    setStatusFilter(value);
+                                    setPage(1);
+                                }}
+                                className="asset-catalog-filter-control rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
+                                allValue="Semua"
+                                ariaLabel="Filter status ketersediaan"
+                                compactOnMobile
+                            >
+                                <option value="Semua">
+                                    Semua Status Ketersediaan
+                                </option>
+                                <option value="Tersedia">Tersedia</option>
+                                <option value="Diproses Peminjam">
+                                    Diproses Peminjam
+                                </option>
+                                <option value="Dipinjam">Dipinjam</option>
+                                <option value="Diproses Pengembalian">
+                                    Diproses Pengembalian
+                                </option>
+                                <option value="Maintenance">Maintenance</option>
+                                <option value="Tidak Aktif">Tidak Aktif</option>
+                            </StatusFilterSelect>
 
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setSearch('');
-                                setCategoryFilter('Semua');
-                                setStatusFilter('Semua');
-                                setPage(1);
-                            }}
-                            className="mobile-standard-action-button asset-catalog-reset-button inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 px-4 py-3 text-sm font-medium text-neutral-600 transition hover:bg-neutral-100"
-                        >
-                            <Icon name="refresh-cw" size={14} />
-                            Reset
-                        </button>
+                            <button
+                                type="button"
+                                aria-label="Reset filter katalog aset"
+                                title="Reset filter katalog aset"
+                                onClick={() => {
+                                    setSearch('');
+                                    setCategoryFilter('Semua');
+                                    setStatusFilter('Semua');
+                                    setPage(1);
+                                }}
+                                className="mobile-standard-action-button asset-catalog-reset-button inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 px-4 py-3 text-sm font-medium text-neutral-600 transition hover:bg-neutral-100"
+                            >
+                                <Icon name="refresh-cw" size={14} />
+                                <span className="asset-catalog-reset-label">
+                                    Reset
+                                </span>
+                            </button>
+                        </div>
                     </div>
 
                     <div className="mt-3 flex items-center justify-between text-xs text-neutral-400">
@@ -564,9 +662,6 @@ export default function KatalogAset() {
                                         <h3 className="mt-1 line-clamp-1 text-sm font-bold text-neutral-900 sm:text-base">
                                             {asset.name}
                                         </h3>
-                                        <p className="mt-1 line-clamp-1 text-[10px] text-neutral-500 sm:text-xs">
-                                            {getAssetTypeName(asset)}
-                                        </p>
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-2 border-y border-neutral-100 py-2 sm:gap-3 sm:py-3">

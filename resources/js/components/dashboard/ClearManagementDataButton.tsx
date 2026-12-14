@@ -10,6 +10,7 @@ type Props = {
     dataLabel: string;
     warning: string;
     onCleared: () => void;
+    compactOnMobile?: boolean;
 };
 
 export default function ClearManagementDataButton({
@@ -17,6 +18,7 @@ export default function ClearManagementDataButton({
     dataLabel,
     warning,
     onCleared,
+    compactOnMobile = false,
 }: Props) {
     const [isOpen, setIsOpen] = useState(false);
     const [confirmation, setConfirmation] = useState('');
@@ -52,16 +54,30 @@ export default function ClearManagementDataButton({
         <>
             <button
                 type="button"
+                aria-label={`Hapus semua ${dataLabel}`}
+                title={`Hapus semua ${dataLabel}`}
                 onClick={() => {
                     setError('');
                     setSuccess('');
                     setConfirmation('');
                     setIsOpen(true);
                 }}
-                className="mobile-standard-action-button inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-50"
+                className={`${
+                    compactOnMobile
+                        ? 'clear-management-data-compact-button'
+                        : 'mobile-standard-action-button'
+                } inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-50`}
             >
                 <Icon name="trash-2" size={14} />
-                Hapus Semua
+                <span
+                    className={
+                        compactOnMobile
+                            ? 'clear-management-data-compact-label'
+                            : undefined
+                    }
+                >
+                    Hapus Semua
+                </span>
             </button>
 
             {success && (

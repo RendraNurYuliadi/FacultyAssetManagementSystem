@@ -14,9 +14,15 @@ type Metric = {
 export default function DashboardMetricGrid({
     metrics,
     actions,
+    alignActionsOnMobile = false,
+    mobileToolbarRows = false,
+    mobileSecondaryActions,
 }: {
     metrics: Metric[];
     actions?: ReactNode;
+    alignActionsOnMobile?: boolean;
+    mobileToolbarRows?: boolean;
+    mobileSecondaryActions?: ReactNode;
 }) {
     if (!metrics.length) return null;
 
@@ -32,7 +38,12 @@ export default function DashboardMetricGrid({
               }`;
 
     return (
-        <DashboardMetricVisibility actions={actions}>
+        <DashboardMetricVisibility
+            actions={actions}
+            alignActionsOnMobile={alignActionsOnMobile}
+            mobileToolbarRows={mobileToolbarRows}
+            mobileSecondaryActions={mobileSecondaryActions}
+        >
             <section
                 aria-label="Statistik menu"
                 className={`grid gap-3 sm:gap-4 ${layoutClass}`}

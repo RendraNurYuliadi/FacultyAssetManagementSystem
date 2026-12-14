@@ -16,6 +16,8 @@ import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDial
 import CrudActionButton from '../../../components/dashboard/CrudActionButton';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
+import LocationDetailsSummary from '../../../components/dashboard/LocationDetailsSummary';
+import ResponsiveIconSelect from '../../../components/dashboard/ResponsiveIconSelect';
 import ModalImageGallery from '../../../components/ModalImageGallery';
 import ImageUrlInputList from '../../../components/dashboard/ImageUrlInputList';
 import Pagination from '../../../components/Pagination';
@@ -592,6 +594,8 @@ export default function DataRuangan() {
 
                 {/* STATISTICS */}
                 <DashboardMetricVisibility
+                    alignActionsOnMobile
+                    mobileToolbarRows
                     actions={
                         <>
                             {isAdmin && (
@@ -600,22 +604,70 @@ export default function DataRuangan() {
                                     dataLabel="ruangan"
                                     warning="Data ruangan yang masih dipakai oleh aset tidak dapat dihapus. Bersihkan aset terkait terlebih dahulu."
                                     onCleared={() => setRooms([])}
+                                    compactOnMobile
                                 />
                             )}
                             <MasterDataImportControls
                                 entity="rooms"
                                 onImported={loadRooms}
+                                compactOnMobile
                             />
                             <button
                                 type="button"
+                                aria-label="Tambah Ruangan"
+                                title="Tambah Ruangan"
                                 onClick={openCreateModal}
                                 disabled={loading}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600"
+                                className="asset-master-create-button inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600"
                             >
                                 <Icon name="plus" size={17} />
-                                Tambah Ruangan
+                                <span className="asset-master-create-label">
+                                    Tambah Ruangan
+                                </span>
                             </button>
                         </>
+                    }
+                    mobileSecondaryActions={
+                        <div className="dashboard-mobile-filter-tools">
+                            <ResponsiveIconSelect
+                                icon="building"
+                                value={typeFilter}
+                                onChange={(value) => {
+                                    setTypeFilter(value);
+                                    setCurrentPage(1);
+                                }}
+                                ariaLabel="Filter jenis ruangan"
+                                active={typeFilter !== 'Semua'}
+                                className={inputClass}
+                                mobileOnly
+                            >
+                                <option value="Semua">Semua Jenis</option>
+                                {roomTypes.map((type) => (
+                                    <option key={type} value={type}>
+                                        {type}
+                                    </option>
+                                ))}
+                            </ResponsiveIconSelect>
+                            <ResponsiveIconSelect
+                                icon="map-pin"
+                                value={locationFilter}
+                                onChange={(value) => {
+                                    setLocationFilter(value);
+                                    setCurrentPage(1);
+                                }}
+                                ariaLabel="Filter gedung ruangan"
+                                active={locationFilter !== 'Semua'}
+                                className={inputClass}
+                                mobileOnly
+                            >
+                                <option value="Semua">Semua Gedung</option>
+                                {locations.map((location) => (
+                                    <option key={location.id} value={location.id}>
+                                        {location.name}
+                                    </option>
+                                ))}
+                            </ResponsiveIconSelect>
+                        </div>
                     }
                 >
                     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -643,8 +695,8 @@ export default function DataRuangan() {
                             </p>
                         </div>
 
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                            <div className="relative">
+                        <div className="asset-master-filter-bar flex flex-col gap-2 sm:flex-row">
+                            <div className="asset-master-filter-search relative">
                                 <span className="absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400">
                                     <Icon name="search" size={16} />
                                 </span>
@@ -660,40 +712,48 @@ export default function DataRuangan() {
                                 />
                             </div>
 
-                            <select
-                                value={typeFilter}
-                                onChange={(event) => {
-                                    setTypeFilter(event.target.value);
-                                    setCurrentPage(1);
-                                }}
-                                className={inputClass}
-                            >
-                                <option value="Semua">Semua Jenis</option>
-                                {roomTypes.map((type) => (
-                                    <option key={type} value={type}>
-                                        {type}
-                                    </option>
-                                ))}
-                            </select>
+                            <div className="asset-master-filter-controls">
+                                <ResponsiveIconSelect
+                                    icon="building"
+                                    value={typeFilter}
+                                    onChange={(value) => {
+                                        setTypeFilter(value);
+                                        setCurrentPage(1);
+                                    }}
+                                    ariaLabel="Filter jenis ruangan"
+                                    active={typeFilter !== 'Semua'}
+                                    className={inputClass}
+                                >
+                                    <option value="Semua">Semua Jenis</option>
+                                    {roomTypes.map((type) => (
+                                        <option key={type} value={type}>
+                                            {type}
+                                        </option>
+                                    ))}
+                                </ResponsiveIconSelect>
 
-                            <select
-                                value={locationFilter}
-                                onChange={(event) => {
-                                    setLocationFilter(event.target.value);
-                                    setCurrentPage(1);
-                                }}
-                                className={inputClass}
-                            >
-                                <option value="Semua">Semua Gedung</option>
-                                {locations.map((location) => (
-                                    <option
-                                        key={location.id}
-                                        value={location.id}
-                                    >
-                                        {location.name}
-                                    </option>
-                                ))}
-                            </select>
+                                <ResponsiveIconSelect
+                                    icon="map-pin"
+                                    value={locationFilter}
+                                    onChange={(value) => {
+                                        setLocationFilter(value);
+                                        setCurrentPage(1);
+                                    }}
+                                    ariaLabel="Filter gedung ruangan"
+                                    active={locationFilter !== 'Semua'}
+                                    className={inputClass}
+                                >
+                                    <option value="Semua">Semua Gedung</option>
+                                    {locations.map((location) => (
+                                        <option
+                                            key={location.id}
+                                            value={location.id}
+                                        >
+                                            {location.name}
+                                        </option>
+                                    ))}
+                                </ResponsiveIconSelect>
+                            </div>
                         </div>
                     </div>
 
@@ -1124,45 +1184,17 @@ export default function DataRuangan() {
                                         </select>
                                     </Field>
                                     {selectedLocation && (
-                                        <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-xs text-neutral-600 sm:col-span-2">
-                                            <div className="grid gap-2 sm:grid-cols-2">
-                                                <p><span className="font-semibold text-neutral-800">Kode / nama:</span> {selectedLocation.code} · {selectedLocation.name}</p>
-                                                <p><span className="font-semibold text-neutral-800">Jenis:</span> {selectedLocation.type}</p>
-                                                <p><span className="font-semibold text-neutral-800">Area:</span> {selectedLocation.area || '-'}</p>
-                                                <p><span className="font-semibold text-neutral-800">Alamat:</span> {selectedLocation.address}</p>
-                                                <p><span className="font-semibold text-neutral-800">Penanggung jawab:</span> {selectedLocation.responsible || '-'}</p>
-                                                <p><span className="font-semibold text-neutral-800">Telepon:</span> {selectedLocation.phone || '-'}</p>
-                                                <p><span className="font-semibold text-neutral-800">Deskripsi:</span> {selectedLocation.description || '-'}</p>
-                                                <p><span className="font-semibold text-neutral-800">Dibuat / diperbarui:</span> {selectedLocation.createdAt || '-'} / {selectedLocation.updatedAt || '-'}</p>
-                                            </div>
-                                            <div className="mt-3 flex flex-wrap items-center gap-2">
-                                                <span className="font-semibold text-neutral-800">
-                                                    {selectedLocation.images.length} foto lokasi
-                                                </span>
-                                                {selectedLocation.images.map((image, index) => (
-                                                    <button
-                                                        key={`${image}-${index}`}
-                                                        type="button"
-                                                        onClick={() =>
-                                                            setImagePreview({
-                                                                images: selectedLocation.images,
-                                                                index,
-                                                                entityName: selectedLocation.name,
-                                                            })
-                                                        }
-                                                        className="h-12 w-12 overflow-hidden rounded-lg border border-neutral-200 bg-white"
-                                                        title={`Lihat foto lokasi ${index + 1}`}
-                                                    >
-                                                        <FallbackImage
-                                                            src={image}
-                                                            fallback="asset"
-                                                            alt={`Foto lokasi ${index + 1} ${selectedLocation.name}`}
-                                                            className="h-full w-full object-cover"
-                                                        />
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
+                                        <LocationDetailsSummary
+                                            location={selectedLocation}
+                                            onImageClick={(index) =>
+                                                setImagePreview({
+                                                    images: selectedLocation.images,
+                                                    index,
+                                                    entityName:
+                                                        selectedLocation.name,
+                                                })
+                                            }
+                                        />
                                     )}
 
                                     <Field label="Lantai" required>
@@ -1652,20 +1684,21 @@ export default function DataRuangan() {
                                 </p>
                             </div>
 
-                            <div className="flex justify-end gap-2 pt-2">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        const room = detailRoom;
-                                        setDetailRoom(null);
-                                        openEditModal(room);
-                                    }}
-                                    className="rounded-xl bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white"
-                                >
-                                    Edit Ruangan
-                                </button>
                             </div>
-                            </div>
+                        </div>
+
+                        <div className="flex shrink-0 justify-end border-t border-neutral-100 px-6 py-4">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const room = detailRoom;
+                                    setDetailRoom(null);
+                                    openEditModal(room);
+                                }}
+                                className="rounded-xl bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white"
+                            >
+                                Edit Ruangan
+                            </button>
                         </div>
                     </div>
                 </div>

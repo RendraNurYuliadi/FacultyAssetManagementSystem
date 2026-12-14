@@ -15,6 +15,7 @@ import {
 type Props = {
     entity: MasterDataEntity;
     onImported: () => Promise<void>;
+    compactOnMobile?: boolean;
 };
 
 type ImportResult = {
@@ -253,6 +254,7 @@ function createImportPayload(
 export default function MasterDataImportControls({
     entity,
     onImported,
+    compactOnMobile = false,
 }: Props) {
     const configuration = masterDataImportConfigurations[entity];
     const fileInput = useRef<HTMLInputElement>(null);
@@ -406,23 +408,51 @@ export default function MasterDataImportControls({
             <div className="flex flex-wrap items-center gap-2">
                 <button
                     type="button"
+                    aria-label="Unduh template XLSX"
+                    title="Unduh template XLSX"
                     onClick={downloadTemplate}
-                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:border-neutral-300 hover:bg-neutral-50"
+                    className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:border-neutral-300 hover:bg-neutral-50 ${
+                        compactOnMobile
+                            ? 'master-data-import-compact-button'
+                            : ''
+                    }`}
                 >
                     <Icon name="download" size={15} />
-                    Template XLSX
+                    <span
+                        className={
+                            compactOnMobile
+                                ? 'master-data-import-compact-label'
+                                : undefined
+                        }
+                    >
+                        Template XLSX
+                    </span>
                 </button>
                 <button
                     type="button"
+                    aria-label="Import Excel"
+                    title="Import Excel"
                     onClick={() => {
                         setImportError('');
                         setImportResult(null);
                         setImportOpen(true);
                     }}
-                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-primary-200 bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-800 transition hover:border-primary-300 hover:bg-primary-100"
+                    className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-primary-200 bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-800 transition hover:border-primary-300 hover:bg-primary-100 ${
+                        compactOnMobile
+                            ? 'master-data-import-compact-button'
+                            : ''
+                    }`}
                 >
                     <Icon name="upload" size={15} />
-                    Import Excel
+                    <span
+                        className={
+                            compactOnMobile
+                                ? 'master-data-import-compact-label'
+                                : undefined
+                        }
+                    >
+                        Import Excel
+                    </span>
                 </button>
                 <button
                     type="button"

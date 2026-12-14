@@ -651,8 +651,8 @@ export async function createMutationNotifications(
                 updatedAt: { $gte: recentCutoff },
                 assets: {
                     $elemMatch: {
-                        availableBy: new ObjectId(actor.id),
-                        availabilityMethod: 'qr',
+                        qrProcessedBy: new ObjectId(actor.id),
+                        qrProcessedAt: { $gte: recentCutoff },
                     },
                 },
             })
@@ -663,14 +663,14 @@ export async function createMutationNotifications(
                 !Array.isArray(returnRequest.assets) ||
                 returnRequest.assets.length === 0 ||
                 !returnRequest.assets.every((asset) =>
-                    Boolean(asset.availableAt),
+                    Boolean(asset.qrProcessedAt || asset.availableAt),
                 )
             ) {
                 continue;
             }
 
             const eventPath =
-                `/events/returns/${returnRequest._id.toString()}/available`;
+                `/events/returns/${returnRequest._id.toString()}/processed`;
             const existing = await notificationCollection.findOne({
                 userId: returnRequest.userId,
                 path: eventPath,
@@ -679,9 +679,9 @@ export async function createMutationNotifications(
 
             notifications.push({
                 userId: returnRequest.userId,
-                title: 'Pengembalian selesai',
+                title: 'Pengembalian selesai diproses',
                 description:
-                    `Pengembalian ${returnRequest.code} telah selesai dan seluruh aset sudah diterima kembali.`,
+                    `Pengembalian ${returnRequest.code} telah diproses melalui QR sesuai hasil pemeriksaan aset.`,
                 severity: 'success',
                 href: '/dashboard/pengembalian',
                 actorName: actor.name,

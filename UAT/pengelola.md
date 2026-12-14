@@ -8,14 +8,14 @@ Panduan ini untuk mencoba pekerjaan operasional pengelola. Gunakan akun pengelol
 
 Pengelola dapat memakai Dashboard, Artikel, Laporan, Aset, kalender dan persetujuan peminjaman, pemeriksaan aset, Proses QR Peminjaman, pengaduan/pemeliharaan, Notifikasi, **Panduan Pengguna > Panduan Penggunaan**, Landing Page, dan Profil Saya.
 
-Menu **Data Peminjaman**, **Data Pengembalian**, **Kirim Testimoni**, **Manajemen Pengguna**, **Log Aktivitas**, **Pesan Kontak**, serta pengelolaan konten landing page tidak tersedia untuk pengelola.
+Submenu **Peminjaman** (daftar peminjaman), **Pengembalian** (daftar pengembalian), **Kirim Testimoni**, **Manajemen Pengguna**, **Log Aktivitas**, **Pesan Kontak**, serta pengelolaan konten landing page tidak tersedia untuk pengelola.
 
 ## Daftar pengujian
 
 | No. | ID | Menu/fitur | Langkah mudah | Hasil yang diharapkan | Status | Catatan |
 |---:|---|---|---|---|---|---|
 | 1 | PGL-001 | Menu pengelola | Login sebagai pengelola dan lihat menu di samping. | Menu sesuai bagian “Menu yang seharusnya terlihat”. | Belum diuji | |
-| 2 | PGL-002 | Menu khusus | Cari **Data Peminjaman**, **Data Pengembalian**, **Kirim Testimoni**, dan menu admin. | Menu tersebut tidak tampil untuk pengelola. | Belum diuji | |
+| 2 | PGL-002 | Menu khusus | Cari submenu **Peminjaman** (daftar peminjaman), **Pengembalian** (daftar pengembalian), **Kirim Testimoni**, dan menu admin. | Menu tersebut tidak tampil untuk pengelola. | Belum diuji | |
 | 3 | PGL-003 | Panduan Pengguna | Buka **Panduan Pengguna > Panduan Penggunaan**. | Panduan dapat dibaca. Menu pengaturan khusus admin tidak ditampilkan di dalam grup ini. | Belum diuji | |
 | 4 | PGL-004 | Dashboard | Buka Dashboard dan pilih salah satu ringkasan yang tersedia. | Angka ringkasan tampil dan tombol menuju halaman yang sesuai. | Belum diuji | |
 | 5 | PGL-005 | Cari data aset | Buka menu **Aset**, cari barang, ruangan, lokasi, atau aset. | Hasil pencarian sesuai nama/kode yang dimasukkan. | Belum diuji | |

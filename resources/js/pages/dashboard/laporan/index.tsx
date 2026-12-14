@@ -1482,6 +1482,10 @@ export default function ReportDashboard({
                 .includes(keyword),
         );
     }, [currentSection, search]);
+    const exportDisabled =
+        loading ||
+        (activeTab === 'activity' && activityLoading) ||
+        matchingRows.length === 0;
     const totalPages = Math.max(1, Math.ceil(matchingRows.length / pageSize));
     const currentPage = Math.min(page, totalPages);
     const visibleRows = matchingRows.slice(
@@ -1888,7 +1892,116 @@ export default function ReportDashboard({
                     ]}
                 />
 
-                <DashboardMetricVisibility>
+                <DashboardMetricVisibility
+                    alignActionsOnMobile
+                    actions={
+                        <div className="dashboard-mobile-filter-tools report-print-hide">
+                            <label
+                                className="activity-log-filter-control"
+                                title="Tanggal mulai laporan"
+                            >
+                                <span className="sr-only">
+                                    Tanggal mulai laporan
+                                </span>
+                                <Icon
+                                    name="calendar-days"
+                                    size={17}
+                                    className={`activity-log-filter-icon ${startDate ? 'text-primary-600' : 'text-neutral-500'}`}
+                                />
+                                <input
+                                    type="date"
+                                    value={startDate}
+                                    max={endDate || undefined}
+                                    onChange={(event) => {
+                                        setStartDate(event.target.value);
+                                        setPage(1);
+                                    }}
+                                    aria-label="Tanggal mulai laporan"
+                                    className="activity-log-filter-input rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-neutral-500"
+                                />
+                            </label>
+                            <label
+                                className="activity-log-filter-control"
+                                title="Tanggal akhir laporan"
+                            >
+                                <span className="sr-only">
+                                    Tanggal akhir laporan
+                                </span>
+                                <Icon
+                                    name="calendar-days"
+                                    size={17}
+                                    className={`activity-log-filter-icon ${endDate ? 'text-primary-600' : 'text-neutral-500'}`}
+                                />
+                                <input
+                                    type="date"
+                                    value={endDate}
+                                    min={startDate || undefined}
+                                    onChange={(event) => {
+                                        setEndDate(event.target.value);
+                                        setPage(1);
+                                    }}
+                                    aria-label="Tanggal akhir laporan"
+                                    className="activity-log-filter-input rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-neutral-500"
+                                />
+                            </label>
+                            {isManager && (
+                                <AccountScopeSelect
+                                    value={dataScope}
+                                    mobileOnly
+                                    onChange={(value) => {
+                                        setDataScope(value);
+                                        setPage(1);
+                                    }}
+                                />
+                            )}
+                            <button
+                                type="button"
+                                aria-label="Ekspor CSV"
+                                title="Ekspor CSV"
+                                onClick={() => exportReport('csv')}
+                                disabled={exportDisabled}
+                                className="report-print-hide inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <Icon name="file" size={16} />
+                            </button>
+                            <button
+                                type="button"
+                                aria-label="Ekspor Excel"
+                                title="Ekspor Excel (.xls)"
+                                onClick={() => exportReport('xls')}
+                                disabled={exportDisabled}
+                                className="report-print-hide inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <Icon name="file-check" size={16} />
+                            </button>
+                            <button
+                                type="button"
+                                aria-label="Cetak atau simpan sebagai PDF"
+                                title="Cetak / PDF"
+                                onClick={() => window.print()}
+                                disabled={loading}
+                                className="report-print-hide inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-neutral-900 text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <Icon name="file-text" size={16} />
+                            </button>
+                            {(startDate || endDate) && (
+                                <button
+                                    type="button"
+                                    aria-label="Hapus filter tanggal"
+                                    title="Hapus filter tanggal"
+                                    onClick={() => {
+                                        setStartDate('');
+                                        setEndDate('');
+                                        setPage(1);
+                                    }}
+                                    className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-600 transition hover:bg-neutral-50"
+                                >
+                                    <Icon name="refresh-cw" size={16} />
+                                </button>
+                            )}
+                        </div>
+                    }
+                >
                     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
                         {stats.map((item, index) => (
                             <DashboardMetricCard
@@ -1973,16 +2086,11 @@ export default function ReportDashboard({
                                     data sesuai filter
                                 </p>
                             </div>
-                            <div className="report-print-hide flex flex-wrap gap-2">
+                            <div className="report-print-hide hidden flex-wrap gap-2 md:flex">
                                 <button
                                     type="button"
                                     onClick={() => exportReport('csv')}
-                                    disabled={
-                                        loading ||
-                                        (activeTab === 'activity' &&
-                                            activityLoading) ||
-                                        matchingRows.length === 0
-                                    }
+                                    disabled={exportDisabled}
                                     className="inline-flex items-center gap-2 rounded-xl border border-neutral-200 px-3.5 py-2.5 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     <Icon name="file" size={15} />
@@ -1991,12 +2099,7 @@ export default function ReportDashboard({
                                 <button
                                     type="button"
                                     onClick={() => exportReport('xls')}
-                                    disabled={
-                                        loading ||
-                                        (activeTab === 'activity' &&
-                                            activityLoading) ||
-                                        matchingRows.length === 0
-                                    }
+                                    disabled={exportDisabled}
                                     className="inline-flex items-center gap-2 rounded-xl border border-neutral-200 px-3.5 py-2.5 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     <Icon name="file-check" size={15} />
@@ -2014,8 +2117,8 @@ export default function ReportDashboard({
                             </div>
                         </div>
 
-                        <div className="report-print-hide mt-5 grid gap-3 lg:grid-cols-[minmax(220px,1fr)_180px_180px_auto]">
-                            <label className="relative block">
+                        <div className="report-print-hide activity-log-filters mt-5 grid gap-3 lg:grid-cols-[minmax(220px,1fr)_180px_180px_auto]">
+                            <label className="activity-log-search relative block">
                                 <span className="sr-only">
                                     Cari dalam laporan
                                 </span>
@@ -2035,36 +2138,64 @@ export default function ReportDashboard({
                                     className="w-full rounded-xl border border-neutral-200 bg-white py-2.5 pl-10 pr-3 text-sm outline-none focus:border-neutral-500"
                                 />
                             </label>
-                            <input
-                                type="date"
-                                value={startDate}
-                                max={endDate || undefined}
-                                onChange={(event) => {
-                                    setStartDate(event.target.value);
-                                    setPage(1);
-                                }}
-                                aria-label="Tanggal mulai laporan"
-                                className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-neutral-500"
-                            />
-                            <input
-                                type="date"
-                                value={endDate}
-                                min={startDate || undefined}
-                                onChange={(event) => {
-                                    setEndDate(event.target.value);
-                                    setPage(1);
-                                }}
-                                aria-label="Tanggal akhir laporan"
-                                className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-neutral-500"
-                            />
-                            {isManager && (
-                                <AccountScopeSelect
-                                    value={dataScope}
-                                    onChange={(value) => {
-                                        setDataScope(value);
+                            <label
+                                className="activity-log-filter-control activity-log-filter-in-search"
+                                title="Tanggal mulai laporan"
+                            >
+                                <span className="sr-only">
+                                    Tanggal mulai laporan
+                                </span>
+                                <Icon
+                                    name="calendar-days"
+                                    size={17}
+                                    className={`activity-log-filter-icon ${startDate ? 'text-primary-600' : 'text-neutral-500'}`}
+                                />
+                                <input
+                                    type="date"
+                                    value={startDate}
+                                    max={endDate || undefined}
+                                    onChange={(event) => {
+                                        setStartDate(event.target.value);
                                         setPage(1);
                                     }}
+                                    aria-label="Tanggal mulai laporan"
+                                    className="activity-log-filter-input rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-neutral-500"
                                 />
+                            </label>
+                            <label
+                                className="activity-log-filter-control activity-log-filter-in-search"
+                                title="Tanggal akhir laporan"
+                            >
+                                <span className="sr-only">
+                                    Tanggal akhir laporan
+                                </span>
+                                <Icon
+                                    name="calendar-days"
+                                    size={17}
+                                    className={`activity-log-filter-icon ${endDate ? 'text-primary-600' : 'text-neutral-500'}`}
+                                />
+                                <input
+                                    type="date"
+                                    value={endDate}
+                                    min={startDate || undefined}
+                                    onChange={(event) => {
+                                        setEndDate(event.target.value);
+                                        setPage(1);
+                                    }}
+                                    aria-label="Tanggal akhir laporan"
+                                    className="activity-log-filter-input rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-neutral-500"
+                                />
+                            </label>
+                            {isManager && (
+                                <div className="report-filter-in-search">
+                                    <AccountScopeSelect
+                                        value={dataScope}
+                                        onChange={(value) => {
+                                            setDataScope(value);
+                                            setPage(1);
+                                        }}
+                                    />
+                                </div>
                             )}
                         </div>
 
@@ -2076,7 +2207,7 @@ export default function ReportDashboard({
                                     setEndDate('');
                                     setPage(1);
                                 }}
-                                className="report-print-hide mt-3 text-xs font-semibold text-neutral-600 underline underline-offset-2"
+                                className="report-print-hide report-date-reset-in-search mt-3 text-xs font-semibold text-neutral-600 underline underline-offset-2"
                             >
                                 Hapus filter tanggal
                             </button>

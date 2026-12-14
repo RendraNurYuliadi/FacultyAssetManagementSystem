@@ -1103,7 +1103,7 @@ export default function Register() {
                     </div>
 
                     {/* RIGHT - Visual Panel */}
-                    <AuthVisualPanel badgeLabel="SMART FACILITY MANAGEMENT" />
+                    <AuthVisualPanel />
                 </section>
 
                 {/* Photo Preview Modal */}

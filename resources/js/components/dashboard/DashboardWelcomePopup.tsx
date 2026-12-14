@@ -7,7 +7,24 @@ import FallbackImage from '../FallbackImage';
 
 const WELCOME_DURATION_SECONDS = 7;
 
-export default function DashboardWelcomePopup() {
+type PopupUser = {
+    id: string;
+    name: string;
+    role: string;
+    avatar?: string;
+};
+
+type Props = {
+    userOverride?: PopupUser | null;
+    variant?: 'welcome' | 'password-reset';
+    redirectTo?: string;
+};
+
+export default function DashboardWelcomePopup({
+    userOverride,
+    variant = 'welcome',
+    redirectTo,
+}: Props) {
     const { auth } = usePage<{
         auth: {
             user: {
@@ -18,12 +35,17 @@ export default function DashboardWelcomePopup() {
             } | null;
         };
     }>().props;
-    const user = auth.user;
+    const user = userOverride ?? auth.user;
     const [open, setOpen] = useState(false);
     const [countdown, setCountdown] = useState(WELCOME_DURATION_SECONDS);
 
     useEffect(() => {
         if (!user) return;
+        if (userOverride) {
+            setCountdown(WELCOME_DURATION_SECONDS);
+            setOpen(true);
+            return;
+        }
 
         const url = new URL(window.location.href);
         if (url.searchParams.get('welcome') !== '1') return;
@@ -35,7 +57,7 @@ export default function DashboardWelcomePopup() {
             `${url.pathname}${url.search}${url.hash}`,
         );
         setOpen(true);
-    }, [user?.id]);
+    }, [user?.id, userOverride]);
 
     useEffect(() => {
         if (!open) return;
@@ -43,20 +65,24 @@ export default function DashboardWelcomePopup() {
         const timeout = window.setTimeout(() => {
             if (countdown === 1) {
                 setOpen(false);
+                if (redirectTo) window.location.assign(redirectTo);
             } else {
                 setCountdown((remaining) => remaining - 1);
             }
         }, 1000);
 
         return () => window.clearTimeout(timeout);
-    }, [countdown, open]);
+    }, [countdown, open, redirectTo]);
 
     useEffect(() => {
         if (!open) return;
 
         const previousOverflow = document.body.style.overflow;
         const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') setOpen(false);
+            if (event.key === 'Escape') {
+                setOpen(false);
+                if (redirectTo) window.location.assign(redirectTo);
+            }
         };
 
         document.body.style.overflow = 'hidden';
@@ -66,7 +92,7 @@ export default function DashboardWelcomePopup() {
             document.body.style.overflow = previousOverflow;
             window.removeEventListener('keydown', handleKeyDown);
         };
-    }, [open]);
+    }, [open, redirectTo]);
 
     if (!open || !user) return null;
 
@@ -77,12 +103,24 @@ export default function DashboardWelcomePopup() {
             : user.role === 'pengelola'
               ? 'Pengelola'
               : 'Peminjam';
+    const closePopup = () => {
+        setOpen(false);
+        if (redirectTo) window.location.assign(redirectTo);
+    };
+    const title =
+        variant === 'password-reset'
+            ? `Kata sandi berhasil diperbarui, ${displayName}!`
+            : `Selamat datang, ${displayName}!`;
+    const description =
+        variant === 'password-reset'
+            ? 'Kata sandi akun Anda sudah diperbarui. Silakan masuk kembali menggunakan kata sandi baru.'
+            : 'Senang melihat Anda kembali di FAMS. Akun Anda siap digunakan untuk melanjutkan aktivitas.';
 
     return (
         <div
             className="fixed inset-0 z-[150] flex items-center justify-center bg-neutral-950/50 p-4 backdrop-blur-sm"
             onMouseDown={(event) => {
-                if (event.target === event.currentTarget) setOpen(false);
+                if (event.target === event.currentTarget) closePopup();
             }}
         >
             <section
@@ -94,7 +132,7 @@ export default function DashboardWelcomePopup() {
             >
                 <button
                     type="button"
-                    onClick={() => setOpen(false)}
+                    onClick={closePopup}
                     aria-label="Tutup popup selamat datang"
                     className="absolute right-4 top-4 z-10 flex size-9 items-center justify-center rounded-xl border border-neutral-200 bg-white/90 text-neutral-500 transition hover:border-neutral-300 hover:bg-neutral-100 hover:text-neutral-900"
                 >
@@ -113,21 +151,22 @@ export default function DashboardWelcomePopup() {
 
                     <span className="mt-5 inline-flex items-center gap-2 rounded-full border border-primary-200 bg-primary-50 px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-primary-700">
                         <span className="size-1.5 rounded-full bg-emerald-500" />
-                        AKSES BERHASIL
+                        {variant === 'password-reset'
+                            ? 'KATA SANDI DIPERBARUI'
+                            : 'AKSES BERHASIL'}
                     </span>
 
                     <h2
                         id="dashboard-welcome-title"
                         className="mt-4 text-2xl font-bold tracking-tight text-neutral-950 sm:text-[28px]"
                     >
-                        Selamat datang, {displayName}!
+                        {title}
                     </h2>
                     <p
                         id="dashboard-welcome-description"
                         className="mx-auto mt-2 max-w-sm text-sm leading-6 text-neutral-500"
                     >
-                        Senang melihat Anda kembali di FAMS. Akun Anda siap
-                        digunakan untuk melanjutkan aktivitas.
+                        {description}
                     </p>
 
                     <div className="mt-6 flex items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-left">
@@ -136,7 +175,9 @@ export default function DashboardWelcomePopup() {
                         </span>
                         <span className="min-w-0 flex-1">
                             <span className="block text-[10px] font-medium uppercase tracking-wide text-neutral-400">
-                                Masuk sebagai
+                                {variant === 'password-reset'
+                                    ? 'Profil akun'
+                                    : 'Masuk sebagai'}
                             </span>
                             <span className="mt-0.5 block truncate text-sm font-semibold text-neutral-800">
                                 {roleLabel}

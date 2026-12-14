@@ -354,14 +354,21 @@ export default function LandingTestimonials() {
                 />
 
                 <DashboardMetricGrid
+                    alignActionsOnMobile
+                    mobileToolbarRows
+                    mobileSecondaryActions={null}
                     actions={
                         <button
                             type="button"
+                            aria-label="Tambah Testimoni"
+                            title="Tambah Testimoni"
                             onClick={startCreate}
-                            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition hover:bg-primary-600"
+                            className="dashboard-mobile-icon-action inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition hover:bg-primary-600"
                         >
                             <Icon name="plus" size={17} />
-                            Tambah Testimoni
+                            <span className="dashboard-mobile-icon-action-label">
+                                Tambah Testimoni
+                            </span>
                         </button>
                     }
                     metrics={[
@@ -501,15 +508,24 @@ export default function LandingTestimonials() {
                                                                 </span>
                                                 </span>
                                                 <span
-                                                    className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                                                    title={item.showOnLanding ? 'Dipilih' : 'Belum dipilih'}
+                                                    aria-label={item.showOnLanding ? 'Dipilih' : 'Belum dipilih'}
+                                                    className={`mobile-card-status inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                                                         item.showOnLanding
                                                             ? 'bg-emerald-100 text-emerald-800'
                                                             : 'bg-neutral-100 text-neutral-600'
                                                     }`}
                                                 >
-                                                    {item.showOnLanding
-                                                        ? 'Dipilih'
-                                                        : 'Belum dipilih'}
+                                                    <Icon
+                                                        name={item.showOnLanding ? 'check-circle' : 'circle'}
+                                                        size={13}
+                                                        className="mobile-card-status-icon"
+                                                    />
+                                                    <span className="mobile-card-status-label">
+                                                        {item.showOnLanding
+                                                            ? 'Dipilih'
+                                                            : 'Belum dipilih'}
+                                                    </span>
                                                 </span>
                                             </span>
                                             <span className="mt-1 line-clamp-1 text-xs text-neutral-500">
@@ -521,19 +537,28 @@ export default function LandingTestimonials() {
                                             <span className="mt-3 line-clamp-3 text-sm leading-5 text-neutral-600">
                                                 “{item.quote}”
                                             </span>
-                                            <span className="mt-auto block pt-4 text-xs font-semibold text-primary-700">
-                                                Lihat detail
-                                            </span>
                                         </button>
                                     ))}
                                 </div>
                             ) : (
                                 <div className="overflow-x-auto">
-                                    <table className="w-full min-w-[1050px] text-left text-sm">
+                                    <table className="w-full min-w-[1750px] text-left text-sm">
                                         <thead className="bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
                                             <tr>
                                                 <th className="px-5 py-3">
-                                                    Testimoni
+                                                    Foto
+                                                </th>
+                                                <th className="px-5 py-3">
+                                                    Nama
+                                                </th>
+                                                <th className="px-5 py-3">
+                                                    Posisi
+                                                </th>
+                                                <th className="px-5 py-3">
+                                                    Institusi
+                                                </th>
+                                                <th className="px-5 py-3">
+                                                    Isi Testimoni
                                                 </th>
                                                 <th className="px-5 py-3">
                                                     Status
@@ -545,7 +570,10 @@ export default function LandingTestimonials() {
                                                     Dikirim
                                                 </th>
                                                 <th className="px-5 py-3">
-                                                    Akun
+                                                    Nama Akun
+                                                </th>
+                                                <th className="px-5 py-3">
+                                                    Email Akun
                                                 </th>
                                                 <th className="px-5 py-3 text-right">
                                                     Aksi
@@ -555,23 +583,25 @@ export default function LandingTestimonials() {
                                         <tbody className="divide-y divide-neutral-100">
                                             {paginatedTestimonials.map((item) => (
                                                 <tr key={item.id}>
-                                                    <td className="max-w-xl px-5 py-4">
-                                                        <div className="flex items-center gap-2">
-                                                            <FallbackImage
-                                                                src={item.image}
-                                                                fallback="profile"
-                                                                alt=""
-                                                                className="size-9 shrink-0 rounded-full border border-neutral-200 object-cover"
-                                                            />
-                                                            <p className="font-semibold text-neutral-900">{item.name}</p>
-                                                        </div>
-                                                        <p className="mt-1 text-xs text-neutral-500">
-                                                            {[item.position, item.institution]
-                                                                .filter(Boolean)
-                                                                .join(' · ') ||
-                                                                'Peran / instansi tidak dicantumkan'}
-                                                        </p>
-                                                        <p className="mt-2 line-clamp-2 whitespace-pre-wrap text-xs leading-5 text-neutral-600">
+                                                    <td className="w-[80px] px-5 py-4">
+                                                        <FallbackImage
+                                                            src={item.image}
+                                                            fallback="profile"
+                                                            alt=""
+                                                            className="size-9 rounded-full border border-neutral-200 object-cover"
+                                                        />
+                                                    </td>
+                                                    <td className="w-[160px] px-5 py-4 font-semibold text-neutral-900">
+                                                        {item.name}
+                                                    </td>
+                                                    <td className="w-[150px] px-5 py-4 text-neutral-600">
+                                                        {item.position || '—'}
+                                                    </td>
+                                                    <td className="w-[160px] px-5 py-4 text-neutral-600">
+                                                        {item.institution || '—'}
+                                                    </td>
+                                                    <td className="w-[250px] px-5 py-4">
+                                                        <p className="line-clamp-3 whitespace-pre-wrap text-xs leading-5 text-neutral-600">
                                                             “{item.quote}”
                                                         </p>
                                                     </td>
@@ -604,9 +634,10 @@ export default function LandingTestimonials() {
                                                         {formatDate(item.createdAt)}
                                                     </td>
                                                     <td className="px-5 py-4 text-xs text-neutral-600">
-                                                        {item.submitterEmail
-                                                            ? `${item.submittedByName} (${item.submitterEmail})`
-                                                            : '—'}
+                                                        {item.submittedByName || '—'}
+                                                    </td>
+                                                    <td className="px-5 py-4 text-xs text-neutral-600">
+                                                        {item.submitterEmail || '—'}
                                                     </td>
                                                     <td className="px-5 py-4">
                                                         <div className="flex justify-end gap-1.5">
@@ -918,6 +949,7 @@ export default function LandingTestimonials() {
                         : undefined
                 }
                 onClose={() => setDetailTarget(null)}
+                stickyFooter
                 fields={
                     detailTarget
                         ? [

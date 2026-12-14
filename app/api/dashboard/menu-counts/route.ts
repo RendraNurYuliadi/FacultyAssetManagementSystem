@@ -208,6 +208,7 @@ async function GETHandler() {
                     assets: {
                         $elemMatch: {
                             availableAt: { $in: [null, ''] },
+                            qrProcessedAt: { $in: [null, ''] },
                         },
                     },
                 }),

@@ -4,6 +4,7 @@ import DashboardLayout from '@/components/layouts/DashboardLayout';
 import Icon from '@/components/Icon';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
 import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
+import ResponsiveIconSelect from '@/components/dashboard/ResponsiveIconSelect';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import FallbackImage from '@/components/FallbackImage';
 import Pagination from '@/components/Pagination';
@@ -29,6 +30,8 @@ type ReturnAsset = {
     inspectionNotes?: string;
     inspectedAt?: string;
     inspectedBy?: string;
+    qrProcessedAt?: string;
+    qrProcessedBy?: string;
     availableAt?: string;
 };
 
@@ -136,7 +139,9 @@ export default function PemeriksaanPengembalian() {
     const pendingAvailabilityAssets = returns.reduce(
         (total, item) =>
             total +
-            item.assets.filter((asset) => !asset.availableAt).length,
+            item.assets.filter(
+                (asset) => !asset.availableAt && !asset.qrProcessedAt,
+            ).length,
         0,
     );
     const inspectedAssets = returns.reduce(
@@ -159,10 +164,10 @@ export default function PemeriksaanPengembalian() {
             description: 'Aset belum diperiksa',
         },
         {
-            label: 'Belum tersedia',
+            label: 'Belum diproses QR',
             value: pendingAvailabilityAssets,
             icon: 'alert-circle' as const,
-            description: 'Menunggu perubahan status',
+            description: 'Aset menunggu pemeriksaan atau scan pengelola',
         },
         {
             label: 'Aset diperiksa',
@@ -273,7 +278,30 @@ export default function PemeriksaanPengembalian() {
                     statusLabel="Data berasal dari pengembalian"
                     metrics={[]}
                 />
-                <DashboardMetricGrid metrics={metrics} />
+                <DashboardMetricGrid
+                    metrics={metrics}
+                    alignActionsOnMobile
+                    actions={
+                        <div className="dashboard-mobile-filter-tools">
+                            <ResponsiveIconSelect
+                                icon="filter"
+                                value={filter}
+                                onChange={(value) => {
+                                    setFilter(value);
+                                    setPage(1);
+                                }}
+                                ariaLabel="Filter data pengembalian"
+                                active={filter !== 'Semua Data'}
+                                className={inputClass}
+                                mobileOnly
+                            >
+                                <option>Semua Data</option>
+                                <option>Menunggu Pemeriksaan</option>
+                                <option>Selesai Diperiksa</option>
+                            </ResponsiveIconSelect>
+                        </div>
+                    }
+                />
 
                 {notice && (
                     <div
@@ -314,18 +342,20 @@ export default function PemeriksaanPengembalian() {
                                 placeholder="Cari kode, peminjam, aset..."
                                 className={`${inputClass} sm:w-72`}
                             />
-                            <select
-                                value={filter}
-                                onChange={(event) => {
-                                    setFilter(event.target.value);
-                                    setPage(1);
-                                }}
-                                className={`${inputClass} sm:w-56`}
-                            >
-                                <option>Semua Data</option>
-                                <option>Menunggu Pemeriksaan</option>
-                                <option>Selesai Diperiksa</option>
-                            </select>
+                            <div className="dashboard-mobile-filter-in-search">
+                                <select
+                                    value={filter}
+                                    onChange={(event) => {
+                                        setFilter(event.target.value);
+                                        setPage(1);
+                                    }}
+                                    className={`${inputClass} sm:w-56`}
+                                >
+                                    <option>Semua Data</option>
+                                    <option>Menunggu Pemeriksaan</option>
+                                    <option>Selesai Diperiksa</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
 
@@ -549,13 +579,16 @@ export default function PemeriksaanPengembalian() {
                                                     status={
                                                         asset.availableAt
                                                             ? 'Tersedia'
+                                                            : asset.qrProcessedAt
+                                                              ? 'Maintenance'
                                                             : 'Diproses Pengembalian'
                                                     }
                                                 />
                                                 <button
                                                     type="button"
                                                     disabled={Boolean(
-                                                        asset.availableAt,
+                                                        asset.availableAt ||
+                                                            asset.qrProcessedAt,
                                                     )}
                                                     onClick={() =>
                                                         openInspection(
@@ -565,21 +598,22 @@ export default function PemeriksaanPengembalian() {
                                                     }
                                                     className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
                                                 >
-                                                    {asset.availableAt
-                                                        ? 'Sudah tersedia'
+                                                    {asset.availableAt ||
+                                                    asset.qrProcessedAt
+                                                        ? 'Sudah diproses QR'
                                                         : asset.inspectedAt
                                                         ? 'Ubah pemeriksaan'
                                                         : 'Periksa aset'}
                                                 </button>
                                                 {!asset.availableAt &&
+                                                    !asset.qrProcessedAt &&
                                                     asset.inspectedAt &&
                                                     asset.inspectionCondition !==
                                                         'Baik' && (
                                                         <p className="text-xs leading-5 text-amber-700">
-                                                            Kondisi rusak:
-                                                            aset tidak dapat
-                                                            ditandai tersedia
-                                                            sampai diperbaiki.
+                                                            Setelah dipindai,
+                                                            aset akan masuk
+                                                            Maintenance.
                                                         </p>
                                                     )}
                                             </div>

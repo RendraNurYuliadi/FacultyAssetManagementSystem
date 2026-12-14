@@ -7,8 +7,10 @@ import CrudDetailDialog from '../../../components/dashboard/CrudDetailDialog';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
 import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
 import MasterDataImportControls from '../../../components/dashboard/MasterDataImportControls';
+import ResponsiveIconSelect from '../../../components/dashboard/ResponsiveIconSelect';
 import Pagination from '../../../components/Pagination';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
+import StatusFilterSelect from '../../../components/dashboard/StatusFilterSelect';
 import Icon from '../../../components/Icon';
 import type { IconName } from '../../../components/Icon';
 import { Head } from '../../../lib/next-compat';
@@ -77,6 +79,7 @@ export default function AcademicMasterPage({ kind }: Props) {
     const [statusFilter, setStatusFilter] = useState('Semua');
     const [facultyFilter, setFacultyFilter] = useState('Semua');
     const [page, setPage] = useState(1);
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
     const [modalOpen, setModalOpen] = useState(false);
     const [editingId, setEditingId] = useState('');
     const [detailTarget, setDetailTarget] = useState<
@@ -335,17 +338,23 @@ export default function AcademicMasterPage({ kind }: Props) {
                 />
 
                 <DashboardMetricVisibility
+                    alignActionsOnMobile
+                    mobileToolbarRows
                     actions={
-                        <div className="flex flex-wrap gap-2">
+                        <>
                             {isFaculty && (
                                 <button
                                     type="button"
+                                    aria-label={seeding ? 'Memuat data UNSAP' : 'Isi Data UNSAP'}
+                                    title={seeding ? 'Memuat data UNSAP' : 'Isi Data UNSAP'}
                                     onClick={() => void seedCatalog()}
                                     disabled={seeding || saving}
-                                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="master-data-import-compact-button inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     <Icon name="upload" size={16} />
-                                    {seeding ? 'Memuat data...' : 'Isi Data UNSAP'}
+                                    <span className="master-data-import-compact-label">
+                                        {seeding ? 'Memuat data...' : 'Isi Data UNSAP'}
+                                    </span>
                                 </button>
                             )}
                             <MasterDataImportControls
@@ -353,9 +362,12 @@ export default function AcademicMasterPage({ kind }: Props) {
                                     isFaculty ? 'faculties' : 'study-programs'
                                 }
                                 onImported={loadData}
+                                compactOnMobile
                             />
                             <button
                                 type="button"
+                                aria-label={`Tambah ${title}`}
+                                title={`Tambah ${title}`}
                                 onClick={openCreate}
                                 disabled={
                                     !isFaculty &&
@@ -363,12 +375,58 @@ export default function AcademicMasterPage({ kind }: Props) {
                                         (faculty) => faculty.status === 'Aktif',
                                     )
                                 }
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="asset-master-create-button inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <Icon name="plus" size={17} />
-                                Tambah {title}
+                                <span className="asset-master-create-label">
+                                    Tambah {title}
+                                </span>
                             </button>
-                        </div>
+                        </>
+                    }
+                    mobileSecondaryActions={
+                        <>
+                            <div className="dashboard-mobile-filter-tools">
+                                {!isFaculty && (
+                                    <ResponsiveIconSelect
+                                        icon="building"
+                                        value={facultyFilter}
+                                        onChange={(value) => {
+                                            setFacultyFilter(value);
+                                            setPage(1);
+                                        }}
+                                        ariaLabel="Filter fakultas"
+                                        active={facultyFilter !== 'Semua'}
+                                        className={inputClass}
+                                        mobileOnly
+                                    >
+                                        <option value="Semua">Semua Fakultas</option>
+                                        {faculties.map((faculty) => (
+                                            <option
+                                                key={faculty.id}
+                                                value={faculty.id}
+                                            >
+                                                {faculty.name}
+                                            </option>
+                                        ))}
+                                    </ResponsiveIconSelect>
+                                )}
+                                <StatusFilterSelect
+                                    value={statusFilter}
+                                    onChange={(value) => {
+                                        setStatusFilter(value);
+                                        setPage(1);
+                                    }}
+                                    className={inputClass}
+                                    allValue="Semua"
+                                    mobileOnly
+                                >
+                                    <option value="Semua">Semua Status</option>
+                                    <option value="Aktif">Aktif</option>
+                                    <option value="Tidak Aktif">Tidak Aktif</option>
+                                </StatusFilterSelect>
+                            </div>
+                        </>
                     }
                 >
                     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -431,39 +489,138 @@ export default function AcademicMasterPage({ kind }: Props) {
                                     className={`${inputClass} pl-9 sm:w-64`}
                                 />
                             </label>
-                            {!isFaculty && (
+                            <div className="dashboard-mobile-filter-in-search">
+                                {!isFaculty && (
+                                    <select
+                                        value={facultyFilter}
+                                        onChange={(event) => {
+                                            setFacultyFilter(event.target.value);
+                                            setPage(1);
+                                        }}
+                                        className={inputClass}
+                                        aria-label="Filter fakultas"
+                                    >
+                                        <option value="Semua">Semua Fakultas</option>
+                                        {faculties.map((faculty) => (
+                                            <option
+                                                key={faculty.id}
+                                                value={faculty.id}
+                                            >
+                                                {faculty.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                )}
                                 <select
-                                    value={facultyFilter}
+                                    value={statusFilter}
                                     onChange={(event) => {
-                                        setFacultyFilter(event.target.value);
+                                        setStatusFilter(event.target.value);
                                         setPage(1);
                                     }}
                                     className={inputClass}
-                                    aria-label="Filter fakultas"
+                                    aria-label="Filter status"
                                 >
-                                    <option value="Semua">Semua Fakultas</option>
-                                    {faculties.map((faculty) => (
-                                        <option key={faculty.id} value={faculty.id}>
-                                            {faculty.name}
-                                        </option>
-                                    ))}
+                                    <option value="Semua">Semua Status</option>
+                                    <option value="Aktif">Aktif</option>
+                                    <option value="Tidak Aktif">Tidak Aktif</option>
                                 </select>
-                            )}
-                            <select
-                                value={statusFilter}
-                                onChange={(event) => {
-                                    setStatusFilter(event.target.value);
-                                    setPage(1);
-                                }}
-                                className={inputClass}
-                                aria-label="Filter status"
-                            >
-                                <option value="Semua">Semua Status</option>
-                                <option value="Aktif">Aktif</option>
-                                <option value="Tidak Aktif">Tidak Aktif</option>
-                            </select>
+                            </div>
                         </div>
                     </div>
+                    <div className="flex justify-end gap-1 border-b border-neutral-100 px-4 py-3">
+                        {(['table', 'card'] as const).map((mode) => (
+                            <button
+                                key={mode}
+                                type="button"
+                                aria-pressed={viewMode === mode}
+                                onClick={() => setViewMode(mode)}
+                                className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                                    viewMode === mode
+                                        ? 'bg-neutral-950 text-white'
+                                        : 'text-neutral-500 hover:bg-neutral-100'
+                                }`}
+                            >
+                                {mode === 'table'
+                                    ? 'Tampilan Tabel'
+                                    : 'Tampilan Kartu'}
+                            </button>
+                        ))}
+                    </div>
+                    {viewMode === 'card' ? (
+                        pageRecords.length ? (
+                            <div className="mobile-two-column-card-grid grid grid-cols-2 gap-4 p-4 sm:grid-cols-3 xl:grid-cols-4">
+                                {pageRecords.map((record) => {
+                                    const facultyProgramCount =
+                                        isFaculty
+                                            ? programs.filter(
+                                                  (program) =>
+                                                      program.facultyId ===
+                                                      record.id,
+                                              ).length
+                                            : 0;
+                                    const facultyName =
+                                        'facultyName' in record
+                                            ? record.facultyName
+                                            : '';
+
+                                    return (
+                                        <button
+                                            type="button"
+                                            key={record.id}
+                                            onClick={() => setDetailTarget(record)}
+                                            aria-label={`Buka detail ${title.toLowerCase()} ${record.name}`}
+                                            className="mobile-compact-card min-w-0 overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left transition hover:border-neutral-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+                                        >
+                                            <div className="mobile-compact-card-content space-y-2 p-3">
+                                                <div className="flex min-w-0 items-start justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <p className="text-[10px] font-medium tracking-wide text-neutral-400">
+                                                            {record.code || '-'}
+                                                        </p>
+                                                        <h3 className="mt-1 line-clamp-2 text-sm font-bold text-neutral-900">
+                                                            {record.name}
+                                                        </h3>
+                                                    </div>
+                                                    <StatusBadge
+                                                        status={record.status}
+                                                        iconOnlyOnMobile
+                                                        className="shrink-0"
+                                                    />
+                                                </div>
+                                                {isFaculty &&
+                                                    'description' in record && (
+                                                        <p className="line-clamp-2 text-xs text-neutral-600">
+                                                            {record.description ||
+                                                                'Belum ada deskripsi'}
+                                                        </p>
+                                                    )}
+                                                <div className="grid gap-2 border-y border-neutral-100 py-2">
+                                                    <div className="min-w-0">
+                                                        <p className="text-[9px] text-neutral-400">
+                                                            {isFaculty
+                                                                ? 'Program Studi'
+                                                                : 'Fakultas Induk'}
+                                                        </p>
+                                                        <p className="mt-1 truncate text-xs font-semibold text-neutral-800">
+                                                            {isFaculty
+                                                                ? facultyProgramCount
+                                                                : facultyName || '-'}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <div className="px-5 py-14 text-center text-sm text-neutral-500">
+                                {loading
+                                    ? `Memuat data ${title.toLowerCase()}...`
+                                    : `${title} belum tersedia`}
+                            </div>
+                        )
+                    ) : (
                     <div className="overflow-x-auto">
                         <table className="dashboard-table-sticky-actions w-full min-w-[920px] text-left text-sm">
                             <thead className="bg-neutral-50 text-xs text-neutral-500">
@@ -583,85 +740,13 @@ export default function AcademicMasterPage({ kind }: Props) {
                                                 </p>
                                             )}
 
-                                            <CrudDetailDialog
-                                                open={detailTarget !== null}
-                                                title={detailTarget?.name ?? `Detail ${title}`}
-                                                subtitle={detailTarget?.code}
-                                                onClose={() => setDetailTarget(null)}
-                                                fields={
-                                                    detailTarget
-                                                        ? [
-                                                              {
-                                                                  label: 'Kode',
-                                                                  value: detailTarget.code,
-                                                              },
-                                                              {
-                                                                  label: 'Status',
-                                                                  value: detailTarget.status,
-                                                              },
-                                                              {
-                                                                  label: 'Dibuat',
-                                                                  value: detailTarget.createdAt,
-                                                              },
-                                                              ...(!isFaculty &&
-                                                              'facultyName' in detailTarget
-                                                                  ? [
-                                                                        {
-                                                                            label: 'Fakultas induk',
-                                                                            value: detailTarget.facultyName,
-                                                                        },
-                                                                    ]
-                                                                  : []),
-                                                              ...(isFaculty &&
-                                                              'description' in detailTarget
-                                                                  ? [
-                                                                        {
-                                                                            label: 'Deskripsi',
-                                                                            value:
-                                                                                detailTarget.description ||
-                                                                                '-',
-                                                                        },
-                                                                    ]
-                                                                  : []),
-                                                          ]
-                                                        : []
-                                                }
-                                            >
-                                                {detailTarget && (
-                                                    <div className="flex flex-wrap justify-end gap-2 border-t border-neutral-100 pt-5">
-                                                        <CrudActionButton
-                                                            label="Duplikat"
-                                                            icon="copy"
-                                                            tone="duplicate"
-                                                            onClick={() => duplicateRecord(detailTarget)}
-                                                        />
-                                                        <CrudActionButton
-                                                            label="Edit"
-                                                            icon="pencil"
-                                                            tone="warning"
-                                                            onClick={() => {
-                                                                openEdit(detailTarget);
-                                                                setDetailTarget(null);
-                                                            }}
-                                                        />
-                                                        <CrudActionButton
-                                                            label="Hapus"
-                                                            icon="trash-2"
-                                                            tone="danger"
-                                                            onClick={() => {
-                                                                setDeleteTarget(detailTarget);
-                                                                setDetailTarget(null);
-                                                            }}
-                                                        />
-                                                    </div>
-                                                )}
-                                            </CrudDetailDialog>
                                         </td>
                                     </tr>
                                 )}
                             </tbody>
                         </table>
                     </div>
+                    )}
                     <div className="border-t border-neutral-100 px-5 py-4">
                         <p className="text-xs text-neutral-500">
                             Menampilkan {filteredRecords.length ? (safePage - 1) * PER_PAGE + 1 : 0}
@@ -677,6 +762,79 @@ export default function AcademicMasterPage({ kind }: Props) {
                         />
                     </div>
                 </section>
+
+                <CrudDetailDialog
+                    open={detailTarget !== null}
+                    title={detailTarget?.name ?? `Detail ${title}`}
+                    subtitle={detailTarget?.code}
+                    onClose={() => setDetailTarget(null)}
+                    fields={
+                        detailTarget
+                            ? [
+                                  {
+                                      label: 'Kode',
+                                      value: detailTarget.code,
+                                  },
+                                  {
+                                      label: 'Status',
+                                      value: detailTarget.status,
+                                  },
+                                  {
+                                      label: 'Dibuat',
+                                      value: detailTarget.createdAt,
+                                  },
+                                  ...(!isFaculty &&
+                                  'facultyName' in detailTarget
+                                      ? [
+                                            {
+                                                label: 'Fakultas induk',
+                                                value: detailTarget.facultyName,
+                                            },
+                                        ]
+                                      : []),
+                                  ...(isFaculty && 'description' in detailTarget
+                                      ? [
+                                            {
+                                                label: 'Deskripsi',
+                                                value:
+                                                    detailTarget.description ||
+                                                    '-',
+                                            },
+                                        ]
+                                      : []),
+                              ]
+                            : []
+                    }
+                >
+                    {detailTarget && (
+                        <div className="flex flex-wrap justify-end gap-2 border-t border-neutral-100 pt-5">
+                            <CrudActionButton
+                                label="Duplikat"
+                                icon="copy"
+                                tone="duplicate"
+                                onClick={() => duplicateRecord(detailTarget)}
+                            />
+                            <CrudActionButton
+                                label="Edit"
+                                icon="pencil"
+                                tone="warning"
+                                onClick={() => {
+                                    openEdit(detailTarget);
+                                    setDetailTarget(null);
+                                }}
+                            />
+                            <CrudActionButton
+                                label="Hapus"
+                                icon="trash-2"
+                                tone="danger"
+                                onClick={() => {
+                                    setDeleteTarget(detailTarget);
+                                    setDetailTarget(null);
+                                }}
+                            />
+                        </div>
+                    )}
+                </CrudDetailDialog>
 
                 {modalOpen && (
                     <div

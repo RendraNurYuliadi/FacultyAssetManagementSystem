@@ -202,16 +202,33 @@ export default function Notifications() {
                 />
                 <DashboardMetricGrid
                     metrics={metrics}
+                    alignActionsOnMobile
                     actions={
-                        <button
-                            type="button"
-                            onClick={() => setConfirmDeleteOpen(true)}
-                            disabled={total === 0 || loading || deleting}
-                            className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            <Icon name="trash-2" size={15} />
-                            Hapus semua notifikasi
-                        </button>
+                        <>
+                            <button
+                                type="button"
+                                aria-label="Tandai semua dibaca"
+                                title="Tandai semua dibaca"
+                                onClick={markAllAsRead}
+                                disabled={!unreadCount || loading}
+                                className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 md:hidden"
+                            >
+                                <Icon name="check" size={16} />
+                            </button>
+                            <button
+                                type="button"
+                                aria-label="Hapus semua notifikasi"
+                                title="Hapus semua notifikasi"
+                                onClick={() => setConfirmDeleteOpen(true)}
+                                disabled={total === 0 || loading || deleting}
+                                className="notification-clear-all-button inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <Icon name="trash-2" size={15} />
+                                <span className="notification-clear-all-label">
+                                    Hapus semua notifikasi
+                                </span>
+                            </button>
+                        </>
                     }
                 />
 
@@ -229,7 +246,7 @@ export default function Notifications() {
                             type="button"
                             onClick={markAllAsRead}
                             disabled={!unreadCount || loading}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 px-3.5 py-2.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="hidden items-center justify-center gap-2 rounded-xl border border-neutral-200 px-3.5 py-2.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 md:inline-flex"
                         >
                             <Icon name="check" size={15} />
                             Tandai semua dibaca

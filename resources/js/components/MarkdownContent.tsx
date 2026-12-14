@@ -35,7 +35,7 @@ function renderInline(text: string): ReactNode[] {
             const element = token.startsWith('**') || token.startsWith('__')
                 ? <strong>{value}</strong>
                 : token.startsWith('`')
-                  ? <code className="rounded bg-black/5 px-1 py-0.5 font-mono text-[0.9em]">{value}</code>
+                  ? <code className="rounded bg-black/5 px-1 py-0.5 font-sans text-[0.9em]">{value}</code>
                   : <em>{value}</em>;
             nodes.push(<span key={`inline-${index}`}>{element}</span>);
         } else {

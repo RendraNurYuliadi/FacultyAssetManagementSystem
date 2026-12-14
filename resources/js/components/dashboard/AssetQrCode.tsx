@@ -45,7 +45,7 @@ export default function AssetQrCode({ code }: Props) {
                 <head>
                     <title>QR ${code}</title>
                     <style>
-                        body { margin: 0; display: grid; place-items: center; min-height: 100vh; font-family: Arial, sans-serif; color: #171717; }
+                        body { margin: 0; display: grid; place-items: center; min-height: 100vh; font-family: 'Poppins', sans-serif; color: #171717; }
                         main { text-align: center; }
                         img { width: 280px; height: 280px; border: 1px solid #d4d4d4; padding: 16px; }
                         h1 { margin: 18px 0 6px; font-size: 20px; }
