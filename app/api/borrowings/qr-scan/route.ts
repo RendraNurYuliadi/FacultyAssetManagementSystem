@@ -20,6 +20,7 @@ import {
     markQrReturnProcessed,
     rollbackQrReturnProcessed,
 } from '@/lib/server/qr-returns';
+import { ensureReturnMaintenanceCases } from '@/lib/server/return-maintenance';
 import { BORROWING_QR_PREFIX } from '@/lib/borrowing-qr';
 import {
     reportManagementError,
@@ -250,7 +251,7 @@ async function POSTHandler(request: Request) {
                     nextStatus:
                         inspectionCondition === 'Baik'
                             ? 'Tersedia'
-                            : 'Maintenance',
+                            : 'Diproses Maintenance',
                 });
             }
 
@@ -264,6 +265,8 @@ async function POSTHandler(request: Request) {
             asset: AssetDocument;
             returnRequest: ReturnDocument;
         }[] = [];
+        const insertedMaintenanceComplaintIds: ObjectId[] = [];
+        const complaintCollection = db.collection('complaints');
         try {
             for (const target of targets) {
                 const result = await assetCollection.updateOne(
@@ -309,8 +312,44 @@ async function POSTHandler(request: Request) {
                 }
             }
 
+            if (updatedReturns.length) {
+                const processedReturnIds = Array.from(
+                    new Map(
+                        updatedReturns.map(({ returnRequest }) => [
+                            returnRequest._id.toString(),
+                            returnRequest._id,
+                        ]),
+                    ).values(),
+                );
+                const maintenanceCases =
+                    await ensureReturnMaintenanceCases(db, {
+                        returnIds: processedReturnIds,
+                        actorId: new ObjectId(access.user.id),
+                        actorName: access.user.name,
+                    });
+                insertedMaintenanceComplaintIds.push(
+                    ...maintenanceCases.createdComplaintIds,
+                );
+            }
         } catch (error) {
             const rollbackErrors: unknown[] = [];
+            if (insertedMaintenanceComplaintIds.length) {
+                try {
+                    const rollback = await complaintCollection.deleteMany({
+                        _id: { $in: insertedMaintenanceComplaintIds },
+                    });
+                    if (
+                        rollback.deletedCount !==
+                        insertedMaintenanceComplaintIds.length
+                    ) {
+                        throw new Error(
+                            'Laporan maintenance tidak dapat dipulihkan setelah pemindaian QR gagal.',
+                        );
+                    }
+                } catch (rollbackError) {
+                    rollbackErrors.push(rollbackError);
+                }
+            }
             for (const target of [...updatedReturns].reverse()) {
                 try {
                     await rollbackQrReturnProcessed(
@@ -366,7 +405,13 @@ async function POSTHandler(request: Request) {
             message:
                 operation === 'pickup'
                     ? 'Peminjaman berhasil diproses. Status aset berubah menjadi Dipinjam.'
-                    : 'Pengembalian berhasil diproses. Status aset diperbarui sesuai kondisi pemeriksaan.',
+                    : targets.some(
+                            (target) =>
+                                target.inspectionCondition &&
+                                target.inspectionCondition !== 'Baik',
+                        )
+                      ? 'Pengembalian berhasil diproses. Aset dengan kondisi rusak berstatus Diproses Maintenance dan menunggu persetujuan di Laporan Kerusakan.'
+                      : 'Pengembalian berhasil diproses. Status aset diperbarui sesuai kondisi pemeriksaan.',
             borrowingCode: borrowing.code,
             assets: targets.map((target) => ({
                 id: target.asset._id.toString(),

@@ -107,3 +107,75 @@ export async function rollbackQrReturnProcessed(
         );
     }
 }
+
+export async function markReturnAssetAvailable(
+    db: Db,
+    sourceReturnAssetKey: string,
+    now: Date,
+    availableBy: ObjectId,
+) {
+    const [returnId, assetId] = sourceReturnAssetKey.split(':');
+    if (!ObjectId.isValid(returnId) || !ObjectId.isValid(assetId)) {
+        return false;
+    }
+
+    const result = await db
+        .collection<ReturnDocument>('returns')
+        .updateOne(
+            {
+                _id: new ObjectId(returnId),
+                assets: {
+                    $elemMatch: {
+                        id: assetId,
+                        qrProcessedAt: { $exists: true, $nin: [null, ''] },
+                        availableAt: { $in: [null, ''] },
+                    },
+                },
+            },
+            {
+                $set: {
+                    'assets.$.availableAt': now,
+                    'assets.$.availableBy': availableBy,
+                    'assets.$.availabilityMethod': 'qr',
+                    updatedAt: now,
+                },
+            },
+        );
+    return result.modifiedCount === 1;
+}
+
+export async function rollbackReturnAssetAvailable(
+    db: Db,
+    sourceReturnAssetKey: string,
+    now: Date,
+    availableBy: ObjectId,
+) {
+    const [returnId, assetId] = sourceReturnAssetKey.split(':');
+    if (!ObjectId.isValid(returnId) || !ObjectId.isValid(assetId)) {
+        return false;
+    }
+
+    const result = await db
+        .collection<ReturnDocument>('returns')
+        .updateOne(
+            {
+                _id: new ObjectId(returnId),
+                assets: {
+                    $elemMatch: {
+                        id: assetId,
+                        availableAt: now,
+                        availableBy,
+                    },
+                },
+            },
+            {
+                $unset: {
+                    'assets.$.availableAt': '',
+                    'assets.$.availableBy': '',
+                    'assets.$.availabilityMethod': '',
+                },
+                $set: { updatedAt: new Date() },
+            },
+        );
+    return result.modifiedCount === 1;
+}

@@ -20,6 +20,7 @@ import ResponsiveIconSelect from '../../../components/dashboard/ResponsiveIconSe
 import StatusBadge from '../../../components/dashboard/StatusBadge';
 import StatusFilterSelect from '../../../components/dashboard/StatusFilterSelect';
 import StatusSelect from '../../../components/dashboard/StatusSelect';
+import AssetStatusHelp from '../../../components/dashboard/AssetStatusHelp';
 import ImagePreviewModal from '../../../components/dashboard/ImagePreviewModal';
 import type { ImagePreviewState } from '../../../components/dashboard/ImagePreviewModal';
 import ModalImageGallery from '../../../components/ModalImageGallery';
@@ -28,6 +29,7 @@ import {
     managementErrorMessage,
     managementRequest,
 } from '../../../lib/management-client';
+import { getStatusLabel } from '../../../lib/status-colors';
 import {
     CARD_GRID_PAGE_SIZE,
     getAdaptiveAssetCardClass,
@@ -41,6 +43,7 @@ type AssetStatus =
     | 'Diproses Peminjam'
     | 'Dipinjam'
     | 'Diproses Pengembalian'
+    | 'Diproses Maintenance'
     | 'Maintenance'
     | 'Tidak Aktif';
 
@@ -352,6 +355,7 @@ export default function DataAset() {
             value: assets.filter(
                 (asset) =>
                     asset.condition !== 'Baik' ||
+                    asset.status === 'Diproses Maintenance' ||
                     asset.status === 'Maintenance',
             ).length,
             icon: 'alert-circle',
@@ -702,30 +706,38 @@ export default function DataAset() {
                                 <option value="Barang">Barang</option>
                                 <option value="Ruangan">Ruangan</option>
                             </ResponsiveIconSelect>
-                            <StatusFilterSelect
-                                value={statusFilter}
-                                onChange={(value) => {
-                                    setStatusFilter(value);
-                                    setCurrentPage(1);
-                                }}
-                                className={inputClass}
-                                allValue="Semua"
-                                mobileOnly
-                            >
-                                <option value="Semua">
-                                    Semua Status Ketersediaan
-                                </option>
-                                <option value="Tersedia">Tersedia</option>
-                                <option value="Diproses Peminjam">
-                                    Diproses Peminjam
-                                </option>
-                                <option value="Dipinjam">Dipinjam</option>
-                                <option value="Diproses Pengembalian">
-                                    Diproses Pengembalian
-                                </option>
-                                <option value="Maintenance">Maintenance</option>
-                                <option value="Tidak Aktif">Tidak Aktif</option>
-                            </StatusFilterSelect>
+                            <div className="flex items-center gap-2">
+                                <StatusFilterSelect
+                                    value={statusFilter}
+                                    onChange={(value) => {
+                                        setStatusFilter(value);
+                                        setCurrentPage(1);
+                                    }}
+                                    className={inputClass}
+                                    allValue="Semua"
+                                    mobileOnly
+                                >
+                                    <option value="Semua">
+                                        Semua Status Ketersediaan
+                                    </option>
+                                    <option value="Tersedia">Tersedia</option>
+                                    <option value="Diproses Peminjam">
+                                        {getStatusLabel('Diproses Peminjam')}
+                                    </option>
+                                    <option value="Dipinjam">Dipinjam</option>
+                                    <option value="Diproses Pengembalian">
+                                        {getStatusLabel('Diproses Pengembalian')}
+                                    </option>
+                                    <option value="Diproses Maintenance">
+                                        {getStatusLabel('Diproses Maintenance')}
+                                    </option>
+                                    <option value="Maintenance">
+                                        {getStatusLabel('Maintenance')}
+                                    </option>
+                                    <option value="Tidak Aktif">Tidak Aktif</option>
+                                </StatusFilterSelect>
+                                <AssetStatusHelp compact />
+                            </div>
                             <ResponsiveIconSelect
                                 icon="map-pin"
                                 value={locationFilter}
@@ -807,30 +819,38 @@ export default function DataAset() {
                                     <option value="Ruangan">Ruangan</option>
                                 </ResponsiveIconSelect>
 
-                                <StatusFilterSelect
-                                    value={statusFilter}
-                                    onChange={(value) => {
-                                        setStatusFilter(value);
-                                        setCurrentPage(1);
-                                    }}
-                                    className={inputClass}
-                                    allValue="Semua"
-                                    compactOnMobile
-                                >
-                                    <option value="Semua">
-                                        Semua Status Ketersediaan
-                                    </option>
-                                    <option value="Tersedia">Tersedia</option>
-                                    <option value="Diproses Peminjam">
-                                        Diproses Peminjam
-                                    </option>
-                                    <option value="Dipinjam">Dipinjam</option>
-                                    <option value="Diproses Pengembalian">
-                                        Diproses Pengembalian
-                                    </option>
-                                    <option value="Maintenance">Maintenance</option>
-                                    <option value="Tidak Aktif">Tidak Aktif</option>
-                                </StatusFilterSelect>
+                                <div className="flex items-center gap-2">
+                                    <StatusFilterSelect
+                                        value={statusFilter}
+                                        onChange={(value) => {
+                                            setStatusFilter(value);
+                                            setCurrentPage(1);
+                                        }}
+                                        className={inputClass}
+                                        allValue="Semua"
+                                        compactOnMobile
+                                    >
+                                        <option value="Semua">
+                                            Semua Status Ketersediaan
+                                        </option>
+                                        <option value="Tersedia">Tersedia</option>
+                                        <option value="Diproses Peminjam">
+                                            {getStatusLabel('Diproses Peminjam')}
+                                        </option>
+                                        <option value="Dipinjam">Dipinjam</option>
+                                        <option value="Diproses Pengembalian">
+                                            {getStatusLabel('Diproses Pengembalian')}
+                                        </option>
+                                        <option value="Diproses Maintenance">
+                                            {getStatusLabel('Diproses Maintenance')}
+                                        </option>
+                                        <option value="Maintenance">
+                                            {getStatusLabel('Maintenance')}
+                                        </option>
+                                        <option value="Tidak Aktif">Tidak Aktif</option>
+                                    </StatusFilterSelect>
+                                    <AssetStatusHelp compact />
+                                </div>
 
                                 <ResponsiveIconSelect
                                     icon="map-pin"
@@ -1660,12 +1680,21 @@ export default function DataAset() {
                                             onChange={(value) => updateForm('status', value as AssetStatus)}
                                             className={inputClass}
                                         >
-                                            <option>Tersedia</option>
-                                            <option>Diproses Peminjam</option>
-                                            <option>Dipinjam</option>
-                                            <option>Diproses Pengembalian</option>
-                                            <option>Maintenance</option>
-                                            <option>Tidak Aktif</option>
+                                            <option value="Tersedia">Tersedia</option>
+                                            <option value="Diproses Peminjam">
+                                                {getStatusLabel('Diproses Peminjam')}
+                                            </option>
+                                            <option value="Dipinjam">Dipinjam</option>
+                                            <option value="Diproses Pengembalian">
+                                                {getStatusLabel('Diproses Pengembalian')}
+                                            </option>
+                                            <option value="Diproses Maintenance">
+                                                {getStatusLabel('Diproses Maintenance')}
+                                            </option>
+                                            <option value="Maintenance">
+                                                {getStatusLabel('Maintenance')}
+                                            </option>
+                                            <option value="Tidak Aktif">Tidak Aktif</option>
                                         </StatusSelect>
                                     </Field>
 

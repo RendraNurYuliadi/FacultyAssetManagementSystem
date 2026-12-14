@@ -4,6 +4,7 @@ import FallbackImage from './FallbackImage';
 import {
     getStatusColorClass,
     getStatusIconName,
+    getStatusLabel,
 } from '../lib/status-colors';
 
 type Props = {
@@ -85,7 +86,7 @@ export default function AssetCard({ asset, onSelect }: Props) {
                     className={`absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-pill px-space-md py-1.5 text-micro font-semibold shadow-sm backdrop-blur-md ${tone.badge}`}
                 >
                     <Icon name={getStatusIconName(asset.status)} size={12} />
-                    {asset.status}
+                    {getStatusLabel(asset.status)}
                 </span>
             </div>
 

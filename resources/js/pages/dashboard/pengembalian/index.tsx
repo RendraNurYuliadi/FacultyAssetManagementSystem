@@ -578,7 +578,7 @@ export default function PengembalianPage() {
 
                                                     {assetListExpanded ? (
                                                         <div className="mt-4 pr-2 md:max-h-[440px] md:overflow-y-auto md:overscroll-contain">
-                                                            <div className="mobile-two-column-card-grid grid grid-cols-2 gap-3 lg:grid-cols-3">
+                                                            <div className="mobile-two-column-card-grid grid grid-cols-2 items-start gap-3 lg:grid-cols-3">
                                                                 {selectedBorrowing.assets.map(
                                                                     (asset) => (
                                                                     <article
@@ -661,10 +661,6 @@ export default function PengembalianPage() {
                                                                                     </p>
                                                                                 </div>
                                                                             </div>
-                                                                            <div
-                                                                                aria-hidden="true"
-                                                                                className="h-10"
-                                                                            />
                                                                         </div>
                                                                     </article>
                                                                     ),

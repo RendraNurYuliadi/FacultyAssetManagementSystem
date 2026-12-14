@@ -6,6 +6,7 @@ import FallbackImage from '../components/FallbackImage';
 import ModalImageGallery from '../components/ModalImageGallery';
 import AssetQrCode from '../components/dashboard/AssetQrCode';
 import AssetClassificationBadge from '../components/dashboard/AssetClassificationBadge';
+import AssetStatusHelp from '../components/dashboard/AssetStatusHelp';
 import AssetBorrowingDetails from '../components/dashboard/AssetBorrowingDetails';
 import MaintenanceDetails, {
     type MaintenanceComplaint,
@@ -19,6 +20,7 @@ import {
 import {
     getStatusColorClass,
     getStatusIconName,
+    getStatusLabel,
 } from '../lib/status-colors';
 
 const PAGE_SIZE = 6;
@@ -27,6 +29,7 @@ const ASSET_STATUSES = [
     'Diproses Peminjam',
     'Dipinjam',
     'Diproses Pengembalian',
+    'Diproses Maintenance',
     'Maintenance',
     'Tidak Aktif',
 ];
@@ -139,6 +142,7 @@ function getStatusStyle(status: string) {
         Dipinjam: 'Sedang digunakan',
         'Diproses Peminjam': 'Menunggu persetujuan',
         'Diproses Pengembalian': 'Menunggu pemeriksaan',
+        'Diproses Maintenance': 'Menunggu persetujuan pemeliharaan',
         'Tidak Aktif': 'Tidak dapat digunakan',
     };
 
@@ -208,7 +212,7 @@ function AssetCard({
                         className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] font-semibold ${statusStyle.badge}`}
                     >
                         <Icon name={getStatusIconName(asset.status)} size={12} />
-                        {asset.status}
+                        {getStatusLabel(asset.status)}
                     </span>
                 </div>
 
@@ -429,7 +433,7 @@ function AssetDetailModal({
                                                 name={getStatusIconName(asset.status)}
                                                 size={14}
                                             />
-                                            {asset.status}
+                                            {getStatusLabel(asset.status)}
                                         </span>
                                     </div>
                                     <h3 className="mt-3 text-xl font-bold leading-snug text-gray-950">
@@ -541,7 +545,7 @@ function AssetDetailModal({
                                     />
                                     <AssetDetailRow
                                         label="Status"
-                                        value={asset.status}
+                                        value={getStatusLabel(asset.status)}
                                     />
                                     <AssetDetailRow
                                         label="Kondisi"
@@ -1213,29 +1217,34 @@ export default function AssetCatalogSection({
                             </label>
 
                             {/* Status */}
-                            <label className="relative block">
-                                <span className="sr-only">Filter status</span>
+                            <div className="flex items-center gap-2">
+                                <label className="relative block min-w-0 flex-1">
+                                    <span className="sr-only">Filter status</span>
 
-                                <select
-                                    value={status}
-                                    onChange={(event) => {
-                                        setStatus(event.target.value);
-                                        setPage(1);
-                                    }}
-                                    className="h-12 w-full appearance-none rounded-xl border border-gray-200 bg-gray-50 px-4 pr-10 text-sm text-gray-800 transition outline-none focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10"
-                                >
-                                    <option>Semua Status</option>
-                                    {ASSET_STATUSES.map((option) => (
-                                        <option key={option}>{option}</option>
-                                    ))}
-                                </select>
+                                    <select
+                                        value={status}
+                                        onChange={(event) => {
+                                            setStatus(event.target.value);
+                                            setPage(1);
+                                        }}
+                                        className="h-12 w-full appearance-none rounded-xl border border-gray-200 bg-gray-50 px-4 pr-10 text-sm text-gray-800 transition outline-none focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10"
+                                    >
+                                        <option>Semua Status</option>
+                                        {ASSET_STATUSES.map((option) => (
+                                            <option key={option} value={option}>
+                                                {getStatusLabel(option)}
+                                            </option>
+                                        ))}
+                                    </select>
 
-                                <Icon
-                                    name="chevron-down"
-                                    size={16}
-                                    className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-gray-500"
-                                />
-                            </label>
+                                    <Icon
+                                        name="chevron-down"
+                                        size={16}
+                                        className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-gray-500"
+                                    />
+                                </label>
+                                <AssetStatusHelp />
+                            </div>
 
                             {/* Reset */}
                             <button

@@ -84,27 +84,61 @@ export default function BookingCalendarSection() {
 
     useEffect(() => {
         let current = true;
-        managementRequest<{ bookings: BookingCalendarEntry[] }>(
-            '/api/landing/bookings',
-        )
-            .then((result) => {
+        let requestPending = false;
+
+        async function loadBookings() {
+            if (!current || requestPending) return;
+            requestPending = true;
+
+            try {
+                const result = await managementRequest<{
+                    bookings: BookingCalendarEntry[];
+                }>('/api/landing/bookings', { cacheDurationMs: 0 });
                 if (!Array.isArray(result.bookings)) {
                     throw new Error('Data kalender peminjaman tidak valid.');
                 }
                 if (current) {
                     setBookings(result.bookings);
+                    setSelectedBooking((selected) =>
+                        selected
+                            ? result.bookings.find(
+                                  (booking) =>
+                                      String(booking.id) ===
+                                      String(selected.id),
+                              ) ?? null
+                            : null,
+                    );
                     setLoadError('');
                 }
-            })
-            .catch((error: unknown) => {
+            } catch (error: unknown) {
                 if (current) setLoadError(managementErrorMessage(error));
-            })
-            .finally(() => {
+            } finally {
+                requestPending = false;
                 if (current) setLoading(false);
-            });
+            }
+        }
+
+        function reloadWhenVisible() {
+            if (document.visibilityState === 'visible') {
+                void loadBookings();
+            }
+        }
+
+        void loadBookings();
+        const interval = window.setInterval(reloadWhenVisible, 30_000);
+        window.addEventListener('focus', reloadWhenVisible);
+        window.addEventListener('fams:data-changed', reloadWhenVisible);
+        document.addEventListener('visibilitychange', reloadWhenVisible);
 
         return () => {
             current = false;
+            window.clearInterval(interval);
+            window.removeEventListener('focus', reloadWhenVisible);
+            window.removeEventListener('fams:data-changed', reloadWhenVisible);
+            document.removeEventListener(
+                'visibilitychange',
+                reloadWhenVisible,
+            );
         };
     }, []);
 

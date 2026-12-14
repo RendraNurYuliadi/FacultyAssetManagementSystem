@@ -48,6 +48,7 @@ const dashboardPaths = [
     '/dashboard/pengaturan/faq',
     '/dashboard/pengaturan/testimoni',
     '/dashboard/pengaturan/subscriber',
+    '/dashboard/setting',
 ];
 
 const guestOnlyPaths = ['/login', '/register'];

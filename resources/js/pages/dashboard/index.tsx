@@ -403,8 +403,8 @@ export function buildBookings(
                 start,
                 startTime: borrowing.startTime,
                 end,
-                borrowEnd: dateOnly(borrowing.endDate) || end,
-                returnDate: dateOnly(borrowing.returnDate) || end,
+                borrowEnd: end,
+                returnDate: end,
                 endTime: borrowing.endTime,
                 status: borrowing.approvalStatus,
                 borrowingCategory: borrowing.borrowingCategory || '',
@@ -2149,7 +2149,9 @@ export default function DashboardIndex() {
                         `/api/returns${scope}`,
                     ),
                     managementRequest<{ complaints: Complaint[] }>(
-                        '/api/complaints',
+                        role === 'peminjam'
+                            ? '/api/complaints?scope=mine'
+                            : '/api/complaints',
                     ),
                     managementRequest<{ summary: DashboardSummary }>(
                         '/api/dashboard/menu-counts',

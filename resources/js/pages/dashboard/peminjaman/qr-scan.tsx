@@ -8,6 +8,7 @@ import {
     managementErrorMessage,
     managementRequest,
 } from '@/lib/management-client';
+import { getStatusLabel } from '@/lib/status-colors';
 
 type QrReadyBorrowing = {
     id: string;
@@ -369,11 +370,11 @@ export default function BorrowingQrScanPage() {
                                                         Kode aset: {asset.code}
                                                     </p>
                                                     <p className="mt-2 text-xs font-medium text-primary-700">
-                                                        {asset.previousStatus}{' '}
+                                                        {getStatusLabel(asset.previousStatus)}{' '}
                                                         <span aria-hidden="true">
                                                             →
                                                         </span>{' '}
-                                                        {asset.status}
+                                                        {getStatusLabel(asset.status)}
                                                     </p>
                                                 </li>
                                             ))}

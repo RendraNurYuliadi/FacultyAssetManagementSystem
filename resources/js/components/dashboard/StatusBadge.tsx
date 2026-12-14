@@ -3,6 +3,7 @@ import Icon from '../Icon';
 import {
     getStatusColorClass,
     getStatusIconName,
+    getStatusLabel,
 } from '../../lib/status-colors';
 
 type StatusBadgeProps = {
@@ -20,15 +21,15 @@ export default function StatusBadge({
 }: StatusBadgeProps) {
     return (
         <span
-            title={status}
-            aria-label={status}
+            title={getStatusLabel(status)}
+            aria-label={getStatusLabel(status)}
             className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-medium ring-1 ${getStatusColorClass(status)} ${className}`}
         >
             <Icon name={getStatusIconName(status)} size={14} />
             <span
                 className={`status-badge-label ${iconOnlyOnMobile ? 'sr-only md:not-sr-only' : ''}`}
             >
-                {children ?? status}
+                {children ?? getStatusLabel(status)}
             </span>
         </span>
     );

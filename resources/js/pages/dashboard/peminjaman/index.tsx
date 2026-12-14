@@ -24,6 +24,10 @@ import {
     managementErrorMessage,
     managementRequest,
 } from '@/lib/management-client';
+import {
+    getAdaptiveAssetCardClass,
+    getAdaptiveAssetGridClass,
+} from '@/lib/asset-grid';
 import { usePage } from '@/lib/next-compat';
 
 type BorrowingApprovalStatus =
@@ -302,10 +306,18 @@ const stepContentOrder = [2, 0, 1, 3, 4, 5] as const;
 
 function ApprovalStatusBadge({
     status,
+    iconOnlyOnMobile = false,
 }: {
     status: BorrowingApprovalStatus;
+    iconOnlyOnMobile?: boolean;
 }) {
-    return <StatusBadge status={status} className="rounded-full px-3 py-1" />;
+    return (
+        <StatusBadge
+            status={status}
+            className="rounded-full px-3 py-1"
+            iconOnlyOnMobile={iconOnlyOnMobile}
+        />
+    );
 }
 
 function AssetTypeBadge({ type }: { type: BorrowingAssetType }) {
@@ -594,6 +606,7 @@ export default function PeminjamanIndex() {
     const [typeFilter, setTypeFilter] = useState('Semua Tipe Aset');
     const [dataScope, setDataScope] = useState<'mine' | 'all'>('mine');
     const [currentPage, setCurrentPage] = useState(1);
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
 
     const [modalOpen, setModalOpen] = useState(false);
     const [closeConfirmationOpen, setCloseConfirmationOpen] = useState(false);
@@ -2946,6 +2959,27 @@ export default function PeminjamanIndex() {
                         </div>
                     </div>
 
+                    <div className="flex justify-end gap-1 border-b border-gray-100 px-4 py-3">
+                        {(['table', 'card'] as const).map((mode) => (
+                            <button
+                                key={mode}
+                                type="button"
+                                aria-pressed={viewMode === mode}
+                                onClick={() => setViewMode(mode)}
+                                className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                                    viewMode === mode
+                                        ? 'bg-gray-900 text-white'
+                                        : 'text-gray-500 hover:bg-gray-100'
+                                }`}
+                            >
+                                {mode === 'table'
+                                    ? 'Tampilan Tabel'
+                                    : 'Tampilan Kartu'}
+                            </button>
+                        ))}
+                    </div>
+
+                    {viewMode === 'table' && (
                     <div className="overflow-x-auto">
                         <table className="dashboard-table-sticky-actions w-full min-w-[1000px] text-left">
                             <thead className="bg-gray-50/80">
@@ -3131,6 +3165,127 @@ export default function PeminjamanIndex() {
                             </tbody>
                         </table>
                     </div>
+                    )}
+
+                    {viewMode === 'card' && (
+                        dataLoading ? (
+                            <p className="p-8 text-center text-sm text-gray-500">
+                                Memuat data peminjaman...
+                            </p>
+                        ) : paginatedItems.length === 0 ? (
+                            <div className="p-8 text-center">
+                                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
+                                    <Icon name="inbox" size={25} />
+                                </div>
+                                <p className="mt-3 text-sm font-medium text-gray-700">
+                                    {borrowings.length > 0
+                                        ? 'Data peminjaman tidak ditemukan'
+                                        : 'Belum ada pengajuan peminjaman'}
+                                </p>
+                                <p className="mt-1 text-xs text-gray-400">
+                                    {borrowings.length > 0
+                                        ? 'Coba ubah kata kunci atau filter pencarian.'
+                                        : isAdmin
+                                          ? 'Belum ada pengajuan peminjaman untuk ditampilkan.'
+                                          : 'Gunakan tombol Ajukan Peminjaman untuk membuat pengajuan pertama.'}
+                                </p>
+                                {borrowings.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={resetFilters}
+                                        className="mt-3 text-xs font-medium text-gray-600 underline"
+                                    >
+                                        Reset filter
+                                    </button>
+                                )}
+                            </div>
+                        ) : (
+                            <div
+                                className={`grid gap-5 p-5 ${getAdaptiveAssetGridClass(paginatedItems.length)}`}
+                            >
+                                {paginatedItems.map((item) => {
+                                    const previewAsset = item.assets?.[0];
+                                    const assetCount =
+                                        item.assets?.length ?? 0;
+                                    return (
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            onClick={() => setDetailItem(item)}
+                                            aria-label={`Buka detail peminjaman ${item.borrower}`}
+                                            className={`mobile-compact-card mobile-icon-only-badges group overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left transition duration-200 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg ${getAdaptiveAssetCardClass(paginatedItems.length)}`}
+                                        >
+                                            <div className="mobile-compact-card-image relative h-56 overflow-hidden bg-neutral-100">
+                                                <FallbackImage
+                                                    src={
+                                                        previewAsset?.image ||
+                                                        previewAsset?.images?.[0] ||
+                                                        ''
+                                                    }
+                                                    fallback="asset"
+                                                    alt={item.asset}
+                                                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                                                />
+                                                <div className="absolute left-3 top-3">
+                                                    <AssetClassificationBadge
+                                                        value={
+                                                            previewAsset?.type ??
+                                                            item.assetType
+                                                        }
+                                                        iconOnlyOnMobile
+                                                    />
+                                                </div>
+                                                <div className="absolute right-3 top-3">
+                                                    <ApprovalStatusBadge
+                                                        status={
+                                                            item.approvalStatus
+                                                        }
+                                                        iconOnlyOnMobile
+                                                    />
+                                                </div>
+                                                {assetCount > 1 && (
+                                                    <div className="absolute bottom-3 right-3 rounded-lg bg-black/60 px-2.5 py-1.5 text-[11px] font-medium text-white backdrop-blur">
+                                                        +{assetCount - 1} aset
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="mobile-compact-card-content space-y-3 p-5">
+                                                <div>
+                                                    <h3 className="mt-1 line-clamp-1 text-base font-bold text-neutral-900">
+                                                        {item.borrower}
+                                                    </h3>
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-3 border-y border-neutral-100 py-3">
+                                                    <div className="min-w-0">
+                                                        <p className="text-[11px] text-neutral-400">
+                                                            Aset
+                                                        </p>
+                                                        <p className="mt-1 line-clamp-2 text-sm font-semibold text-neutral-800">
+                                                            {item.asset}
+                                                        </p>
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <p className="text-[11px] text-neutral-400">
+                                                            Periode
+                                                        </p>
+                                                        <p className="mt-1 text-xs font-medium text-neutral-700">
+                                                            {formatDate(
+                                                                item.borrowDate,
+                                                            )}{' '}
+                                                            -{' '}
+                                                            {formatDate(
+                                                                item.returnDate,
+                                                            )}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )
+                    )}
 
                     <div className="flex flex-col gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-xs text-gray-400">
@@ -3492,13 +3647,13 @@ export default function PeminjamanIndex() {
                             }
                         }}
                     >
-                        <div className="mobile-standard-detail-dialog max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-                            <div className="flex items-center justify-between border-b border-gray-100 p-5">
+                        <div className="mobile-standard-detail-dialog flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                            <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-5 py-4 sm:px-7">
                                 <div>
-                                    <h2 className="font-semibold text-gray-900">
+                                    <h2 className="text-lg font-bold text-gray-900">
                                         Detail Peminjaman
                                     </h2>
-                                    <p className="mt-1 text-xs text-gray-400">
+                                    <p className="mt-1 text-xs text-gray-500">
                                         {detailItem.code}
                                     </p>
                                 </div>
@@ -3512,7 +3667,7 @@ export default function PeminjamanIndex() {
                                 </button>
                             </div>
 
-                            <div className="space-y-5 p-6">
+                            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5 sm:p-7">
                                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-50 p-4">
                                     <div>
                                         <p className="text-xs text-gray-400">
@@ -3527,18 +3682,24 @@ export default function PeminjamanIndex() {
                                         </div>
                                     </div>
 
-                                    <div className="text-right">
-                                        <p className="text-xs text-gray-400">
-                                            Tanggal Pengajuan
-                                        </p>
-                                        <p className="mt-1 text-sm font-medium text-gray-700">
-                                            {formatDate(
-                                                detailItem.submittedAt,
-                                            )}
-                                        </p>
+                                    <div className="flex items-center gap-3">
+                                        <div className="text-right">
+                                            <p className="text-xs text-gray-400">
+                                                Tanggal Pengajuan
+                                            </p>
+                                            <p className="mt-1 text-sm font-medium text-gray-700">
+                                                {formatDate(
+                                                    detailItem.submittedAt,
+                                                )}
+                                            </p>
+                                        </div>
+                                        <BorrowingQrCode
+                                            borrowingId={detailItem.id}
+                                            borrowingCode={detailItem.code}
+                                        />
                                     </div>
                                     {detailItem.reviewedAt && (
-                                        <div className="w-full border-t border-gray-200 pt-3">
+                                        <div className="mt-3 w-full border-t border-gray-200 pt-3">
                                             <p className="text-xs text-gray-400">
                                                 Tanggal Keputusan
                                             </p>
@@ -3599,108 +3760,86 @@ export default function PeminjamanIndex() {
                                     </div>
                                 </div>
 
-                                <div className="border-t border-gray-100 pt-5">
-                                    <h3 className="mb-3 text-sm font-semibold text-gray-800">
-                                        Data Aset dan Peminjaman
+                                <section className="min-w-0 space-y-4">
+                                    <h3 className="border-b border-gray-100 pb-2 text-sm font-bold text-gray-900">
+                                        Aset yang Diajukan
                                     </h3>
-
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <DetailItem
-                                            label="Nama Aset"
-                                            value={detailItem.asset}
-                                        />
-
-                                        {detailItem.assets &&
-                                            detailItem.assets.length > 0 && (
-                                                <div className="col-span-2 rounded-xl bg-gray-50 p-4">
-                                                    <p className="text-xs font-medium text-gray-500">
-                                                        Rincian aset
-                                                    </p>
-                                                    <ul className="mt-3 space-y-2">
-                                                        {detailItem.assets.map(
-                                                            (asset) => (
-                                                                <li
-                                                                    key={
-                                                                        asset.id
-                                                                    }
-                                                                    className="flex items-start justify-between gap-3 text-sm"
-                                                                >
-                                                                    <span className="min-w-0">
-                                                                        <span className="block font-medium text-gray-800">
-                                                                            {
-                                                                                asset.name
-                                                                            }
-                                                                        </span>
-                                                                        <span className="mt-0.5 block text-xs text-gray-400">
-                                                                            {
-                                                                                asset.code
-                                                                            }{' '}
-                                                                            ·{' '}
-                                                                            {
-                                                                                asset.type
-                                                                            }{' '}
-                                                                            ·{' '}
-                                                                            {asset.location ||
-                                                                                'Lokasi tidak tersedia'}
-                                                                        </span>
-                                                                        <span className="mt-1 block text-xs text-gray-500">
-                                                                            Kondisi:
-                                                                        </span>
-                                                                        <StatusBadge
-                                                                            status={asset.condition}
-                                                                            className="mt-1"
-                                                                        />
-                                                                        <span className="mt-1 block text-xs text-gray-500">
-                                                                            Ketersediaan saat pengajuan:{' '}
-                                                                            {
-                                                                                asset.availableQuantity
-                                                                            }
-                                                                        </span>
-                                                                        {asset.summary && (
-                                                                            <span className="mt-1 block text-xs text-gray-500">
-                                                                                {asset.summary}
-                                                                            </span>
-                                                                        )}
-                                                                        {asset.image && (
-                                                                            <a
-                                                                                href={
-                                                                                    asset.image
-                                                                                }
-                                                                                target="_blank"
-                                                                                rel="noreferrer"
-                                                                                className="mt-1 inline-block text-xs font-medium text-gray-600 underline"
-                                                                            >
-                                                                                Lihat foto aset
-                                                                            </a>
-                                                                        )}
-                                                                    </span>
-                                                                    <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-gray-700">
-                                                                        {
-                                                                            asset.quantity
-                                                                        }{' '}
-                                                                        {asset.type ===
-                                                                        'Barang'
-                                                                            ? 'unit'
-                                                                            : 'ruangan'}
-                                                                    </span>
-                                                                </li>
-                                                            ),
+                                    <div className="space-y-3">
+                                        {detailItem.assets?.length ? (
+                                            detailItem.assets.map((asset) => (
+                                                <div
+                                                    key={asset.id}
+                                                    className="flex min-w-0 flex-col gap-3 rounded-xl border border-gray-100 p-3 sm:flex-row sm:items-start"
+                                                >
+                                                    <FallbackImage
+                                                        src={asset.image}
+                                                        fallback="asset"
+                                                        alt={asset.name}
+                                                        className="h-28 w-full shrink-0 rounded-lg bg-gray-100 object-cover sm:h-24 sm:w-28"
+                                                    />
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+                                                            <p className="min-w-0 break-words text-sm font-semibold text-gray-900">
+                                                                {asset.name}
+                                                            </p>
+                                                            <span className="shrink-0 rounded-full bg-gray-50 px-2.5 py-1 text-xs font-semibold text-gray-700">
+                                                                {asset.quantity}{' '}
+                                                                {asset.type ===
+                                                                'Barang'
+                                                                    ? 'unit'
+                                                                    : 'ruangan'}
+                                                            </span>
+                                                        </div>
+                                                        <p className="mt-1 break-all text-xs text-gray-500">
+                                                            {asset.code} ·{' '}
+                                                            {asset.type}
+                                                        </p>
+                                                        <p className="mt-1 break-words text-xs text-gray-600">
+                                                            Lokasi:{' '}
+                                                            {asset.location ||
+                                                                'Lokasi tidak tersedia'}
+                                                        </p>
+                                                        <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
+                                                            <StatusBadge
+                                                                status={
+                                                                    asset.condition
+                                                                }
+                                                            />
+                                                            <span className="text-xs text-gray-500">
+                                                                Tersedia saat
+                                                                pengajuan:{' '}
+                                                                {
+                                                                    asset.availableQuantity
+                                                                }
+                                                            </span>
+                                                        </div>
+                                                        {asset.summary && (
+                                                            <p className="mt-2 break-words text-xs leading-5 text-gray-500">
+                                                                {asset.summary}
+                                                            </p>
                                                         )}
-                                                    </ul>
+                                                    </div>
                                                 </div>
-                                            )}
-
-                                        <div>
-                                            <p className="mb-1 text-xs text-gray-400">
-                                                Tipe Aset
+                                            ))
+                                        ) : (
+                                            <p className="text-sm text-gray-700">
+                                                {detailItem.asset}
                                             </p>
-                                            <AssetTypeBadge
-                                                type={detailItem.assetType}
-                                            />
+                                        )}
+                                    </div>
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <div>
+                                            <p className="text-xs text-gray-400">
+                                                Tipe aset
+                                            </p>
+                                            <div className="mt-1">
+                                                <AssetTypeBadge
+                                                    type={detailItem.assetType}
+                                                />
+                                            </div>
                                         </div>
-
                                         <DetailItem
-                                            label="Jumlah"
+                                            label="Jumlah total"
                                             value={
                                                 getBorrowingQuantityLabel(
                                                     detailItem.assets,
@@ -3713,66 +3852,62 @@ export default function PeminjamanIndex() {
                                                 }`
                                             }
                                         />
+                                    </div>
+                                </section>
 
+                                <section className="space-y-4">
+                                    <h3 className="border-b border-gray-100 pb-2 text-sm font-bold text-gray-900">
+                                        Kegiatan dan Jadwal
+                                    </h3>
+                                    <div className="grid gap-4 sm:grid-cols-2">
                                         <DetailItem
-                                            label="Tanggal Mulai"
-                                            value={formatDate(
-                                                detailItem.borrowDate,
-                                            ) + `, ${detailItem.startTime}`}
+                                            label="Tanggal mulai"
+                                            value={`${formatDate(detailItem.borrowDate)}, ${detailItem.startTime}`}
                                         />
-
                                         <DetailItem
-                                            label="Tanggal Selesai"
-                                            value={
-                                                formatDate(detailItem.endDate) +
-                                                `, ${detailItem.endTime}`
-                                            }
+                                            label="Tanggal selesai"
+                                            value={`${formatDate(detailItem.endDate)}, ${detailItem.endTime}`}
                                         />
-
                                         <DetailItem
-                                            label="Kategori Peminjaman"
+                                            label="Kategori peminjaman"
                                             value={detailItem.borrowingCategory}
                                         />
                                         <DetailItem
-                                            label="Lokasi Penggunaan"
+                                            label="Lokasi penggunaan"
                                             value={detailItem.usageLocation}
                                         />
                                         <DetailItem
-                                            label="Nama Kegiatan"
+                                            label="Nama kegiatan"
                                             value={detailItem.activityName}
                                         />
                                         <DetailItem
-                                            label="Jabatan dalam Kegiatan"
+                                            label="Jabatan dalam kegiatan"
                                             value={detailItem.activityPosition}
                                         />
                                         <DetailItem
-                                            label="Penanggung Jawab"
+                                            label="Penanggung jawab"
                                             value={detailItem.responsiblePerson}
                                         />
                                         <DetailItem
-                                            label="Nomor Penanggung Jawab"
+                                            label="Nomor penanggung jawab"
                                             value={detailItem.responsiblePhone}
                                         />
                                         <DetailItem
-                                            label="Jumlah Peserta"
+                                            label="Jumlah peserta"
                                             value={detailItem.participantCount}
                                         />
-
-                                        <div className="col-span-2">
-                                            <DetailItem
-                                                label="Keperluan"
-                                                value={detailItem.purpose}
-                                            />
-                                        </div>
-
-                                        <div className="col-span-2">
-                                            <DetailItem
-                                                label="Catatan"
-                                                value={detailItem.notes}
-                                            />
-                                        </div>
                                     </div>
-                                </div>
+                                    <Field label="Tujuan peminjaman">
+                                        <p className="leading-6 font-normal text-gray-700">
+                                            {detailItem.purpose || '-'}
+                                        </p>
+                                    </Field>
+                                    <Field label="Catatan tambahan">
+                                        <p className="leading-6 font-normal text-gray-700">
+                                            {detailItem.notes || '-'}
+                                        </p>
+                                    </Field>
+                                </section>
 
                                 {Object.entries(detailItem.documents).length >
                                     0 && (
@@ -3815,6 +3950,15 @@ export default function PeminjamanIndex() {
                                         </button>
                                     </div>
                                 )}
+                            </div>
+                            <div className="flex shrink-0 justify-end border-t border-gray-100 p-4 sm:px-7">
+                                <button
+                                    type="button"
+                                    onClick={() => setDetailItem(null)}
+                                    className="rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-800"
+                                >
+                                    Tutup
+                                </button>
                             </div>
                         </div>
                     </div>,

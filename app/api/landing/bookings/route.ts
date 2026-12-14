@@ -296,7 +296,7 @@ export async function GET() {
                         start,
                         submittedAt: data.submittedAt,
                         startTime: data.startTime,
-                        end: dateOnly(data.endDate) || end,
+                        end,
                         endTime: data.endTime,
                         returnDate: end,
                         usageLocation: data.usageLocation,

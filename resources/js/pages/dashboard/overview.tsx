@@ -221,10 +221,7 @@ export default function DashboardOverview() {
             : 'admin';
     const [activeRole, setActiveRole] = useState<RoleKey>(defaultRole);
     const flow = flows[activeRole];
-    const visibleTabs =
-        auth.user?.role === 'admin'
-            ? tabs
-            : tabs.filter((tab) => tab.key === defaultRole);
+    const canSwitchRoles = auth.user?.role === 'admin';
 
     return (
         <DashboardLayout>
@@ -236,43 +233,35 @@ export default function DashboardOverview() {
                 />
 
                 <section className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6">
-                    <div
-                        role="tablist"
-                        aria-label="Alur kerja berdasarkan role"
-                        className={`grid gap-2 rounded-xl bg-neutral-100 p-1 sm:grid-cols-3 ${
-                            visibleTabs.length > 1
-                                ? 'grid-cols-3'
-                                : 'grid-cols-1'
-                        }`}
-                    >
-                        {visibleTabs.map((tab) => (
-                            <button
-                                key={tab.key}
-                                type="button"
-                                role="tab"
-                                aria-selected={activeRole === tab.key}
-                                aria-label={tab.label}
-                                title={tab.label}
-                                onClick={() => setActiveRole(tab.key)}
-                                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold transition md:px-4 ${
-                                    activeRole === tab.key
-                                        ? 'border border-primary-500 bg-primary-500 text-white shadow-sm'
-                                        : 'text-neutral-600 hover:bg-white hover:text-neutral-950'
-                                }`}
-                            >
-                                <Icon name={tab.icon} size={17} />
-                                <span
-                                    className={
-                                        visibleTabs.length > 1
-                                            ? 'hidden md:inline'
-                                            : ''
-                                    }
+                    {canSwitchRoles && (
+                        <div
+                            role="tablist"
+                            aria-label="Alur kerja berdasarkan role"
+                            className="grid grid-cols-3 gap-2 rounded-xl bg-neutral-100 p-1"
+                        >
+                            {tabs.map((tab) => (
+                                <button
+                                    key={tab.key}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeRole === tab.key}
+                                    aria-label={tab.label}
+                                    title={tab.label}
+                                    onClick={() => setActiveRole(tab.key)}
+                                    className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold transition md:px-4 ${
+                                        activeRole === tab.key
+                                            ? 'border border-primary-500 bg-primary-500 text-white shadow-sm'
+                                            : 'text-neutral-600 hover:bg-white hover:text-neutral-950'
+                                    }`}
                                 >
-                                    {tab.label}
-                                </span>
-                            </button>
-                        ))}
-                    </div>
+                                    <Icon name={tab.icon} size={17} />
+                                    <span className="hidden md:inline">
+                                        {tab.label}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+                    )}
 
                     <div role="tabpanel" className="mt-6">
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

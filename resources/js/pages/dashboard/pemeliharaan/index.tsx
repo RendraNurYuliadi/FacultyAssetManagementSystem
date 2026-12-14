@@ -22,6 +22,7 @@ type Complaint = MaintenanceComplaint & {
     id: string;
     status: ComplaintStatus;
     priority: ComplaintPriority;
+    sourceReturnAssetKey?: string;
 };
 
 type ComplaintResponse = {
@@ -77,10 +78,7 @@ export default function DataPemeliharaan() {
                         (complaint) => complaint.id === complaintId,
                     );
                     if (result.canManage && target) {
-                        if (
-                            isAdmin &&
-                            params.get('mode') === 'monitor'
-                        ) {
+                        if (params.get('mode') === 'monitor') {
                             openMonitorCase(target);
                         } else if (target.status === 'Diproses') {
                             openCase(target);
@@ -106,7 +104,27 @@ export default function DataPemeliharaan() {
         return () => {
             active = false;
         };
-    }, [isAdmin, reloadKey]);
+    }, [reloadKey]);
+
+    useEffect(() => {
+        if (!selected) return;
+
+        const previousOverflow = document.body.style.overflow;
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setSelected(null);
+                setMonitorOnly(false);
+            }
+        };
+
+        document.body.style.overflow = 'hidden';
+        window.addEventListener('keydown', closeOnEscape);
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener('keydown', closeOnEscape);
+        };
+    }, [selected]);
 
     const activeCases = useMemo(() => {
         const keyword = search.trim().toLowerCase();
@@ -127,6 +145,8 @@ export default function DataPemeliharaan() {
                     .includes(keyword),
         );
     }, [complaints, search]);
+    const activeCaseCount = (complaint: Complaint) =>
+        complaint.status === 'Diproses';
 
     function openCase(complaint: Complaint) {
         setSelected(complaint);
@@ -202,8 +222,7 @@ export default function DataPemeliharaan() {
     const metrics = [
         {
             label: 'Dalam Maintenance',
-            value: complaints.filter((item) => item.status === 'Diproses')
-                .length,
+            value: complaints.filter(activeCaseCount).length,
             icon: 'wrench' as const,
             description: 'Masih ditangani',
         },
@@ -211,7 +230,7 @@ export default function DataPemeliharaan() {
             label: 'Belum Dijadwalkan',
             value: complaints.filter(
                 (item) =>
-                    item.status === 'Diproses' &&
+                    activeCaseCount(item) &&
                     !item.maintenanceSchedule,
             ).length,
             icon: 'calendar' as const,
@@ -221,7 +240,7 @@ export default function DataPemeliharaan() {
             label: 'Prioritas Darurat',
             value: complaints.filter(
                 (item) =>
-                    item.status === 'Diproses' &&
+                    activeCaseCount(item) &&
                     item.priority === 'Darurat',
             ).length,
             icon: 'alert-circle' as const,
@@ -234,7 +253,7 @@ export default function DataPemeliharaan() {
             <div className="w-full min-w-0 space-y-6">
                 <AssetManagementBanner
                     title="Data Pemeliharaan."
-                    description="Pantau aset yang sedang diperbaiki setelah laporan kerusakannya disetujui."
+                    description="Pantau aset yang pengajuan pemeliharaannya telah disetujui dan sedang berstatus Maintenance."
                     contextLabel="Tindak lanjut maintenance"
                     icon="wrench"
                     statusLabel="Aset dalam pemeliharaan"
@@ -281,8 +300,8 @@ export default function DataPemeliharaan() {
                                 Daftar pekerjaan pemeliharaan
                             </h2>
                             <p className="mt-1 text-sm text-neutral-500">
-                                Kasus masuk ke sini setelah laporan disetujui
-                                dan status aset berubah menjadi Maintenance.
+                                Hanya aset yang pengajuan pemeliharaannya telah
+                                disetujui tampil di sini.
                             </p>
                         </div>
                         <input
@@ -345,6 +364,9 @@ export default function DataPemeliharaan() {
                                                 </p>
                                             </div>
                                             <div className="flex flex-wrap gap-2">
+                                                {item.status === 'Menunggu' && (
+                                                    <StatusBadge status="Menunggu" />
+                                                )}
                                                 <StatusBadge status={item.priority} />
                                             </div>
                                         </div>
@@ -385,31 +407,42 @@ export default function DataPemeliharaan() {
                                             </p>
                                         </div>
                                         <div className="mobile-compact-card-actions mt-2 flex flex-wrap justify-end gap-2 sm:mt-4">
-                                            {isAdmin ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        openMonitorCase(item)
-                                                    }
-                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50"
-                                                >
-                                                    <Icon name="eye" size={14} />
-                                                    Pantau kondisi aset
-                                                </button>
-                                            ) : null}
                                             <button
                                                 type="button"
-                                                onClick={() => openCase(item)}
-                                                className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800 transition hover:bg-green-100"
+                                                onClick={() =>
+                                                    openMonitorCase(item)
+                                                }
+                                                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50"
                                             >
-                                                <Icon
-                                                    name="refresh-cw"
-                                                    size={14}
-                                                />
-                                                {isAdmin
-                                                    ? 'Perbarui kondisi aset'
-                                                    : 'Perbarui progres'}
+                                                <Icon name="eye" size={14} />
+                                                Pantau kondisi aset
                                             </button>
+                                            {item.status === 'Diproses' ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openCase(item)}
+                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800 transition hover:bg-green-100"
+                                                >
+                                                    <Icon
+                                                        name="refresh-cw"
+                                                        size={14}
+                                                    />
+                                                    {isAdmin
+                                                        ? 'Perbarui kondisi aset'
+                                                        : 'Perbarui progres'}
+                                                </button>
+                                            ) : (
+                                                <a
+                                                    href="/dashboard/pengaduan?tab=menunggu"
+                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 transition hover:bg-amber-100"
+                                                >
+                                                    <Icon
+                                                        name="clock"
+                                                        size={14}
+                                                    />
+                                                    Buka persetujuan
+                                                </a>
+                                            )}
                                         </div>
                                     </div>
                                 </article>
@@ -434,43 +467,96 @@ export default function DataPemeliharaan() {
                 </section>
 
                 {selected && (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-6">
+                    <div
+                        className={`fixed inset-0 z-[120] flex items-center justify-center p-3 backdrop-blur-sm sm:p-6 ${
+                            monitorOnly ? 'bg-black/60' : 'bg-black/50'
+                        }`}
+                        onMouseDown={(event) => {
+                            if (
+                                monitorOnly &&
+                                event.target === event.currentTarget
+                            ) {
+                                closeCase();
+                            }
+                        }}
+                    >
                         <section
                             role="dialog"
                             aria-modal="true"
-                            aria-labelledby="maintenance-progress-title"
-                            className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+                            aria-labelledby={
+                                monitorOnly
+                                    ? 'maintenance-detail-title'
+                                    : 'maintenance-progress-title'
+                            }
+                            className={
+                                monitorOnly
+                                    ? 'flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl'
+                                    : 'max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl'
+                            }
                         >
-                            <div className="flex items-start justify-between border-b border-neutral-100 px-5 py-4">
-                                <div>
-                                    <h2
-                                        id="maintenance-progress-title"
-                                        className="text-lg font-bold text-neutral-900"
-                                    >
-                                        {monitorOnly
-                                            ? 'Pantau Kondisi Aset'
-                                            : isAdmin
-                                              ? 'Perbarui Kondisi Aset'
-                                              : 'Perbarui Pemeliharaan'}
-                                    </h2>
-                                    <p className="mt-1 text-xs text-neutral-500">
-                                        {selected.code} · {selected.assetName}
-                                    </p>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={closeCase}
-                                    className="rounded-lg px-3 py-2 text-sm text-neutral-500 hover:bg-neutral-100"
-                                >
-                                    Tutup
-                                </button>
-                            </div>
                             {monitorOnly ? (
-                                <div className="max-h-[calc(92vh-150px)] overflow-y-auto p-5">
-                                    <MaintenanceDetails complaint={selected} />
-                                </div>
+                                <>
+                                    <header className="flex shrink-0 items-center justify-between gap-4 border-b border-orange-100 bg-orange-50 px-5 py-4 sm:px-7">
+                                        <div className="min-w-0">
+                                            <p className="text-[10px] font-semibold uppercase tracking-wider text-orange-700">
+                                                Detail riwayat pemeliharaan
+                                            </p>
+                                            <h2
+                                                id="maintenance-detail-title"
+                                                className="mt-1 truncate text-lg font-bold text-neutral-950"
+                                            >
+                                                {selected.assetName}
+                                            </h2>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={closeCase}
+                                            aria-label="Tutup detail pemeliharaan"
+                                            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition hover:bg-neutral-100"
+                                        >
+                                            <Icon name="x" size={18} />
+                                        </button>
+                                    </header>
+                                    <div className="min-h-0 overflow-y-auto p-4 sm:p-6">
+                                        <MaintenanceDetails
+                                            complaint={selected}
+                                        />
+                                    </div>
+                                    <footer className="flex shrink-0 justify-end border-t border-orange-100 bg-orange-50/50 px-4 py-3 sm:px-7">
+                                        <button
+                                            type="button"
+                                            onClick={closeCase}
+                                            className="rounded-xl border border-neutral-200 px-4 py-3 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
+                                        >
+                                            Tutup
+                                        </button>
+                                    </footer>
+                                </>
                             ) : (
                                 <>
+                                    <div className="flex items-start justify-between border-b border-neutral-100 px-5 py-4">
+                                        <div>
+                                            <h2
+                                                id="maintenance-progress-title"
+                                                className="text-lg font-bold text-neutral-900"
+                                            >
+                                                {isAdmin
+                                                    ? 'Perbarui Kondisi Aset'
+                                                    : 'Perbarui Pemeliharaan'}
+                                            </h2>
+                                            <p className="mt-1 text-xs text-neutral-500">
+                                                {selected.code} ·{' '}
+                                                {selected.assetName}
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={closeCase}
+                                            className="rounded-lg px-3 py-2 text-sm text-neutral-500 hover:bg-neutral-100"
+                                        >
+                                            Tutup
+                                        </button>
+                                    </div>
                                     <div className="space-y-4 p-5">
                                         {selected.maintenanceSchedule && (
                                             <div className="rounded-xl bg-neutral-50 p-3 text-sm">
@@ -586,17 +672,6 @@ export default function DataPemeliharaan() {
                                         </button>
                                     </div>
                                 </>
-                            )}
-                            {monitorOnly && (
-                                <div className="flex justify-end border-t border-neutral-100 p-5">
-                                    <button
-                                        type="button"
-                                        onClick={closeCase}
-                                        className="rounded-xl border border-neutral-200 px-4 py-3 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
-                                    >
-                                        Tutup
-                                    </button>
-                                </div>
                             )}
                         </section>
                     </div>

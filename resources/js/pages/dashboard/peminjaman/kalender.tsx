@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import Icon from '../../../components/Icon';
@@ -28,9 +28,12 @@ export default function BorrowingCalendarPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [refreshKey, setRefreshKey] = useState(0);
+    const refreshInProgress = useRef(false);
 
-    const refresh = useCallback(async () => {
-        setLoading(true);
+    const refresh = useCallback(async (background = false) => {
+        if (refreshInProgress.current) return;
+        refreshInProgress.current = true;
+        if (!background) setLoading(true);
         setError('');
         try {
             const [assetResult, borrowingResult] = await Promise.all([
@@ -38,9 +41,11 @@ export default function BorrowingCalendarPage() {
                     role === 'peminjam'
                         ? '/api/catalog/assets'
                         : '/api/admin/assets',
+                    { cacheDurationMs: 0 },
                 ),
                 managementRequest<{ borrowings: Borrowing[] }>(
                     '/api/borrowings/calendar',
+                    { cacheDurationMs: 0 },
                 ),
             ]);
             setAssets(assetResult.assets);
@@ -48,13 +53,37 @@ export default function BorrowingCalendarPage() {
         } catch (requestError) {
             setError(managementErrorMessage(requestError));
         } finally {
-            setLoading(false);
+            refreshInProgress.current = false;
+            if (!background) setLoading(false);
         }
     }, [role]);
 
     useEffect(() => {
         void refresh();
     }, [refresh, refreshKey]);
+
+    useEffect(() => {
+        function reloadWhenVisible() {
+            if (document.visibilityState === 'visible') {
+                void refresh(true);
+            }
+        }
+
+        const interval = window.setInterval(reloadWhenVisible, 30_000);
+        window.addEventListener('focus', reloadWhenVisible);
+        window.addEventListener('fams:data-changed', reloadWhenVisible);
+        document.addEventListener('visibilitychange', reloadWhenVisible);
+
+        return () => {
+            window.clearInterval(interval);
+            window.removeEventListener('focus', reloadWhenVisible);
+            window.removeEventListener('fams:data-changed', reloadWhenVisible);
+            document.removeEventListener(
+                'visibilitychange',
+                reloadWhenVisible,
+            );
+        };
+    }, [refresh]);
 
     const bookings = useMemo(
         () => buildBookings(borrowings, assets),

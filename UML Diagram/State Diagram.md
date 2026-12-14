@@ -29,6 +29,7 @@ Gambarkan perubahan status yang memang ada di aplikasi. Buat tiga state machine 
 - `Diproses Peminjam`
 - `Dipinjam`
 - `Diproses Pengembalian`
+- `Diproses Maintenance`
 - `Maintenance`
 - `Tidak Aktif`
 
@@ -48,17 +49,22 @@ Gambarkan perubahan status yang memang ada di aplikasi. Buat tiga state machine 
 5. `Diproses Pengembalian` → `Tersedia`
    - Pemicu: Pengelola/Admin memproses QR peminjaman yang valid.
    - Guard: pemeriksaan/status valid dan kondisi aset `Baik`.
-6. Status operasional → `Maintenance`
-   - Pemicu: pengaduan diterima untuk penanganan dan jadwal pemeliharaan ditetapkan.
-   - Guard: aset tidak sedang `Maintenance`/`Tidak Aktif`; pengajuan baru hanya tersedia untuk aset berkondisi `Baik`.
-7. `Maintenance` → `Tersedia`
+6. `Tersedia` → `Diproses Maintenance`
+   - Pemicu: akun admin, pengelola, atau peminjam mengirim pengajuan pemeliharaan.
+   - Guard: aset berstatus `Tersedia` dan berkondisi `Baik`.
+7. `Diproses Maintenance` → `Maintenance`
+   - Pemicu: Admin/Pengelola menyetujui laporan dan menetapkan jadwal pemeliharaan.
+8. `Diproses Maintenance` → `Tersedia`
+   - Pemicu: Admin/Pengelola menolak pengajuan pemeliharaan.
+   - Guard: untuk kerusakan hasil scan QR, kondisi aset harus dikonfirmasi menjadi `Baik`.
+9. `Maintenance` → `Tersedia`
    - Pemicu: perbaikan diselesaikan.
    - Guard: kondisi aset telah dikonfirmasi `Baik`.
 
 ### Batas transisi
 
 - Pemrosesan QR serah terima hanya menerima status awal `Diproses Peminjam`.
-- Pemrosesan QR pengembalian hanya menerima status awal `Diproses Pengembalian`; aset rusak tidak boleh langsung menjadi `Tersedia`.
+- Pemrosesan QR pengembalian hanya menerima status awal `Diproses Pengembalian`; hasil kondisi rusak mengubah status menjadi `Diproses Maintenance` dan menunggu persetujuan, bukan langsung menjadi `Maintenance`.
 - `Tidak Aktif` adalah status nonaktif. Jangan menambah transisi keluar jika tidak sedang memodelkan fitur yang telah dikonfirmasi.
 - Jika operasi serentak mengubah status aset, API dapat menolak transisi dan meminta pengguna memuat ulang.
 
@@ -73,7 +79,7 @@ Gambarkan perubahan status yang memang ada di aplikasi. Buat tiga state machine 
 
 ### Transisi
 
-- State awal → `Menunggu` saat peminjam membuat laporan.
+- State awal → `Menunggu` saat admin, pengelola, atau peminjam membuat laporan.
 - `Menunggu` → `Diproses` saat pengelola menyetujui penanganan dan menetapkan jadwal pemeliharaan.
 - `Menunggu` → `Ditolak` saat pengelola menolak laporan.
 - `Diproses` → `Diproses` saat catatan/progres pemeliharaan diperbarui.

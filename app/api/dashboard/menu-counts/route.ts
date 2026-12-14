@@ -14,6 +14,7 @@ import {
 import { reportManagementError } from '@/lib/server/management';
 import type { ContactSubmissionDocument } from '@/lib/server/landing-content';
 import { getQrReadyBorrowings } from '@/lib/server/qr-ready-borrowings';
+import { ensureReturnMaintenanceCases } from '@/lib/server/return-maintenance';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,6 +22,7 @@ export const dynamic = 'force-dynamic';
 type ComplaintCountDocument = {
     userId: ObjectId;
     status: 'Menunggu' | 'Diproses' | 'Selesai' | 'Ditolak';
+    sourceReturnAssetKey?: string;
 };
 
 type DashboardSummary = {
@@ -71,6 +73,11 @@ async function GETHandler() {
             ensureBorrowingApprovalStatuses(borrowings),
             ensureReturnDataModel(db),
         ]);
+        if (user.role === 'admin' || user.role === 'pengelola') {
+            await ensureReturnMaintenanceCases(db, {
+                notifyManagers: true,
+            });
+        }
 
         const unreadNotificationCount = await db
             .collection<{ userId: ObjectId; status: string }>('notifications')
@@ -109,7 +116,9 @@ async function GETHandler() {
                     approvalStatus: 'Menunggu Persetujuan',
                 }),
                 complaints.countDocuments({ status: 'Menunggu' }),
-                complaints.countDocuments({ status: 'Diproses' }),
+                complaints.countDocuments({
+                    status: 'Diproses',
+                }),
                 returns.countDocuments({
                     assets: {
                         $elemMatch: {

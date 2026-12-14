@@ -81,6 +81,7 @@ const assetStatuses = [
     'Diproses Peminjam',
     'Dipinjam',
     'Diproses Pengembalian',
+    'Diproses Maintenance',
     'Maintenance',
     'Tidak Aktif',
 ] as const;
@@ -260,7 +261,7 @@ export const masterDataImportConfigurations: Record<
             },
             {
                 key: 'status',
-                header: 'Status * (Tersedia, Diproses Peminjam, Dipinjam, Diproses Pengembalian, Maintenance, Tidak Aktif)',
+                header: 'Status * (Tersedia, Diproses Peminjam, Dipinjam, Diproses Pengembalian, Diproses Maintenance, Maintenance, Tidak Aktif)',
                 width: 112,
                 choices: assetStatuses,
             },

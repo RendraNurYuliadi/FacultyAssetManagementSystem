@@ -17,6 +17,7 @@ export type AssetStatus =
     | 'Diproses Peminjam'
     | 'Dipinjam'
     | 'Diproses Pengembalian'
+    | 'Diproses Maintenance'
     | 'Maintenance'
     | 'Tidak Aktif';
 
@@ -86,6 +87,7 @@ const statuses: AssetStatus[] = [
     'Diproses Peminjam',
     'Dipinjam',
     'Diproses Pengembalian',
+    'Diproses Maintenance',
     'Maintenance',
     'Tidak Aktif',
 ];

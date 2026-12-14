@@ -10,6 +10,7 @@ import {
     type BorrowingAssetSnapshot,
     type BorrowingDocument,
 } from '@/lib/server/borrowings';
+import type { ReturnDocument } from './returns';
 
 const activeApprovalStatuses = [
     'Menunggu Persetujuan',
@@ -31,6 +32,29 @@ export type BorrowingAssetAvailability = Omit<
     totalQuantity: number;
     reservedQuantity: number;
 };
+
+function jakartaDateTime(value: Date | string | undefined) {
+    if (!value) return '';
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(date);
+    const part = (type: Intl.DateTimeFormatPartTypes) =>
+        parts.find((item) => item.type === type)?.value ?? '';
+
+    return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}:${part('second')}.${String(
+        date.getUTCMilliseconds(),
+    ).padStart(3, '0')}`;
+}
 
 export async function getBorrowingAssetAvailability(
     db: Db,
@@ -64,15 +88,15 @@ export async function getBorrowingAssetAvailability(
     ]);
 
     const rangeStart = dateRange
-        ? `${dateRange.start}T${dateRange.startTime}`
+        ? `${dateRange.start}T${dateRange.startTime}:00.000`
         : '';
     const rangeEnd = dateRange
-        ? `${dateRange.end}T${dateRange.endTime}`
+        ? `${dateRange.end}T${dateRange.endTime}:59.999`
         : '';
     const overlappingReservations = dateRange
         ? reservations.filter((reservation) => {
               const reservationStart =
-                  `${reservation.borrowDate}T${reservation.startTime || '00:00'}`;
+                  `${reservation.borrowDate}T${reservation.startTime || '00:00'}:00.000`;
               const reservationEndDate =
                   reservation.returnDate &&
                   reservation.returnDate > reservation.endDate
@@ -83,7 +107,7 @@ export async function getBorrowingAssetAvailability(
                       ? reservation.endTime || '23:59'
                       : '23:59';
               const reservationEnd =
-                  `${reservationEndDate}T${reservationEndTime}`;
+                  `${reservationEndDate}T${reservationEndTime}:59.999`;
               return (
                   reservationStart <= rangeEnd &&
                   reservationEnd >= rangeStart
@@ -91,12 +115,60 @@ export async function getBorrowingAssetAvailability(
           })
         : [];
 
+    const returnRequests = overlappingReservations.length
+        ? await db
+              .collection<ReturnDocument>('returns')
+              .find(
+                  {
+                      borrowingId: {
+                          $in: overlappingReservations.map(
+                              (reservation) => reservation._id,
+                          ),
+                      },
+                  },
+                  { projection: { borrowingId: 1, assets: 1 } },
+              )
+              .toArray()
+        : [];
+    const releasedQuantityByReservationAsset = new Map<string, number>();
+    for (const returnRequest of returnRequests) {
+        for (const returnedAsset of returnRequest.assets ?? []) {
+            const availableAt = jakartaDateTime(returnedAsset.availableAt);
+            if (
+                !returnedAsset.id ||
+                !availableAt ||
+                availableAt > rangeStart
+            ) {
+                continue;
+            }
+
+            const key = `${returnRequest.borrowingId.toString()}:${returnedAsset.id}`;
+            releasedQuantityByReservationAsset.set(
+                key,
+                (releasedQuantityByReservationAsset.get(key) ?? 0) +
+                    Math.max(0, returnedAsset.quantity),
+            );
+        }
+    }
+
     const reservedQuantity = new Map<string, number>();
     for (const reservation of overlappingReservations) {
         for (const asset of reservation.assets ?? []) {
+            const reservationAssetKey =
+                `${reservation._id.toString()}:${asset.id}`;
+            const reservedAfterReturns = Math.max(
+                0,
+                asset.quantity -
+                    (releasedQuantityByReservationAsset.get(
+                        reservationAssetKey,
+                    ) ?? 0),
+            );
+            if (reservedAfterReturns === 0) continue;
+
             reservedQuantity.set(
                 asset.id,
-                (reservedQuantity.get(asset.id) ?? 0) + asset.quantity,
+                (reservedQuantity.get(asset.id) ?? 0) +
+                    reservedAfterReturns,
             );
         }
     }

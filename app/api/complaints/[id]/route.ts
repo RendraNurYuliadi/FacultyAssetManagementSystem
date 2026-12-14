@@ -12,6 +12,10 @@ import {
     reportManagementError,
     requireBorrowingManager,
 } from '@/lib/server/management';
+import {
+    markReturnAssetAvailable,
+    rollbackReturnAssetAvailable,
+} from '@/lib/server/qr-returns';
 import type { ManagedUserDocument } from '@/lib/server/user-management';
 import type { ComplaintDocument } from '../route';
 
@@ -67,6 +71,9 @@ function displayComplaint(complaint: ComplaintDocument) {
         updatedAt: complaint.updatedAt.toISOString(),
         handler: complaint.handler,
         followUp: complaint.followUp,
+        ...(complaint.sourceReturnAssetKey
+            ? { sourceReturnAssetKey: complaint.sourceReturnAssetKey }
+            : {}),
         maintenanceSchedule: complaint.maintenanceSchedule
             ? {
                   startDate:
@@ -196,7 +203,15 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         if (!complaint) {
             return errorResponse('Pengaduan tidak ditemukan.', 404);
         }
-
+        if (
+            complaint.sourceReturnAssetKey &&
+            status === 'Ditolak' &&
+            condition !== 'Baik'
+        ) {
+            return errorResponse(
+                'Kondisi aset wajib dikonfirmasi menjadi Baik sebelum pengajuan QR ditolak.',
+            );
+        }
         const allowedTransition =
             (complaint.status === 'Menunggu' &&
                 (status === 'Diproses' || status === 'Ditolak')) ||
@@ -218,6 +233,7 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
 
         let nextAssetStatus: AssetStatus | null = null;
         let nextAssetCondition: AssetCondition = asset.condition;
+        const isReturnDamageCase = Boolean(complaint.sourceReturnAssetKey);
         const isStartingMaintenance =
             complaint.status === 'Menunggu' && status === 'Diproses';
         const updatingProgress =
@@ -225,9 +241,40 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         let nextMaintenanceSchedule:
             | ComplaintDocument['maintenanceSchedule']
             | undefined;
-        if (isStartingMaintenance) {
+        if (status === 'Ditolak') {
+            const allowedRejectionStatuses = isReturnDamageCase
+                ? [
+                      'Diproses Maintenance',
+                      'Diproses Pengembalian',
+                      'Maintenance',
+                      'Tersedia',
+                  ]
+                : ['Diproses Maintenance', 'Tersedia'];
+            if (!allowedRejectionStatuses.includes(asset.status)) {
+                return errorResponse(
+                    'Status aset berubah sebelum pengajuan ditolak. Muat ulang data sebelum mencoba lagi.',
+                    409,
+                );
+            }
+            nextAssetStatus = 'Tersedia';
+            if (isReturnDamageCase) {
+                if (condition !== 'Baik') {
+                    return errorResponse(
+                        'Kondisi aset wajib dikonfirmasi menjadi Baik sebelum pengajuan QR ditolak.',
+                    );
+                }
+                nextAssetCondition = 'Baik';
+            }
+        } else if (isStartingMaintenance) {
+            const allowedMaintenanceStartStatuses = isReturnDamageCase
+                ? [
+                      'Diproses Maintenance',
+                      'Diproses Pengembalian',
+                      'Maintenance',
+                  ]
+                : ['Diproses Maintenance', 'Tersedia'];
             if (
-                asset.status === 'Maintenance' ||
+                !allowedMaintenanceStartStatuses.includes(asset.status) ||
                 asset.status === 'Tidak Aktif'
             ) {
                 return errorResponse(
@@ -307,7 +354,15 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         const event: ComplaintHistoryEvent = {
             status,
             action,
-            note: [followUp, scheduleNote].filter(Boolean).join(' · '),
+            note: [
+                followUp,
+                scheduleNote,
+                status === 'Ditolak' && isReturnDamageCase
+                    ? `Kondisi aset ditetapkan menjadi ${nextAssetCondition}.`
+                    : '',
+            ]
+                .filter(Boolean)
+                .join(' · '),
             actorId: new ObjectId(access.user.id),
             actorName,
             createdAt: now,
@@ -361,6 +416,75 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
                 );
             }
         };
+        const releasesQrAsset =
+            isReturnDamageCase &&
+            (status === 'Ditolak' || status === 'Selesai');
+        let returnAvailabilityChanged = false;
+        const rollbackReturnAvailability = async () => {
+            if (
+                !returnAvailabilityChanged ||
+                !complaint.sourceReturnAssetKey
+            ) {
+                return;
+            }
+            const rolledBack = await rollbackReturnAssetAvailable(
+                db,
+                complaint.sourceReturnAssetKey,
+                now,
+                new ObjectId(access.user.id),
+            );
+            if (!rolledBack) {
+                throw new Error(
+                    'Waktu ketersediaan aset pada pengembalian tidak dapat dipulihkan.',
+                );
+            }
+        };
+        const rollbackDecisionState = async (originalError?: unknown) => {
+            const rollbackErrors: unknown[] = [];
+            try {
+                await rollbackReturnAvailability();
+            } catch (error) {
+                rollbackErrors.push(error);
+            }
+            try {
+                await rollbackAsset();
+            } catch (error) {
+                rollbackErrors.push(error);
+            }
+            if (rollbackErrors.length) {
+                throw new Error(
+                    'Keputusan pengaduan gagal dan sebagian data tidak dapat dipulihkan.',
+                    {
+                        cause: new AggregateError(
+                            originalError === undefined
+                                ? rollbackErrors
+                                : [originalError, ...rollbackErrors],
+                        ),
+                    },
+                );
+            }
+        };
+        if (releasesQrAsset && complaint.sourceReturnAssetKey) {
+            try {
+                const markedAvailable = await markReturnAssetAvailable(
+                    db,
+                    complaint.sourceReturnAssetKey,
+                    now,
+                    new ObjectId(access.user.id),
+                );
+                if (!markedAvailable) {
+                    await rollbackAsset();
+                    return errorResponse(
+                        'Waktu ketersediaan pengembalian sudah berubah. Muat ulang data sebelum mencoba lagi.',
+                        409,
+                    );
+                }
+                returnAvailabilityChanged = true;
+            } catch (error) {
+                await rollbackDecisionState(error);
+                throw error;
+            }
+        }
         let result;
         try {
             result = await complaints.updateOne(
@@ -379,11 +503,11 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
                 },
             );
         } catch (error) {
-            await rollbackAsset();
+            await rollbackDecisionState(error);
             throw error;
         }
         if (result.modifiedCount !== 1) {
-            await rollbackAsset();
+            await rollbackDecisionState();
             return errorResponse(
                 'Pengaduan sudah berubah. Muat ulang data sebelum mencoba lagi.',
                 409,

@@ -3,12 +3,6 @@ import type { DashboardMenuItem } from '../../types/dashboard';
 
 export const dashboardMenu: DashboardMenuItem[] = [
     {
-        title: 'Overview',
-        href: '/dashboard/overview',
-        icon: 'workflow',
-        section: 'main',
-    },
-    {
         title: 'Dashboard',
         href: '/dashboard',
         icon: 'chart',
@@ -78,7 +72,7 @@ export const dashboardMenu: DashboardMenuItem[] = [
         section: 'operations',
         children: [
             {
-                title: 'Peminjaman',
+                title: 'Ajukan Peminjaman',
                 href: '/dashboard/peminjaman',
                 icon: 'file-text',
             },
@@ -101,7 +95,7 @@ export const dashboardMenu: DashboardMenuItem[] = [
         section: 'operations',
         children: [
             {
-                title: 'Pengembalian',
+                title: 'Ajukan Pengembalian',
                 href: '/dashboard/pengembalian',
                 icon: 'file-check',
             },
@@ -124,13 +118,13 @@ export const dashboardMenu: DashboardMenuItem[] = [
         section: 'operations',
     },
     {
-        title: 'Pengaduan Pemeliharaan',
+        title: 'Pemeliharaan',
         href: '/dashboard/pengaduan',
         icon: 'wrench',
         section: 'operations',
         children: [
             {
-                title: 'Laporan Kerusakan',
+                title: 'Ajukan Pemeliharaan',
                 href: '/dashboard/pengaduan',
                 icon: 'alert-circle',
             },
@@ -178,6 +172,12 @@ export const dashboardMenu: DashboardMenuItem[] = [
 
 export const settingsMenu: DashboardMenuItem[] = [
     {
+        title: 'Setting',
+        href: '/dashboard/setting',
+        icon: 'settings',
+        section: 'settings',
+    },
+    {
         title: 'Landing Page',
         href: '/',
         icon: 'external',
@@ -186,14 +186,27 @@ export const settingsMenu: DashboardMenuItem[] = [
     {
         title: 'Panduan Pengguna',
         href: '/dashboard/pengaturan',
-        icon: 'wrench',
+        icon: 'book',
         section: 'settings',
         children: [
             {
-                title: 'Panduan Penggunaan',
+                title: 'Manual Book',
                 href: '/dashboard/pengaturan',
                 icon: 'book',
             },
+            {
+                title: 'Overview',
+                href: '/dashboard/overview',
+                icon: 'workflow',
+            },
+        ],
+    },
+    {
+        title: 'Konten Landing Page',
+        href: '/dashboard/pengaturan',
+        icon: 'layers',
+        section: 'settings',
+        children: [
             {
                 title: 'Pesan Kontak',
                 href: '/dashboard/pengaturan/pesan-kontak',

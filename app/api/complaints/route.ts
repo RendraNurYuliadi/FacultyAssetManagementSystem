@@ -11,6 +11,7 @@ import {
 } from '@/lib/server/assets';
 import { getDb } from '@/lib/server/db';
 import { reportManagementError } from '@/lib/server/management';
+import { ensureReturnMaintenanceCases } from '@/lib/server/return-maintenance';
 import {
     displayManagedUser,
     type ManagedUserDocument,
@@ -64,6 +65,7 @@ export type ComplaintDocument = {
     updatedAt: Date;
     handler: string;
     followUp: string;
+    sourceReturnAssetKey?: string;
     maintenanceSchedule?: MaintenanceScheduleDocument;
     history: ComplaintHistoryEvent[];
 };
@@ -138,6 +140,9 @@ function displayComplaint(
         updatedAt: toIso(complaint.updatedAt),
         handler: complaint.handler,
         followUp: complaint.followUp,
+        ...(complaint.sourceReturnAssetKey
+            ? { sourceReturnAssetKey: complaint.sourceReturnAssetKey }
+            : {}),
         maintenanceSchedule: complaint.maintenanceSchedule
             ? {
                   startDate:
@@ -173,7 +178,7 @@ function complaintCode() {
         .toUpperCase()}`;
 }
 
-async function GETHandler(_request: Request) {
+async function GETHandler(request: Request) {
     try {
         const user = await getSessionUser();
         if (!user || !ObjectId.isValid(user.id)) {
@@ -186,13 +191,18 @@ async function GETHandler(_request: Request) {
         const db = await getDb();
         await ensureAssetDataModel(db);
         const manager = isManager(user.role);
+        await ensureReturnMaintenanceCases(db, {
+            notifyManagers: true,
+        });
+        const mineOnly =
+            new URL(request.url).searchParams.get('scope') === 'mine';
         const userId = new ObjectId(user.id);
         const complaintCollection =
             db.collection<ComplaintDocument>('complaints');
         await ensureComplaintPriorities(complaintCollection);
         const [complaints, assetDocuments] = await Promise.all([
             complaintCollection
-                .find(manager ? {} : { userId })
+                .find(mineOnly ? { userId } : {})
                 .sort({ reportedAt: -1 })
                 .toArray(),
             db.collection<AssetDocument>('assets').find({}).toArray(),
@@ -258,8 +268,7 @@ async function GETHandler(_request: Request) {
                 .filter(
                     (asset) =>
                         asset.condition === 'Baik' &&
-                        asset.status !== 'Maintenance' &&
-                        asset.status !== 'Tidak Aktif',
+                        asset.status === 'Tersedia',
                 )
                 .map((asset) => ({
                     id: asset.id,
@@ -356,11 +365,10 @@ async function POSTHandler(request: Request) {
         }
         if (
             asset.condition !== 'Baik' ||
-            asset.status === 'Maintenance' ||
-            asset.status === 'Tidak Aktif'
+            asset.status !== 'Tersedia'
         ) {
             return errorResponse(
-                'Laporan hanya dapat dibuat untuk aset berkondisi Baik yang bukan Maintenance atau Tidak Aktif.',
+                'Pengajuan pemeliharaan hanya dapat dibuat untuk aset berkondisi Baik dan berstatus Tersedia.',
                 409,
             );
         }
@@ -410,14 +418,61 @@ async function POSTHandler(request: Request) {
                 {
                     status: 'Menunggu',
                     action: 'Laporan dibuat',
-                    note: 'Laporan kerusakan diterima dan menunggu pemeriksaan pengelola.',
+                    note: 'Laporan kerusakan diterima dan menunggu pemeriksaan administrator atau pengelola.',
                     actorId: new ObjectId(user.id),
                     actorName: reporter.name || user.name,
                     createdAt: now,
                 },
             ],
         };
-        await collection.insertOne(complaint);
+        const claimedAsset = await db
+            .collection<AssetDocument>('assets')
+            .updateOne(
+                {
+                    _id: asset._id,
+                    status: 'Tersedia',
+                    condition: 'Baik',
+                },
+                {
+                    $set: {
+                        status: 'Diproses Maintenance',
+                        updatedAt: now,
+                    },
+                },
+            );
+        if (claimedAsset.modifiedCount !== 1) {
+            return errorResponse(
+                'Status aset berubah. Muat ulang data dan pilih aset yang masih Tersedia.',
+                409,
+            );
+        }
+
+        try {
+            await collection.insertOne(complaint);
+        } catch (error) {
+            const rollback = await db
+                .collection<AssetDocument>('assets')
+                .updateOne(
+                    {
+                        _id: asset._id,
+                        status: 'Diproses Maintenance',
+                        updatedAt: now,
+                    },
+                    {
+                        $set: {
+                            status: 'Tersedia',
+                            updatedAt: new Date(),
+                        },
+                    },
+                );
+            if (rollback.modifiedCount !== 1) {
+                throw new Error(
+                    'Pengajuan gagal disimpan dan status aset tidak dapat dipulihkan.',
+                    { cause: error },
+                );
+            }
+            throw error;
+        }
 
         return NextResponse.json(
             {

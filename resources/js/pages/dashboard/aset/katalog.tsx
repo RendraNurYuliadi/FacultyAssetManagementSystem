@@ -19,12 +19,14 @@ import MaintenanceDetails, {
 } from '../../../components/dashboard/MaintenanceDetails';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
 import StatusFilterSelect from '../../../components/dashboard/StatusFilterSelect';
+import AssetStatusHelp from '../../../components/dashboard/AssetStatusHelp';
 import ResponsiveIconSelect from '../../../components/dashboard/ResponsiveIconSelect';
 import ModalImageGallery from '../../../components/ModalImageGallery';
 import {
     managementErrorMessage,
     managementRequest,
 } from '../../../lib/management-client';
+import { getStatusLabel } from '../../../lib/status-colors';
 import {
     CARD_GRID_PAGE_SIZE,
     getAdaptiveAssetCardClass,
@@ -39,6 +41,7 @@ type AssetStatus =
     | 'Diproses Peminjam'
     | 'Dipinjam'
     | 'Diproses Pengembalian'
+    | 'Diproses Maintenance'
     | 'Maintenance'
     | 'Tidak Aktif';
 
@@ -415,31 +418,39 @@ export default function KatalogAset() {
                                     <option value="Barang">Barang</option>
                                     <option value="Ruangan">Ruangan</option>
                                 </ResponsiveIconSelect>
-                                <StatusFilterSelect
-                                    value={statusFilter}
-                                    onChange={(value) => {
-                                        setStatusFilter(value);
-                                        setPage(1);
-                                    }}
-                                    className="asset-catalog-filter-control rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
-                                    allValue="Semua"
-                                    ariaLabel="Filter status ketersediaan"
-                                    mobileOnly
-                                >
-                                    <option value="Semua">
-                                        Semua Status Ketersediaan
-                                    </option>
-                                    <option value="Tersedia">Tersedia</option>
-                                    <option value="Diproses Peminjam">
-                                        Diproses Peminjam
-                                    </option>
-                                    <option value="Dipinjam">Dipinjam</option>
-                                    <option value="Diproses Pengembalian">
-                                        Diproses Pengembalian
-                                    </option>
-                                    <option value="Maintenance">Maintenance</option>
-                                    <option value="Tidak Aktif">Tidak Aktif</option>
-                                </StatusFilterSelect>
+                                <div className="flex items-center gap-2">
+                                    <StatusFilterSelect
+                                        value={statusFilter}
+                                        onChange={(value) => {
+                                            setStatusFilter(value);
+                                            setPage(1);
+                                        }}
+                                        className="asset-catalog-filter-control rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
+                                        allValue="Semua"
+                                        ariaLabel="Filter status ketersediaan"
+                                        mobileOnly
+                                    >
+                                        <option value="Semua">
+                                            Semua Status Ketersediaan
+                                        </option>
+                                        <option value="Tersedia">Tersedia</option>
+                                        <option value="Diproses Peminjam">
+                                            {getStatusLabel('Diproses Peminjam')}
+                                        </option>
+                                        <option value="Dipinjam">Dipinjam</option>
+                                        <option value="Diproses Pengembalian">
+                                            {getStatusLabel('Diproses Pengembalian')}
+                                        </option>
+                                        <option value="Diproses Maintenance">
+                                            {getStatusLabel('Diproses Maintenance')}
+                                        </option>
+                                        <option value="Maintenance">
+                                            {getStatusLabel('Maintenance')}
+                                        </option>
+                                        <option value="Tidak Aktif">Tidak Aktif</option>
+                                    </StatusFilterSelect>
+                                    <AssetStatusHelp compact />
+                                </div>
                                 <button
                                     type="button"
                                     aria-label="Reset filter katalog aset"
@@ -530,31 +541,39 @@ export default function KatalogAset() {
                                 </select>
                             </label>
 
-                            <StatusFilterSelect
-                                value={statusFilter}
-                                onChange={(value) => {
-                                    setStatusFilter(value);
-                                    setPage(1);
-                                }}
-                                className="asset-catalog-filter-control rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
-                                allValue="Semua"
-                                ariaLabel="Filter status ketersediaan"
-                                compactOnMobile
-                            >
-                                <option value="Semua">
-                                    Semua Status Ketersediaan
-                                </option>
-                                <option value="Tersedia">Tersedia</option>
-                                <option value="Diproses Peminjam">
-                                    Diproses Peminjam
-                                </option>
-                                <option value="Dipinjam">Dipinjam</option>
-                                <option value="Diproses Pengembalian">
-                                    Diproses Pengembalian
-                                </option>
-                                <option value="Maintenance">Maintenance</option>
-                                <option value="Tidak Aktif">Tidak Aktif</option>
-                            </StatusFilterSelect>
+                            <div className="flex items-center gap-2">
+                                <StatusFilterSelect
+                                    value={statusFilter}
+                                    onChange={(value) => {
+                                        setStatusFilter(value);
+                                        setPage(1);
+                                    }}
+                                    className="asset-catalog-filter-control rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 outline-none focus:border-neutral-500"
+                                    allValue="Semua"
+                                    ariaLabel="Filter status ketersediaan"
+                                    compactOnMobile
+                                >
+                                    <option value="Semua">
+                                        Semua Status Ketersediaan
+                                    </option>
+                                    <option value="Tersedia">Tersedia</option>
+                                    <option value="Diproses Peminjam">
+                                        {getStatusLabel('Diproses Peminjam')}
+                                    </option>
+                                    <option value="Dipinjam">Dipinjam</option>
+                                    <option value="Diproses Pengembalian">
+                                        {getStatusLabel('Diproses Pengembalian')}
+                                    </option>
+                                    <option value="Diproses Maintenance">
+                                        {getStatusLabel('Diproses Maintenance')}
+                                    </option>
+                                    <option value="Maintenance">
+                                        {getStatusLabel('Maintenance')}
+                                    </option>
+                                    <option value="Tidak Aktif">Tidak Aktif</option>
+                                </StatusFilterSelect>
+                                <AssetStatusHelp compact />
+                            </div>
 
                             <button
                                 type="button"

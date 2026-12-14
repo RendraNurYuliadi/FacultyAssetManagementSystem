@@ -12,6 +12,7 @@ const borrowerPaths = new Set([
     '/dashboard/pengaduan',
     '/dashboard/pengaduan/riwayat',
     '/dashboard/notifikasi',
+    '/dashboard/pengaturan',
     '/dashboard/pengaturan/profil',
 ]);
 

@@ -45,6 +45,7 @@ import ArticleLibrary from '../pages/dashboard/artikel';
 import LandingFAQs from '../pages/dashboard/pengaturan/faq';
 import LandingTestimonials from '../pages/dashboard/pengaturan/testimoni';
 import EmailSubscribers from '../pages/dashboard/pengaturan/subscriber';
+import AssetDataSettings from '../pages/dashboard/setting';
 import TestimonialSubmission from '../pages/dashboard/pengembalian/testimoni';
 import Notifications from '../pages/dashboard/notifikasi';
 import ActivityLogs from '../pages/dashboard/log-aktivitas';
@@ -116,7 +117,7 @@ const pages: Record<string, ComponentType<PageProps>> = {
     '/dashboard/laporan/organisasi': reportPage('organizations'),
     '/dashboard/laporan/lokasi': reportPage('locations'),
     '/dashboard/pengaturan': ({ title }) => (
-        <Placeholder title={title ?? 'Pengaturan Sistem'} />
+        <Placeholder title={title ?? 'Manual Book'} />
     ),
     '/dashboard/pengaturan/profil': Profile,
     '/dashboard/pengaturan/pesan-kontak': ContactSubmissions,
@@ -124,6 +125,7 @@ const pages: Record<string, ComponentType<PageProps>> = {
     '/dashboard/pengaturan/faq': LandingFAQs,
     '/dashboard/pengaturan/testimoni': LandingTestimonials,
     '/dashboard/pengaturan/subscriber': EmailSubscribers,
+    '/dashboard/setting': AssetDataSettings,
     '/dashboard/notifikasi': Notifications,
     '/dashboard/log-aktivitas': ActivityLogs,
 };
@@ -138,13 +140,14 @@ const placeholderTitles: Record<string, string> = {
     '/dashboard/laporan/pengguna': 'Laporan Pengguna',
     '/dashboard/laporan/organisasi': 'Laporan Organisasi',
     '/dashboard/laporan/lokasi': 'Laporan Lokasi',
-    '/dashboard/pengaturan': 'Pengaturan Sistem',
+    '/dashboard/pengaturan': 'Manual Book',
     '/dashboard/pengaturan/profil': 'Profil Saya',
     '/dashboard/pengaturan/pesan-kontak': 'Pesan Kontak',
     '/dashboard/pengaturan/artikel': 'Kelola Artikel',
     '/dashboard/pengaturan/faq': 'Kelola FAQ',
     '/dashboard/pengaturan/testimoni': 'Kelola Testimoni',
     '/dashboard/pengaturan/subscriber': 'Email Subscriber',
+    '/dashboard/setting': 'Setting',
     '/dashboard/notifikasi': 'Notifikasi',
     '/dashboard/log-aktivitas': 'Log Aktivitas',
 };

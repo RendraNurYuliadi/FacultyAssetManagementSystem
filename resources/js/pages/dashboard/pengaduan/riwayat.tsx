@@ -434,24 +434,15 @@ export default function PengaduanRiwayat() {
                             />
                         </div>
                         {canManage &&
-                            (isAdmin ||
-                                selectedComplaint.status === 'Diproses') && (
+                            !isAdmin &&
+                            selectedComplaint.status === 'Diproses' && (
                                 <footer className="flex shrink-0 justify-end border-t border-orange-100 bg-orange-50/50 px-4 py-3 sm:px-7">
                                     <Link
-                                        href={`/dashboard/pemeliharaan?complaintId=${encodeURIComponent(selectedComplaint.id)}${isAdmin ? '&mode=monitor' : ''}`}
+                                        href={`/dashboard/pemeliharaan?complaintId=${encodeURIComponent(selectedComplaint.id)}`}
                                         className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-green-300 bg-green-50 px-5 py-2.5 text-sm font-semibold text-green-800 transition hover:border-green-400 hover:bg-green-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
                                     >
-                                        <Icon
-                                            name={
-                                                isAdmin
-                                                    ? 'eye'
-                                                    : 'refresh-cw'
-                                            }
-                                            size={16}
-                                        />
-                                        {isAdmin
-                                            ? 'Pantau kondisi aset'
-                                            : 'Perbarui progres'}
+                                        <Icon name="refresh-cw" size={16} />
+                                        Perbarui progres
                                     </Link>
                                 </footer>
                             )}

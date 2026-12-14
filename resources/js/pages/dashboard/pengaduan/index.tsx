@@ -68,6 +68,7 @@ type Complaint = {
     updatedAt: string;
     handler: string;
     followUp: string;
+    sourceReturnAssetKey?: string;
     maintenanceSchedule?: MaintenanceSchedule | null;
     history: ComplaintEvent[];
 };
@@ -319,6 +320,8 @@ export default function PengaduanIndex() {
     const [selectedComplaint, setSelectedComplaint] =
         useState<Complaint | null>(null);
     const [reviewNote, setReviewNote] = useState('');
+    const [rejectionCondition, setRejectionCondition] =
+        useState<AssetCondition | ''>('');
     const [schedule, setSchedule] = useState<ScheduleForm>({
         startDate: localDateOffset(1),
         endDate: localDateOffset(1),
@@ -330,6 +333,15 @@ export default function PengaduanIndex() {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
+
+    useEffect(() => {
+        const requestedTab = new URLSearchParams(window.location.search).get(
+            'tab',
+        );
+        if (requestedTab === 'menunggu') {
+            setActiveTab('menunggu');
+        }
+    }, []);
 
     useEffect(() => {
         let active = true;
@@ -384,8 +396,7 @@ export default function PengaduanIndex() {
             assets.filter(
                 (asset) =>
                     asset.condition === 'Baik' &&
-                    asset.status !== 'Maintenance' &&
-                    asset.status !== 'Tidak Aktif' &&
+                    asset.status === 'Tersedia' &&
                     !activeAssetIds.has(asset.id),
             ),
         [assets, activeAssetIds],
@@ -395,7 +406,10 @@ export default function PengaduanIndex() {
         [complaints],
     );
     const maintenanceComplaints = useMemo(
-        () => complaints.filter((complaint) => complaint.status === 'Diproses'),
+        () =>
+            complaints.filter(
+                (complaint) => complaint.status === 'Diproses',
+            ),
         [complaints],
     );
     const keyword = search.trim().toLowerCase();
@@ -476,13 +490,13 @@ export default function PengaduanIndex() {
             label: 'Maintenance',
             value: maintenanceComplaints.length,
             icon: 'wrench' as const,
-            description: 'Sedang ditangani',
+            description: 'Aset berstatus Maintenance',
         },
         {
             label: 'Aset dapat dilaporkan',
             value: reportableAssets.length,
             icon: 'alert-circle' as const,
-            description: 'Kondisi baik, bukan Maintenance atau Tidak Aktif',
+            description: 'Kondisi baik dan status Tersedia',
         },
     ];
 
@@ -523,6 +537,13 @@ export default function PengaduanIndex() {
                 result.complaint,
                 ...previous,
             ]);
+            setAssets((previous) =>
+                previous.map((asset) =>
+                    asset.id === result.complaint.assetId
+                        ? { ...asset, status: 'Diproses Maintenance' }
+                        : asset,
+                ),
+            );
             closeReportForm();
             setActiveTab('menunggu');
             setSearch('');
@@ -540,6 +561,7 @@ export default function PengaduanIndex() {
     function openComplaint(complaint: Complaint) {
         setSelectedComplaint(complaint);
         setReviewNote('');
+        setRejectionCondition('');
         setSchedule({
             startDate:
                 complaint.maintenanceSchedule?.startDate ??
@@ -563,6 +585,16 @@ export default function PengaduanIndex() {
         if (!selectedComplaint) return;
         if (reviewNote.trim().length < 5) {
             setError('Catatan keputusan minimal 5 karakter.');
+            return;
+        }
+        if (
+            status === 'Ditolak' &&
+            selectedComplaint.sourceReturnAssetKey &&
+            rejectionCondition !== 'Baik'
+        ) {
+            setError(
+                'Konfirmasikan kondisi aset menjadi Baik sebelum pengajuan QR ditolak.',
+            );
             return;
         }
         if (
@@ -594,6 +626,10 @@ export default function PengaduanIndex() {
                     body: JSON.stringify({
                         status,
                         followUp: reviewNote,
+                        ...(status === 'Ditolak' &&
+                        selectedComplaint.sourceReturnAssetKey
+                            ? { condition: rejectionCondition }
+                            : {}),
                         ...(status === 'Diproses'
                             ? { maintenanceSchedule: schedule }
                             : {}),
@@ -619,8 +655,23 @@ export default function PengaduanIndex() {
                     `${result.complaint.assetName} disetujui. Status aset menjadi Maintenance dan jadwal sudah tersimpan.`,
                 );
             } else {
+                setAssets((previous) =>
+                    previous.map((asset) =>
+                        asset.id === result.complaint.assetId
+                            ? {
+                                  ...asset,
+                                  status: 'Tersedia',
+                                  ...(selectedComplaint.sourceReturnAssetKey
+                                      ? { condition: 'Baik' as const }
+                                      : {}),
+                              }
+                            : asset,
+                    ),
+                );
                 setNotice(
-                    `Pengajuan ${result.complaint.code} ditolak dengan catatan.`,
+                    selectedComplaint.sourceReturnAssetKey
+                        ? `Pengajuan ${result.complaint.code} ditolak. Kondisi aset ditetapkan Baik dan statusnya Tersedia.`
+                        : `Pengajuan ${result.complaint.code} ditolak dengan catatan.`,
                 );
             }
             setSelectedComplaint(null);
@@ -657,7 +708,7 @@ export default function PengaduanIndex() {
             <div className="w-full min-w-0 space-y-6">
                 <AssetManagementBanner
                     title="Laporan Kerusakan."
-                    description="Ajukan kerusakan aset dan ikuti proses persetujuan, pemeliharaan, hingga status aset terkini."
+                    description="Lihat seluruh laporan dari semua akun, ajukan kerusakan aset, dan ikuti proses persetujuan hingga pemeliharaan."
                     contextLabel="Alur pengajuan aset"
                     icon="wrench"
                     statusLabel="Pengajuan dan tindak lanjut"
@@ -747,7 +798,7 @@ export default function PengaduanIndex() {
                             </h2>
                             <p className="mt-1 text-sm text-neutral-500">
                                 {activeTab === 'laporkan'
-                                    ? 'Aset berkondisi Baik yang bukan Maintenance atau Tidak Aktif dapat dilaporkan.'
+                                    ? 'Hanya aset berkondisi Baik dan berstatus Tersedia yang dapat diajukan.'
                                     : activeTab === 'menunggu'
                                       ? canManage
                                           ? 'Periksa detail dan jadwal sebelum menyetujui pengajuan.'
@@ -799,7 +850,7 @@ export default function PengaduanIndex() {
                             <EmptyState
                                 icon="check-circle"
                                 title="Tidak ada aset yang dapat dilaporkan"
-                                description="Tab ini menampilkan aset berkondisi Baik selain aset Maintenance atau Tidak Aktif."
+                                description="Tab ini hanya menampilkan aset berkondisi Baik dan berstatus Tersedia."
                             />
                         )
                     ) : activeTab === 'menunggu' ? (
@@ -1173,9 +1224,9 @@ export default function PengaduanIndex() {
                                                 Persetujuan dan jadwal
                                             </h3>
                                             <p className="mt-1 text-xs leading-5 text-neutral-500">
-                                                Saat disetujui, aset otomatis
-                                                berstatus Maintenance dan
-                                                jadwal tersimpan.
+                                                {selectedComplaint.sourceReturnAssetKey
+                                                    ? 'Aset hasil scan QR berstatus Diproses Maintenance. Jika disetujui, aset menjadi Maintenance; jika ditolak, konfirmasikan kondisi Baik agar aset dapat kembali Tersedia.'
+                                                    : 'Aset berstatus Diproses Maintenance. Jika disetujui, statusnya menjadi Maintenance; jika ditolak, statusnya kembali Tersedia.'}
                                             </p>
                                         </div>
                                         <div className="grid gap-3 sm:grid-cols-2">
@@ -1290,6 +1341,35 @@ export default function PengaduanIndex() {
                                                 />
                                             </label>
                                         </div>
+                                        {selectedComplaint.sourceReturnAssetKey && (
+                                            <label className="block space-y-2 text-sm font-medium text-neutral-700">
+                                                Kondisi aset jika ditolak
+                                                <select
+                                                    value={rejectionCondition}
+                                                    onChange={(event) => {
+                                                        const value =
+                                                            event.target.value;
+                                                        setRejectionCondition(
+                                                            value === 'Baik' ||
+                                                                value ===
+                                                                    'Rusak Ringan' ||
+                                                                value ===
+                                                                    'Rusak Berat'
+                                                                ? value
+                                                                : '',
+                                                        );
+                                                    }}
+                                                    className={inputClass}
+                                                >
+                                                    <option value="">
+                                                        Pilih kondisi aset
+                                                    </option>
+                                                    <option value="Baik">
+                                                        Baik (wajib)
+                                                    </option>
+                                                </select>
+                                            </label>
+                                        )}
                                         <label className="block space-y-2 text-sm font-medium text-neutral-700">
                                             Catatan jadwal
                                             <input
@@ -1342,7 +1422,12 @@ export default function PengaduanIndex() {
                                                 disabled={
                                                     saving ||
                                                     reviewNote.trim().length <
-                                                        5
+                                                        5 ||
+                                                    (Boolean(
+                                                        selectedComplaint.sourceReturnAssetKey,
+                                                    ) &&
+                                                        rejectionCondition !==
+                                                            'Baik')
                                                 }
                                                 className="rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-700 disabled:opacity-50"
                                             >

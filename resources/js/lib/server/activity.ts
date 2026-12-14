@@ -350,9 +350,53 @@ export async function createMutationNotifications(
         return;
     }
 
-    const content = notificationContent(path, method, actor);
-    const { publicDescription, ...notificationData } = content;
     const db = await getDb();
+    const qrScanCutoff = new Date(Date.now() - 60_000);
+    const scannedReturnRequests =
+        path === '/api/borrowings/qr-scan' &&
+        method === 'POST' &&
+        (actor.role === 'admin' || actor.role === 'pengelola')
+            ? await db
+                  .collection<ReturnDocument>('returns')
+                  .find({
+                      updatedAt: { $gte: qrScanCutoff },
+                      assets: {
+                          $elemMatch: {
+                              qrProcessedBy: new ObjectId(actor.id),
+                              qrProcessedAt: { $gte: qrScanCutoff },
+                          },
+                      },
+                  })
+                  .toArray()
+            : [];
+    const maintenanceAssets = scannedReturnRequests.flatMap(
+        (returnRequest) =>
+            returnRequest.assets
+                .filter(
+                    (asset) =>
+                        asset.qrProcessedBy?.toString() === actor.id &&
+                        asset.qrProcessedAt &&
+                        asset.inspectionCondition &&
+                        asset.inspectionCondition !== 'Baik',
+                )
+                .map(
+                    (asset) =>
+                        `${asset.name || asset.code} (${asset.inspectionCondition}) · ${returnRequest.code}`,
+                ),
+    );
+    const content = maintenanceAssets.length
+        ? {
+              title: 'Kerusakan aset menunggu persetujuan',
+              description:
+                  `Hasil scan QR pengembalian mencatat ${maintenanceAssets.join(', ')}. ` +
+                  'Status aset menjadi Diproses Maintenance sampai disetujui di Laporan Kerusakan.',
+              publicDescription:
+                  `Hasil scan QR pengembalian mencatat ${maintenanceAssets.join(', ')}. ` +
+                  'Status aset menjadi Diproses Maintenance sampai disetujui di Laporan Kerusakan.',
+              severity: 'warning' as const,
+          }
+        : notificationContent(path, method, actor);
+    const { publicDescription, ...notificationData } = content;
     const managerNotificationPaths = [
         '/api/borrowings',
         '/api/returns',
@@ -376,7 +420,9 @@ export async function createMutationNotifications(
         .toArray();
 
     const createdAt = new Date();
-    const pathForNotification = notificationDestination(path);
+    const pathForNotification = maintenanceAssets.length
+        ? '/dashboard/pengaduan?tab=menunggu'
+        : notificationDestination(path);
     const notificationCollection =
         db.collection<UserNotification>('notifications');
     const notifications: UserNotification[] = users.map((user) => {
@@ -644,21 +690,7 @@ export async function createMutationNotifications(
         method === 'POST' &&
         (actor.role === 'admin' || actor.role === 'pengelola')
     ) {
-        const recentCutoff = new Date(Date.now() - 60_000);
-        const completedReturns = await db
-            .collection<ReturnDocument>('returns')
-            .find({
-                updatedAt: { $gte: recentCutoff },
-                assets: {
-                    $elemMatch: {
-                        qrProcessedBy: new ObjectId(actor.id),
-                        qrProcessedAt: { $gte: recentCutoff },
-                    },
-                },
-            })
-            .toArray();
-
-        for (const returnRequest of completedReturns) {
+        for (const returnRequest of scannedReturnRequests) {
             if (
                 !Array.isArray(returnRequest.assets) ||
                 returnRequest.assets.length === 0 ||
