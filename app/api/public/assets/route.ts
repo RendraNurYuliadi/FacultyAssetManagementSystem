@@ -11,6 +11,7 @@ import {
     type BorrowingDocument,
 } from '@/lib/server/borrowings';
 import { reportManagementError } from '@/lib/server/management';
+import { getQrProcessedReturnAssetKeys } from '@/lib/server/returns';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -43,7 +44,7 @@ async function GETHandler() {
                 'Diproses Pengembalian',
             ].includes(asset.status),
         );
-        const borrowingByAssetId = new Map<string, BorrowingDocument>();
+        const borrowingsByAssetId = new Map<string, BorrowingDocument[]>();
 
         if (assetsWithBorrowingProgress.length > 0) {
             const assetIds = assetsWithBorrowingProgress.map((asset) =>
@@ -72,6 +73,11 @@ async function GETHandler() {
                 )
                 .sort({ createdAt: -1 })
                 .toArray();
+            const qrProcessedReturnAssetKeys =
+                await getQrProcessedReturnAssetKeys(
+                    db,
+                    activeBorrowings.map((borrowing) => borrowing._id),
+                );
             const assetsById = new Map(
                 assetsWithBorrowingProgress.map((asset) => [
                     asset._id.toString(),
@@ -82,9 +88,12 @@ async function GETHandler() {
             for (const borrowing of activeBorrowings) {
                 for (const borrowingAsset of borrowing.assets ?? []) {
                     const asset = assetsById.get(borrowingAsset.id);
+                    if (!asset) continue;
+
                     if (
-                        !asset ||
-                        borrowingByAssetId.has(asset._id.toString())
+                        qrProcessedReturnAssetKeys.has(
+                            `${borrowing._id.toString()}:${borrowingAsset.id}`,
+                        )
                     ) {
                         continue;
                     }
@@ -93,11 +102,20 @@ async function GETHandler() {
                         asset.status === 'Diproses Peminjam'
                             ? 'Menunggu Persetujuan'
                             : 'Disetujui';
-                    if (borrowing.approvalStatus === expectedApprovalStatus) {
-                        borrowingByAssetId.set(
-                            asset._id.toString(),
-                            borrowing,
-                        );
+                    if (borrowing.approvalStatus !== expectedApprovalStatus) {
+                        continue;
+                    }
+
+                    const key = asset._id.toString();
+                    const assetBorrowings =
+                        borrowingsByAssetId.get(key) ?? [];
+                    if (
+                        !assetBorrowings.some((item) =>
+                            item._id.equals(borrowing._id),
+                        )
+                    ) {
+                        assetBorrowings.push(borrowing);
+                        borrowingsByAssetId.set(key, assetBorrowings);
                     }
                 }
             }
@@ -126,12 +144,21 @@ async function GETHandler() {
                 images: asset.images,
                 source: asset.source,
                 location: asset.location,
-                borrowingProgress: (() => {
-                    const borrowing = borrowingByAssetId.get(asset.id);
-                    if (!borrowing) return null;
+                borrowingProgress: (
+                    borrowingsByAssetId.get(asset.id) ?? []
+                ).map((borrowing) => {
+                    const borrowedAsset = borrowing.assets?.find(
+                        (item) => item.id === asset.id,
+                    );
+                    if (!borrowedAsset) {
+                        throw new Error(
+                            'Jumlah aset pada tiket peminjaman tidak tersedia.',
+                        );
+                    }
 
                     return {
                         code: '',
+                        quantity: borrowedAsset.quantity,
                         approvalStatus:
                             borrowing.approvalStatus ??
                             'Menunggu Persetujuan',
@@ -145,7 +172,7 @@ async function GETHandler() {
                         returnDate: borrowing.returnDate,
                         endTime: borrowing.endTime,
                     };
-                })(),
+                }),
             })),
         });
     } catch (error) {

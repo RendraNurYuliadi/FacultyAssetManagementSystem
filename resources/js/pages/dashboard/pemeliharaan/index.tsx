@@ -205,12 +205,8 @@ export default function DataPemeliharaan() {
                     ? `${result.complaint.assetName} selesai diperbaiki dan kembali tersedia.`
                     : `Progres ${result.complaint.code} berhasil diperbarui.`,
             );
-            if (status === 'Selesai') {
-                setSelected(null);
-            } else {
-                setSelected(result.complaint);
-                setProgressNote('');
-            }
+            closeCase();
+            setProgressNote('');
             setConfirmRepair(false);
         } catch (cause) {
             setError(managementErrorMessage(cause));
@@ -522,15 +518,6 @@ export default function DataPemeliharaan() {
                                             complaint={selected}
                                         />
                                     </div>
-                                    <footer className="flex shrink-0 justify-end border-t border-orange-100 bg-orange-50/50 px-4 py-3 sm:px-7">
-                                        <button
-                                            type="button"
-                                            onClick={closeCase}
-                                            className="rounded-xl border border-neutral-200 px-4 py-3 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
-                                        >
-                                            Tutup
-                                        </button>
-                                    </footer>
                                 </>
                             ) : (
                                 <>
@@ -552,9 +539,10 @@ export default function DataPemeliharaan() {
                                         <button
                                             type="button"
                                             onClick={closeCase}
-                                            className="rounded-lg px-3 py-2 text-sm text-neutral-500 hover:bg-neutral-100"
+                                            aria-label="Tutup form progres pemeliharaan"
+                                            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition hover:bg-neutral-100"
                                         >
-                                            Tutup
+                                            <Icon name="x" size={18} />
                                         </button>
                                     </div>
                                     <div className="space-y-4 p-5">
@@ -650,8 +638,9 @@ export default function DataPemeliharaan() {
                                                 saving ||
                                                 progressNote.trim().length < 5
                                             }
-                                            className="rounded-xl border border-neutral-200 px-4 py-3 text-sm font-semibold text-neutral-700 disabled:opacity-50"
+                                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 px-4 py-3 text-sm font-semibold text-neutral-700 disabled:opacity-50"
                                         >
+                                            <Icon name="save" size={16} />
                                             {saving
                                                 ? 'Menyimpan...'
                                                 : 'Simpan Progres'}
@@ -666,8 +655,9 @@ export default function DataPemeliharaan() {
                                                 progressNote.trim().length < 5 ||
                                                 !confirmRepair
                                             }
-                                            className="rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
                                         >
+                                            <Icon name="check-circle" size={16} />
                                             Selesaikan: Baik &amp; Tersedia
                                         </button>
                                     </div>

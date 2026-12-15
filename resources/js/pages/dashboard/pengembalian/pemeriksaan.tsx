@@ -4,6 +4,7 @@ import DashboardLayout from '@/components/layouts/DashboardLayout';
 import Icon from '@/components/Icon';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
 import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
+import DataViewToggle from '@/components/dashboard/DataViewToggle';
 import ResponsiveIconSelect from '@/components/dashboard/ResponsiveIconSelect';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import FallbackImage from '@/components/FallbackImage';
@@ -92,6 +93,7 @@ export default function PemeriksaanPengembalian() {
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState('Semua Data');
     const [page, setPage] = useState(1);
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('card');
     const [selectedReturn, setSelectedReturn] =
         useState<ReturnRequest | null>(null);
     const [selectedAsset, setSelectedAsset] = useState<ReturnAsset | null>(
@@ -375,6 +377,11 @@ export default function PemeriksaanPengembalian() {
                         </div>
                     )}
 
+                    <DataViewToggle
+                        value={viewMode}
+                        onChange={setViewMode}
+                    />
+                    {viewMode === 'table' ? (
                     <div className="overflow-x-auto">
                         <table className="dashboard-table-sticky-actions w-full min-w-[900px] text-left">
                             <thead className="bg-neutral-50">
@@ -477,6 +484,101 @@ export default function PemeriksaanPengembalian() {
                             </tbody>
                         </table>
                     </div>
+                    ) : (
+                        <div className="grid gap-3 p-5 sm:grid-cols-2">
+                            {loading ? (
+                                <p className="col-span-full py-10 text-center text-sm text-neutral-500">
+                                    Memuat data pengembalian...
+                                </p>
+                            ) : visibleReturns.length ? (
+                                visibleReturns.map((item) => (
+                                    <article
+                                        key={item.id}
+                                        className="space-y-4 rounded-xl border border-neutral-200 p-4"
+                                    >
+                                        <div className="relative h-32 overflow-hidden rounded-lg bg-neutral-100 sm:h-40">
+                                            <FallbackImage
+                                                src={item.assets[0]?.image ?? ''}
+                                                fallback="asset"
+                                                alt={
+                                                    item.assets[0]?.name ??
+                                                    'Foto aset pengembalian'
+                                                }
+                                                className="h-full w-full object-cover"
+                                            />
+                                            {item.assets.length > 1 && (
+                                                <span className="absolute bottom-2 right-2 rounded-lg bg-black/60 px-2 py-1 text-[11px] font-medium text-white backdrop-blur">
+                                                    {item.assets.length} aset
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <p className="font-semibold text-neutral-900">
+                                                    {item.code}
+                                                </p>
+                                                <p className="mt-1 text-xs text-neutral-500">
+                                                    Peminjaman {item.borrowingCode}
+                                                </p>
+                                            </div>
+                                            <StatusBadge
+                                                status={
+                                                    isInspectionComplete(item)
+                                                        ? 'Selesai Diperiksa'
+                                                        : 'Menunggu Pemeriksaan'
+                                                }
+                                                className="rounded-full py-1"
+                                            >
+                                                {getInspectionLabel(item)} ·{' '}
+                                                {isInspectionComplete(item)
+                                                    ? 'Selesai'
+                                                    : 'Menunggu'}
+                                            </StatusBadge>
+                                        </div>
+                                        <div className="grid gap-3 text-sm sm:grid-cols-2">
+                                            <div>
+                                                <p className="text-xs text-neutral-500">Peminjam</p>
+                                                <p className="mt-1 font-medium text-neutral-900">
+                                                    {item.borrower}
+                                                </p>
+                                                <p className="text-xs text-neutral-500">
+                                                    {item.identity}
+                                                </p>
+                                            </div>
+                                            <div>
+                                                <p className="text-xs text-neutral-500">Tanggal</p>
+                                                <p className="mt-1 font-medium text-neutral-900">
+                                                    {formatDate(item.returnDate)}
+                                                </p>
+                                            </div>
+                                            <div className="sm:col-span-2">
+                                                <p className="text-xs text-neutral-500">Aset</p>
+                                                <p className="mt-1 text-sm text-neutral-800">
+                                                    {item.assets
+                                                        .map((asset) => `${asset.name} (${asset.quantity})`)
+                                                        .join(', ')}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedReturn(item)}
+                                            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
+                                        >
+                                            <Icon name="clipboard-check" size={14} />
+                                            Periksa aset
+                                        </button>
+                                    </article>
+                                ))
+                            ) : (
+                                <p className="col-span-full py-10 text-center text-sm text-neutral-500">
+                                    {returns.length
+                                        ? 'Tidak ada data yang cocok dengan filter.'
+                                        : 'Belum ada data pengembalian untuk diperiksa.'}
+                                </p>
+                            )}
+                        </div>
+                    )}
 
                     <div className="flex flex-col gap-3 border-t border-neutral-100 px-5 py-4 text-sm text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
                         <p>
@@ -521,9 +623,10 @@ export default function PemeriksaanPengembalian() {
                                 <button
                                     type="button"
                                     onClick={() => setSelectedReturn(null)}
-                                    className="rounded-lg px-3 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100"
+                                    aria-label="Tutup pemeriksaan pengembalian"
+                                    className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 transition hover:bg-neutral-100"
                                 >
-                                    Tutup
+                                    <Icon name="x" size={18} />
                                 </button>
                             </div>
                             <div className="space-y-5 overflow-y-auto p-5 sm:p-7">

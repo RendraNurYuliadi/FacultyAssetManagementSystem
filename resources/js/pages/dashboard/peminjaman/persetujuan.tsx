@@ -6,6 +6,7 @@ import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner'
 import DashboardMetricCard from '@/components/dashboard/DashboardMetricCard';
 import DashboardMetricVisibility from '@/components/dashboard/DashboardMetricVisibility';
 import CrudActionButton from '@/components/dashboard/CrudActionButton';
+import DataViewToggle from '@/components/dashboard/DataViewToggle';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import Pagination from '@/components/Pagination';
 import StatusFilterSelect from '@/components/dashboard/StatusFilterSelect';
@@ -121,6 +122,7 @@ export default function PersetujuanPeminjaman() {
     const [search, setSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState('Semua Status');
     const [currentPage, setCurrentPage] = useState(1);
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('card');
     const [selectedRequest, setSelectedRequest] =
         useState<LoanRequest | null>(null);
     const [actionType, setActionType] = useState<ApprovalDecision | null>(
@@ -394,6 +396,11 @@ export default function PersetujuanPeminjaman() {
                         </div>
                     </div>
 
+                    <DataViewToggle
+                        value={viewMode}
+                        onChange={setViewMode}
+                    />
+                    {viewMode === 'table' ? (
                     <div className="overflow-x-auto">
                         <table className="dashboard-table-sticky-actions w-full min-w-[1000px] text-left text-sm">
                             <thead className="bg-neutral-50 text-xs text-neutral-500">
@@ -550,6 +557,112 @@ export default function PersetujuanPeminjaman() {
                             </tbody>
                         </table>
                     </div>
+                    ) : (
+                        <div className="grid gap-3 p-5 sm:grid-cols-2">
+                            {dataLoading ? (
+                                <p className="col-span-full py-10 text-center text-sm text-neutral-500">
+                                    Memuat pengajuan...
+                                </p>
+                            ) : paginatedRequests.length ? (
+                                paginatedRequests.map((request) => (
+                                    <article
+                                        key={request.id}
+                                        className="space-y-4 rounded-xl border border-neutral-200 p-4"
+                                    >
+                                        <div className="relative h-32 overflow-hidden rounded-lg bg-neutral-100 sm:h-40">
+                                            <FallbackImage
+                                                src={
+                                                    request.assets[0]?.image ??
+                                                    ''
+                                                }
+                                                fallback="asset"
+                                                alt={
+                                                    request.assets[0]?.name ??
+                                                    request.asset
+                                                }
+                                                className="h-full w-full object-cover"
+                                            />
+                                            {request.assets.length > 1 && (
+                                                <span className="absolute bottom-2 right-2 rounded-lg bg-black/60 px-2 py-1 text-[11px] font-medium text-white backdrop-blur">
+                                                    {request.assets.length}{' '}
+                                                    aset
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <p className="font-semibold text-neutral-900">
+                                                    {request.code}
+                                                </p>
+                                                <p className="mt-1 text-xs text-neutral-500">
+                                                    Diajukan {formatDate(request.submittedAt)}
+                                                </p>
+                                            </div>
+                                            <LoanStatusBadge
+                                                status={request.approvalStatus}
+                                            />
+                                        </div>
+                                        <div className="grid gap-3 text-sm sm:grid-cols-2">
+                                            <Field label="Peminjam">
+                                                {request.borrower}
+                                                <span className="block text-xs font-normal text-neutral-500">
+                                                    {request.identity}
+                                                </span>
+                                            </Field>
+                                            <Field label="Aset">
+                                                {assetDescription(request)}
+                                                <span className="block text-xs font-normal text-neutral-500">
+                                                    {request.quantity} aset
+                                                </span>
+                                            </Field>
+                                            <Field label="Tanggal peminjaman">
+                                                {formatDate(request.borrowDate)}
+                                            </Field>
+                                            <Field label="Tanggal pengembalian">
+                                                {formatDate(request.returnDate)}
+                                            </Field>
+                                        </div>
+                                        <div className="flex flex-wrap justify-end gap-2 border-t border-neutral-100 pt-3">
+                                            <CrudActionButton
+                                                label="Detail"
+                                                icon="eye"
+                                                tone="info"
+                                                onClick={() => setSelectedRequest(request)}
+                                            />
+                                            <CrudActionButton
+                                                label="Setujui"
+                                                icon="check"
+                                                tone="success"
+                                                onClick={() => openAction(request, 'Disetujui')}
+                                                disabled={
+                                                    request.approvalStatus !==
+                                                        'Menunggu Persetujuan' ||
+                                                    savingDecision
+                                                }
+                                            />
+                                            <CrudActionButton
+                                                label="Tolak"
+                                                icon="x"
+                                                tone="danger"
+                                                onClick={() => openAction(request, 'Tidak Disetujui')}
+                                                disabled={
+                                                    request.approvalStatus !==
+                                                        'Menunggu Persetujuan' ||
+                                                    savingDecision
+                                                }
+                                            />
+                                        </div>
+                                    </article>
+                                ))
+                            ) : (
+                                <p className="col-span-full py-10 text-center text-sm text-neutral-500">
+                                    {requests.length
+                                        ? 'Pengajuan tidak ditemukan.'
+                                        : 'Belum ada data peminjaman.'}
+                                </p>
+                            )}
+                        </div>
+                    )}
 
                     <div className="flex flex-col gap-3 border-t border-neutral-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-xs text-neutral-500">
@@ -582,7 +695,7 @@ export default function PersetujuanPeminjaman() {
                     }}
                 >
                     <div className="mobile-standard-detail-dialog flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-                        <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-4 sm:px-7">
+                        <div className="sticky top-0 z-10 flex shrink-0 items-center justify-between border-b border-neutral-100 bg-white px-5 py-4 sm:px-7">
                             <div>
                                 <h2 className="text-lg font-bold text-neutral-950">
                                     Detail Peminjaman
@@ -632,10 +745,16 @@ export default function PersetujuanPeminjaman() {
                                 )}
                             </div>
 
-                            <section className="min-w-0 space-y-4">
-                                <h3 className="border-b border-neutral-100 pb-2 text-sm font-bold text-neutral-900">
-                                    Data Peminjam
-                                </h3>
+                            <details className="group rounded-xl border border-neutral-200">
+                                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-neutral-800 [&::-webkit-details-marker]:hidden">
+                                    <span>Lihat data peminjam</span>
+                                    <Icon
+                                        name="chevron-down"
+                                        size={17}
+                                        className="transition-transform group-open:rotate-180"
+                                    />
+                                </summary>
+                                <section className="min-w-0 space-y-4 border-t border-neutral-100 p-4">
                                 <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                                     <Field label="Nama">
                                         {selectedRequest.borrower}
@@ -668,7 +787,8 @@ export default function PersetujuanPeminjaman() {
                                         {selectedRequest.address}
                                     </Field>
                                 </div>
-                            </section>
+                                </section>
+                            </details>
 
                             <section className="min-w-0 space-y-4">
                                 <h3 className="border-b border-neutral-100 pb-2 text-sm font-bold text-neutral-900">
@@ -698,28 +818,40 @@ export default function PersetujuanPeminjaman() {
                                                             : 'ruangan'}
                                                     </span>
                                                 </div>
-                                                <p className="mt-1 break-all text-xs text-neutral-500">
-                                                    {asset.code} · {asset.type}
-                                                </p>
-                                                <p className="mt-1 break-words text-xs text-neutral-600">
-                                                    Lokasi:{' '}
-                                                    {asset.location ||
-                                                        'Lokasi tidak tersedia'}
-                                                </p>
-                                                <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
-                                                    <StatusBadge
-                                                        status={asset.condition}
-                                                    />
-                                                    <span className="text-xs text-neutral-500">
-                                                        Tersedia saat pengajuan:{' '}
-                                                        {asset.availableQuantity}
-                                                    </span>
-                                                </div>
-                                                {asset.summary && (
-                                                    <p className="mt-2 break-words text-xs leading-5 text-neutral-500">
-                                                        {asset.summary}
-                                                    </p>
-                                                )}
+                                                <details className="group mt-2 rounded-lg border border-neutral-100">
+                                                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-neutral-600 [&::-webkit-details-marker]:hidden">
+                                                        <span>Lihat detail aset</span>
+                                                        <Icon
+                                                            name="chevron-down"
+                                                            size={14}
+                                                            className="transition-transform group-open:rotate-180"
+                                                        />
+                                                    </summary>
+                                                    <div className="space-y-2 border-t border-neutral-100 p-3">
+                                                        <p className="break-all text-xs text-neutral-500">
+                                                            {asset.code} · {asset.type}
+                                                        </p>
+                                                        <p className="break-words text-xs text-neutral-600">
+                                                            Lokasi:{' '}
+                                                            {asset.location ||
+                                                                'Lokasi tidak tersedia'}
+                                                        </p>
+                                                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                                            <StatusBadge
+                                                                status={asset.condition}
+                                                            />
+                                                            <span className="text-xs text-neutral-500">
+                                                                Tersedia saat pengajuan:{' '}
+                                                                {asset.availableQuantity}
+                                                            </span>
+                                                        </div>
+                                                        {asset.summary && (
+                                                            <p className="break-words text-xs leading-5 text-neutral-500">
+                                                                {asset.summary}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                </details>
                                             </div>
                                         </div>
                                     ))}
@@ -739,10 +871,16 @@ export default function PersetujuanPeminjaman() {
                                 </div>
                             </section>
 
-                            <section className="space-y-4">
-                                <h3 className="border-b border-neutral-100 pb-2 text-sm font-bold text-neutral-900">
-                                    Kegiatan dan Jadwal
-                                </h3>
+                            <details className="group rounded-xl border border-neutral-200">
+                                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-neutral-800 [&::-webkit-details-marker]:hidden">
+                                    <span>Lihat kegiatan dan jadwal</span>
+                                    <Icon
+                                        name="chevron-down"
+                                        size={17}
+                                        className="transition-transform group-open:rotate-180"
+                                    />
+                                </summary>
+                                <section className="space-y-4 border-t border-neutral-100 p-4">
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <Field label="Nama kegiatan">
                                         {selectedRequest.activityName}
@@ -786,12 +924,22 @@ export default function PersetujuanPeminjaman() {
                                         {selectedRequest.notes}
                                     </p>
                                 </Field>
-                            </section>
+                                </section>
+                            </details>
 
                             {Object.entries(selectedRequest.documents).some(
                                 ([name]) => name !== 'photo',
                             ) && (
-                                <section className="space-y-3">
+                                <details className="group rounded-xl border border-neutral-200">
+                                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-neutral-800 [&::-webkit-details-marker]:hidden">
+                                    <span>Lihat dokumen pendukung</span>
+                                    <Icon
+                                        name="chevron-down"
+                                        size={17}
+                                        className="transition-transform group-open:rotate-180"
+                                    />
+                                </summary>
+                                <section className="space-y-3 border-t border-neutral-100 p-4">
                                     <h3 className="border-b border-neutral-100 pb-2 text-sm font-bold text-neutral-900">
                                         Dokumen Pendukung
                                     </h3>
@@ -817,12 +965,12 @@ export default function PersetujuanPeminjaman() {
                                             ))}
                                     </div>
                                 </section>
+                                </details>
                             )}
                         </div>
-                        <div className="flex flex-col gap-2 border-t border-neutral-100 p-5 sm:flex-row sm:justify-end sm:px-7">
-                            {selectedRequest.approvalStatus ===
-                                'Menunggu Persetujuan' ? (
-                                <>
+                        {selectedRequest.approvalStatus ===
+                            'Menunggu Persetujuan' && (
+                            <div className="flex flex-col gap-2 border-t border-neutral-100 p-5 sm:flex-row sm:justify-end sm:px-7">
                                     <button
                                         type="button"
                                         onClick={() =>
@@ -831,8 +979,9 @@ export default function PersetujuanPeminjaman() {
                                                 'Tidak Disetujui',
                                             )
                                         }
-                                        className="rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-50"
+                                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-50"
                                     >
+                                        <Icon name="x-circle" size={16} />
                                         Tolak
                                     </button>
                                     <button
@@ -843,21 +992,13 @@ export default function PersetujuanPeminjaman() {
                                                 'Disetujui',
                                             )
                                         }
-                                        className="rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800"
+                                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800"
                                     >
+                                        <Icon name="check-circle" size={16} />
                                         Setujui Pengajuan
                                     </button>
-                                </>
-                            ) : (
-                                <button
-                                    type="button"
-                                    onClick={closeDetail}
-                                    className="rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800"
-                                >
-                                    Tutup
-                                </button>
-                            )}
-                        </div>
+                            </div>
+                        )}
                     </div>
                 </div>
             )}

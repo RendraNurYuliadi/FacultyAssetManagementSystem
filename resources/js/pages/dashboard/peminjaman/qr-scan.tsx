@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import DashboardLayout from '@/components/layouts/DashboardLayout';
+import DataViewToggle from '@/components/dashboard/DataViewToggle';
 import AssetManagementBanner from '@/components/dashboard/AssetManagementBanner';
 import Icon from '@/components/Icon';
 import DashboardMetricCard from '@/components/dashboard/DashboardMetricCard';
@@ -67,6 +68,7 @@ export default function BorrowingQrScanPage() {
     const [readyBorrowingsVisible, setReadyBorrowingsVisible] =
         useState(true);
     const [reloadKey, setReloadKey] = useState(0);
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('card');
     const videoRef = useRef<HTMLVideoElement>(null);
     const stopScannerRef = useRef<(() => void) | null>(null);
     const scanInProgressRef = useRef(false);
@@ -509,6 +511,12 @@ export default function BorrowingQrScanPage() {
                                     Belum ada formulir yang siap dipindai.
                                 </p>
                             ) : (
+                                <>
+                                <DataViewToggle
+                                    value={viewMode}
+                                    onChange={setViewMode}
+                                />
+                                {viewMode === 'table' ? (
                                 <table className="w-full min-w-[900px] text-left text-sm">
                                     <thead className="bg-neutral-50 text-[11px] uppercase tracking-wide text-neutral-500">
                                         <tr>
@@ -598,6 +606,57 @@ export default function BorrowingQrScanPage() {
                                         ))}
                                     </tbody>
                                 </table>
+                                ) : (
+                                    <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
+                                        {readyBorrowings.map((borrowing) => (
+                                            <article
+                                                key={borrowing.id}
+                                                className="space-y-3 rounded-xl border border-neutral-200 bg-white p-4"
+                                            >
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <div>
+                                                        <p className="font-semibold text-neutral-900">
+                                                            {borrowing.code}
+                                                        </p>
+                                                        <p className="mt-1 text-sm text-neutral-700">
+                                                            {borrowing.borrower}
+                                                        </p>
+                                                    </div>
+                                                    <span className="rounded-full border border-primary-200 bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700">
+                                                        {borrowing.action === 'pickup'
+                                                            ? 'Penyerahan'
+                                                            : 'Pengembalian'}
+                                                    </span>
+                                                </div>
+                                                <div className="border-t border-neutral-100 pt-3">
+                                                    <p className="text-xs font-semibold text-neutral-500">
+                                                        Aset siap diproses
+                                                    </p>
+                                                    <ul className="mt-2 space-y-2 text-sm">
+                                                        {borrowing.assets.map((asset) => (
+                                                            <li key={asset.id}>
+                                                                <span className="font-medium text-neutral-900">
+                                                                    {asset.name}
+                                                                </span>
+                                                                <span className="block text-xs text-neutral-500">
+                                                                    {asset.code} · {asset.quantity}{' '}
+                                                                    {asset.type === 'Ruangan'
+                                                                        ? 'ruangan'
+                                                                        : 'unit'}
+                                                                </span>
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                </div>
+                                                <p className="border-t border-neutral-100 pt-3 text-xs text-neutral-600">
+                                                    {formatDate(borrowing.borrowDate)} –{' '}
+                                                    {formatDate(borrowing.returnDate)}
+                                                </p>
+                                            </article>
+                                        ))}
+                                    </div>
+                                )}
+                                </>
                             )}
                         </div>
                     )}

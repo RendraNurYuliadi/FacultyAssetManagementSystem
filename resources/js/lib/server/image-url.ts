@@ -7,6 +7,7 @@ export type ManagementImageCategory =
     | 'rooms'
     | 'items'
     | 'returns'
+    | 'complaints'
     | 'articles'
     | 'borrowings'
     | 'testimonials';
@@ -102,7 +103,7 @@ export function getCloudinaryManagementImagePublicId(
         }
 
         const match = url.pathname.match(
-            /^\/([^/]+)\/image\/upload\/v\d+\/fams\/assets\/(users|organizations|locations|rooms|items|returns|articles|borrowings|testimonials)\/([0-9a-f-]{36})\.(jpg|png|webp)$/i,
+            /^\/([^/]+)\/image\/upload\/v\d+\/fams\/assets\/(users|organizations|locations|rooms|items|returns|complaints|articles|borrowings|testimonials)\/([0-9a-f-]{36})\.(jpg|png|webp)$/i,
         );
         if (!match || match[1] !== cloudName) return null;
         if (category && match[2] !== category) return null;

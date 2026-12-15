@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import DataViewToggle from '../../../components/dashboard/DataViewToggle';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
 import StatusBadge from '../../../components/dashboard/StatusBadge';
@@ -108,6 +109,7 @@ export default function DamageReport() {
     const [priorityFilter, setPriorityFilter] = useState('Semua');
     const [periodFilter, setPeriodFilter] = useState('Semua');
     const [page, setPage] = useState(1);
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('card');
 
     useEffect(() => {
         let active = true;
@@ -327,6 +329,12 @@ export default function DamageReport() {
                             Memuat laporan kerusakan...
                         </p>
                     ) : filteredReports.length ? (
+                        <>
+                        <DataViewToggle
+                            value={viewMode}
+                            onChange={setViewMode}
+                        />
+                        {viewMode === 'table' ? (
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[900px] text-left text-sm">
                                 <thead className="bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
@@ -417,6 +425,58 @@ export default function DamageReport() {
                                 dari {filteredReports.length} laporan hasil filter.
                             </p>
                         </div>
+                        ) : (
+                            <div className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3">
+                                {paginatedReports.map((report) => (
+                                    <article
+                                        key={report.id}
+                                        className="space-y-4 rounded-xl border border-neutral-200 p-4"
+                                    >
+                                        <div>
+                                            <div className="flex items-start justify-between gap-3">
+                                                <h3 className="font-semibold text-neutral-900">
+                                                    {report.title}
+                                                </h3>
+                                                <StatusBadge status={report.priority} />
+                                            </div>
+                                            <p className="mt-1 text-xs text-neutral-500">
+                                                {report.code}
+                                            </p>
+                                        </div>
+                                        <p className="text-sm leading-5 text-neutral-600">
+                                            {report.description}
+                                        </p>
+                                        <div className="space-y-3 border-t border-neutral-100 pt-3 text-sm">
+                                            <div>
+                                                <p className="text-xs text-neutral-500">Aset</p>
+                                                <p className="font-medium text-neutral-900">
+                                                    {report.assetName}
+                                                </p>
+                                                <p className="text-xs text-neutral-500">
+                                                    {report.assetCode}
+                                                    {report.category
+                                                        ? ` · ${report.category}`
+                                                        : ''}
+                                                </p>
+                                            </div>
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <span className="text-neutral-700">
+                                                    {report.reporter}
+                                                </span>
+                                                <span className="text-xs text-neutral-500">
+                                                    {formatDate(report.reportedAt)}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div className="flex flex-wrap gap-2 border-t border-neutral-100 pt-3">
+                                            <StatusBadge status={report.conditionAtReport} />
+                                            <StatusBadge status={report.status} />
+                                        </div>
+                                    </article>
+                                ))}
+                            </div>
+                        )}
+                        </>
                     ) : (
                         <div className="px-5 py-14 text-center">
                             <Icon

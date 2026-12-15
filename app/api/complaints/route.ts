@@ -10,8 +10,18 @@ import {
     type AssetDocument,
 } from '@/lib/server/assets';
 import { getDb } from '@/lib/server/db';
-import { reportManagementError } from '@/lib/server/management';
+import {
+    handleManagementImageError,
+    removeManagementImage,
+    reportManagementError,
+    storeManagementImage,
+} from '@/lib/server/management';
+import {
+    isManagementImageUrl,
+    safeExternalImageUrls,
+} from '@/lib/server/image-url';
 import { ensureReturnMaintenanceCases } from '@/lib/server/return-maintenance';
+import type { ReturnDocument } from '@/lib/server/returns';
 import {
     displayManagedUser,
     type ManagedUserDocument,
@@ -32,6 +42,24 @@ type ComplaintHistoryEvent = {
     actorName: string;
     createdAt: Date;
 };
+
+const maxComplaintPhotos = 10;
+
+async function removeStoredPhotos(paths: string[]) {
+    await Promise.all(
+        paths.map(async (photo) => {
+            try {
+                await removeManagementImage(photo);
+            } catch (error) {
+                console.error(
+                    'FAMS could not remove a failed complaint photo:',
+                    error,
+                );
+            }
+        }),
+    );
+    paths.length = 0;
+}
 
 export type MaintenanceScheduleDocument = {
     startDate: string;
@@ -61,6 +89,9 @@ export type ComplaintDocument = {
     status: ComplaintStatus;
     title: string;
     description: string;
+    quantity?: number;
+    photos?: string[];
+    imageUrls?: string[];
     reportedAt: Date;
     updatedAt: Date;
     handler: string;
@@ -115,7 +146,13 @@ function toIso(value: Date | string) {
 function displayComplaint(
     complaint: ComplaintDocument,
     includeReporterId = true,
+    includePhotos = true,
 ) {
+    const storedPhotos = (complaint.photos ?? []).filter(
+        (photo) =>
+            isManagementImageUrl(photo, 'complaints') ||
+            isManagementImageUrl(photo, 'returns'),
+    );
     return {
         id: complaint._id.toString(),
         code: complaint.code,
@@ -136,6 +173,13 @@ function displayComplaint(
         status: complaint.status,
         title: complaint.title,
         description: complaint.description,
+        ...(complaint.quantity !== undefined
+            ? { quantity: complaint.quantity }
+            : {}),
+        photos: includePhotos
+            ? [...storedPhotos, ...safeExternalImageUrls(complaint.imageUrls)]
+                  .slice(0, maxComplaintPhotos)
+            : [],
         reportedAt: toIso(complaint.reportedAt),
         updatedAt: toIso(complaint.updatedAt),
         handler: complaint.handler,
@@ -207,6 +251,50 @@ async function GETHandler(request: Request) {
                 .toArray(),
             db.collection<AssetDocument>('assets').find({}).toArray(),
         ]);
+        const sourceReturnIds = Array.from(
+            new Set(
+                complaints.flatMap((complaint) => {
+                    const returnId =
+                        complaint.sourceReturnAssetKey?.split(':')[0] ?? '';
+                    return ObjectId.isValid(returnId) ? [returnId] : [];
+                }),
+            ),
+        ).map((id) => new ObjectId(id));
+        const sourceReturnRequests = sourceReturnIds.length
+            ? await db
+                  .collection<ReturnDocument>('returns')
+                  .find(
+                      { _id: { $in: sourceReturnIds } },
+                      {
+                          projection: {
+                              assets: 1,
+                              photos: 1,
+                              imageUrls: 1,
+                          },
+                      },
+                  )
+                  .toArray()
+            : [];
+        const sourceReturnEvidence = new Map<
+            string,
+            {
+                quantity: number;
+                photos: string[];
+                imageUrls: string[];
+            }
+        >();
+        for (const returnRequest of sourceReturnRequests) {
+            for (const returnedAsset of returnRequest.assets ?? []) {
+                sourceReturnEvidence.set(
+                    `${returnRequest._id.toString()}:${returnedAsset.id}`,
+                    {
+                        quantity: returnedAsset.quantity,
+                        photos: returnRequest.photos ?? [],
+                        imageUrls: returnRequest.imageUrls ?? [],
+                    },
+                );
+            }
+        }
         const reporterIds = Array.from(
             new Set(complaints.map((complaint) => complaint.userId.toString())),
         )
@@ -248,13 +336,35 @@ async function GETHandler(request: Request) {
             complaints: complaints.map((complaint) => {
                 const canViewReporterIdentity =
                     manager || complaint.userId.equals(userId);
+                const returnEvidence = complaint.sourceReturnAssetKey
+                    ? sourceReturnEvidence.get(
+                          complaint.sourceReturnAssetKey,
+                      )
+                    : undefined;
+                const complaintWithEvidence = returnEvidence
+                    ? {
+                          ...complaint,
+                          quantity:
+                              complaint.quantity ??
+                              returnEvidence.quantity,
+                          photos:
+                              complaint.photos?.length
+                                  ? complaint.photos
+                                  : returnEvidence.photos,
+                          imageUrls:
+                              complaint.imageUrls?.length
+                                  ? complaint.imageUrls
+                                  : returnEvidence.imageUrls,
+                      }
+                    : complaint;
                 const reporter = reportersById.get(
                     complaint.userId.toString(),
                 );
                 const asset = assetDisplaysById.get(complaint.assetId);
                 return {
                     ...displayComplaint(
-                        complaint,
+                        complaintWithEvidence,
+                        canViewReporterIdentity,
                         canViewReporterIdentity,
                     ),
                     reporterImage: reporter?.avatar ?? '',
@@ -284,6 +394,7 @@ async function GETHandler(request: Request) {
 }
 
 async function POSTHandler(request: Request) {
+    const storedPhotos: string[] = [];
     try {
         const user = await getSessionUser();
         if (!user || !ObjectId.isValid(user.id)) {
@@ -293,53 +404,47 @@ async function POSTHandler(request: Request) {
             );
         }
 
-        let payload: unknown;
+        let form: FormData;
         try {
-            payload = await request.json();
+            form = await request.formData();
         } catch {
             return errorResponse('Data laporan kerusakan tidak valid.', 400);
         }
-        const assetId =
-            typeof payload === 'object' &&
-            payload !== null &&
-            'assetId' in payload &&
-            typeof payload.assetId === 'string'
-                ? payload.assetId
-                : '';
-        const title =
-            typeof payload === 'object' &&
-            payload !== null &&
-            'title' in payload &&
-            typeof payload.title === 'string'
-                ? payload.title.trim()
-                : '';
-        const description =
-            typeof payload === 'object' &&
-            payload !== null &&
-            'description' in payload &&
-            typeof payload.description === 'string'
-                ? payload.description.trim()
-                : '';
-        const priority =
-            typeof payload === 'object' &&
-            payload !== null &&
-            'priority' in payload &&
-            typeof payload.priority === 'string'
-                ? payload.priority
-                : '';
+        const assetId = form.get('assetId');
+        const title = form.get('title');
+        const description = form.get('description');
+        const priority = form.get('priority');
+        const quantityValue = form.get('quantity');
+        const photoValues = form.getAll('photos');
+        const photoFiles = photoValues.filter(
+            (value): value is File => value instanceof File,
+        );
 
         if (
+            typeof assetId !== 'string' ||
             !ObjectId.isValid(assetId) ||
-            title.length < 3 ||
-            title.length > 150 ||
-            description.length < 5 ||
-            description.length > 2000 ||
-            !isComplaintPriority(priority)
+            typeof title !== 'string' ||
+            title.trim().length < 3 ||
+            title.trim().length > 150 ||
+            typeof description !== 'string' ||
+            description.trim().length < 5 ||
+            description.trim().length > 2000 ||
+            typeof priority !== 'string' ||
+            !isComplaintPriority(priority) ||
+            typeof quantityValue !== 'string' ||
+            !/^\d+$/.test(quantityValue) ||
+            photoFiles.length !== photoValues.length ||
+            photoFiles.length > maxComplaintPhotos ||
+            photoFiles.some(
+                (file) =>
+                    file.size < 1 || file.size > 5 * 1024 * 1024,
+            )
         ) {
             return errorResponse(
-                'Pilih aset dan lengkapi judul, prioritas, serta deskripsi laporan.',
+                'Pilih aset, jumlah unit, lengkapi laporan, dan lampirkan maksimal 10 foto JPG, PNG, atau WEBP berukuran maksimal 5 MB per foto.',
             );
         }
+        const affectedQuantity = Number(quantityValue);
 
         const db = await getDb();
         await ensureAssetDataModel(db);
@@ -370,6 +475,17 @@ async function POSTHandler(request: Request) {
             return errorResponse(
                 'Pengajuan pemeliharaan hanya dapat dibuat untuk aset berkondisi Baik dan berstatus Tersedia.',
                 409,
+            );
+        }
+        const totalQuantity =
+            asset.category === 'Ruangan' ? 1 : asset.quantity;
+        if (
+            !Number.isInteger(affectedQuantity) ||
+            affectedQuantity < 1 ||
+            affectedQuantity > totalQuantity
+        ) {
+            return errorResponse(
+                `Jumlah unit harus di antara 1 dan ${totalQuantity}.`,
             );
         }
 
@@ -408,8 +524,9 @@ async function POSTHandler(request: Request) {
             conditionAtReport: asset.condition,
             priority,
             status: 'Menunggu',
-            title,
-            description,
+            title: title.trim(),
+            description: description.trim(),
+            quantity: affectedQuantity,
             reportedAt: now,
             updatedAt: now,
             handler: '',
@@ -418,61 +535,21 @@ async function POSTHandler(request: Request) {
                 {
                     status: 'Menunggu',
                     action: 'Laporan dibuat',
-                    note: 'Laporan kerusakan diterima dan menunggu pemeriksaan administrator atau pengelola.',
+                    note: `Laporan ${affectedQuantity} unit diterima dan menunggu persetujuan. Stok baru berkurang setelah disetujui.`,
                     actorId: new ObjectId(user.id),
                     actorName: reporter.name || user.name,
                     createdAt: now,
                 },
             ],
         };
-        const claimedAsset = await db
-            .collection<AssetDocument>('assets')
-            .updateOne(
-                {
-                    _id: asset._id,
-                    status: 'Tersedia',
-                    condition: 'Baik',
-                },
-                {
-                    $set: {
-                        status: 'Diproses Maintenance',
-                        updatedAt: now,
-                    },
-                },
-            );
-        if (claimedAsset.modifiedCount !== 1) {
-            return errorResponse(
-                'Status aset berubah. Muat ulang data dan pilih aset yang masih Tersedia.',
-                409,
-            );
+        complaint.photos = [];
+        for (const file of photoFiles) {
+            const photo = await storeManagementImage(file, 'complaints');
+            complaint.photos.push(photo);
+            storedPhotos.push(photo);
         }
-
-        try {
-            await collection.insertOne(complaint);
-        } catch (error) {
-            const rollback = await db
-                .collection<AssetDocument>('assets')
-                .updateOne(
-                    {
-                        _id: asset._id,
-                        status: 'Diproses Maintenance',
-                        updatedAt: now,
-                    },
-                    {
-                        $set: {
-                            status: 'Tersedia',
-                            updatedAt: new Date(),
-                        },
-                    },
-                );
-            if (rollback.modifiedCount !== 1) {
-                throw new Error(
-                    'Pengajuan gagal disimpan dan status aset tidak dapat dipulihkan.',
-                    { cause: error },
-                );
-            }
-            throw error;
-        }
+        await collection.insertOne(complaint);
+        storedPhotos.length = 0;
 
         return NextResponse.json(
             {
@@ -484,6 +561,9 @@ async function POSTHandler(request: Request) {
             { status: 201 },
         );
     } catch (error) {
+        await removeStoredPhotos(storedPhotos);
+        const imageError = handleManagementImageError(error);
+        if (imageError) return imageError;
         return reportManagementError('complaint submission', error);
     }
 }

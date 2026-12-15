@@ -2,6 +2,11 @@ import { withActivity } from '@/lib/server/activity';
 import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/server/db';
+import { getBorrowingAssetAvailability } from '@/lib/server/borrowing-availability';
+import {
+    isManagementImageUrl,
+    safeExternalImageUrls,
+} from '@/lib/server/image-url';
 import {
     ensureAssetDataModel,
     type AssetCondition,
@@ -17,6 +22,7 @@ import {
     rollbackReturnAssetAvailable,
 } from '@/lib/server/qr-returns';
 import type { ManagedUserDocument } from '@/lib/server/user-management';
+import type { ReturnDocument } from '@/lib/server/returns';
 import type { ComplaintDocument } from '../route';
 
 export const runtime = 'nodejs';
@@ -67,6 +73,17 @@ function displayComplaint(complaint: ComplaintDocument) {
         status: complaint.status,
         title: complaint.title,
         description: complaint.description,
+        ...(complaint.quantity !== undefined
+            ? { quantity: complaint.quantity }
+            : {}),
+        photos: [
+            ...(complaint.photos ?? []).filter(
+                (photo) =>
+                    isManagementImageUrl(photo, 'complaints') ||
+                    isManagementImageUrl(photo, 'returns'),
+            ),
+            ...safeExternalImageUrls(complaint.imageUrls),
+        ].slice(0, 10),
         reportedAt: complaint.reportedAt.toISOString(),
         updatedAt: complaint.updatedAt.toISOString(),
         handler: complaint.handler,
@@ -234,6 +251,38 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         let nextAssetStatus: AssetStatus | null = null;
         let nextAssetCondition: AssetCondition = asset.condition;
         const isReturnDamageCase = Boolean(complaint.sourceReturnAssetKey);
+        const totalAssetQuantity =
+            asset.category === 'Ruangan' ? 1 : asset.quantity;
+        let maintenanceQuantity =
+            complaint.quantity ?? totalAssetQuantity;
+        let returnEvidence: ReturnDocument | null = null;
+        if (complaint.sourceReturnAssetKey) {
+            const [returnId, returnAssetId] =
+                complaint.sourceReturnAssetKey.split(':');
+            if (ObjectId.isValid(returnId)) {
+                returnEvidence = await db
+                    .collection<ReturnDocument>('returns')
+                    .findOne(
+                        { _id: new ObjectId(returnId) },
+                        {
+                            projection: {
+                                assets: 1,
+                                photos: 1,
+                                imageUrls: 1,
+                            },
+                        },
+                    );
+                const returnedAsset = returnEvidence?.assets.find(
+                    (item) => item.id === returnAssetId,
+                );
+                maintenanceQuantity =
+                    returnedAsset?.quantity ??
+                    complaint.quantity ??
+                    totalAssetQuantity;
+            }
+        }
+        const maintenanceCoversWholeAsset =
+            maintenanceQuantity >= totalAssetQuantity;
         const isStartingMaintenance =
             complaint.status === 'Menunggu' && status === 'Diproses';
         const updatingProgress =
@@ -250,7 +299,11 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
                       'Tersedia',
                   ]
                 : ['Diproses Maintenance', 'Tersedia'];
-            if (!allowedRejectionStatuses.includes(asset.status)) {
+            if (
+                (isReturnDamageCase && asset.status === 'Tidak Aktif') ||
+                (!isReturnDamageCase &&
+                    !allowedRejectionStatuses.includes(asset.status))
+            ) {
                 return errorResponse(
                     'Status aset berubah sebelum pengajuan ditolak. Muat ulang data sebelum mencoba lagi.',
                     409,
@@ -263,7 +316,9 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
                         'Kondisi aset wajib dikonfirmasi menjadi Baik sebelum pengajuan QR ditolak.',
                     );
                 }
-                nextAssetCondition = 'Baik';
+                if (maintenanceCoversWholeAsset) {
+                    nextAssetCondition = 'Baik';
+                }
             }
         } else if (isStartingMaintenance) {
             const allowedMaintenanceStartStatuses = isReturnDamageCase
@@ -274,11 +329,38 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
                   ]
                 : ['Diproses Maintenance', 'Tersedia'];
             if (
-                !allowedMaintenanceStartStatuses.includes(asset.status) ||
-                asset.status === 'Tidak Aktif'
+                isReturnDamageCase
+                    ? asset.status === 'Tidak Aktif'
+                    : !allowedMaintenanceStartStatuses.includes(
+                          asset.status,
+                      ) || asset.status === 'Tidak Aktif'
             ) {
                 return errorResponse(
                     'Aset sudah berubah atau tidak lagi memenuhi syarat untuk maintenance.',
+                    409,
+                );
+            }
+            if (
+                !Number.isInteger(maintenanceQuantity) ||
+                maintenanceQuantity < 1 ||
+                maintenanceQuantity > totalAssetQuantity
+            ) {
+                return errorResponse(
+                    'Jumlah unit maintenance tidak valid. Muat ulang data sebelum mencoba lagi.',
+                    409,
+                );
+            }
+            const [availability] = await getBorrowingAssetAvailability(
+                db,
+                undefined,
+                [assetId],
+            );
+            if (
+                !availability ||
+                availability.availableQuantity < maintenanceQuantity
+            ) {
+                return errorResponse(
+                    `Jumlah unit yang akan di-maintenance melebihi stok tersedia saat ini${availability ? ` (${availability.availableQuantity} unit tersedia)` : ''}.`,
                     409,
                 );
             }
@@ -310,20 +392,26 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
                 updatedAt: new Date(),
             };
             nextAssetStatus = 'Maintenance';
-        } else if (updatingProgress && asset.status !== 'Maintenance') {
+        } else if (
+            updatingProgress &&
+            !isReturnDamageCase &&
+            asset.status !== 'Maintenance'
+        ) {
             return errorResponse(
                 'Aset tidak lagi berstatus Maintenance. Muat ulang data sebelum memperbarui progres.',
                 409,
             );
         } else if (status === 'Selesai') {
-            if (asset.status !== 'Maintenance') {
+            if (!isReturnDamageCase && asset.status !== 'Maintenance') {
                 return errorResponse(
                     'Aset harus berstatus Maintenance sebelum perbaikan diselesaikan.',
                     409,
                 );
             }
             nextAssetStatus = 'Tersedia';
-            nextAssetCondition = 'Baik';
+            if (maintenanceCoversWholeAsset) {
+                nextAssetCondition = 'Baik';
+            }
         }
 
         const now = new Date();
@@ -494,6 +582,14 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
                         status,
                         handler: actorName,
                         followUp,
+                        quantity: maintenanceQuantity,
+                        ...(complaint.photos?.length
+                            ? {}
+                            : {
+                                  photos: returnEvidence?.photos ?? [],
+                                  imageUrls:
+                                      returnEvidence?.imageUrls ?? [],
+                              }),
                         updatedAt: now,
                         ...(nextMaintenanceSchedule
                             ? { maintenanceSchedule: nextMaintenanceSchedule }
@@ -520,6 +616,13 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
                 status,
                 handler: actorName,
                 followUp,
+                quantity: maintenanceQuantity,
+                photos: complaint.photos?.length
+                    ? complaint.photos
+                    : returnEvidence?.photos ?? [],
+                imageUrls: complaint.imageUrls?.length
+                    ? complaint.imageUrls
+                    : returnEvidence?.imageUrls ?? [],
                 ...(nextMaintenanceSchedule
                     ? { maintenanceSchedule: nextMaintenanceSchedule }
                     : {}),

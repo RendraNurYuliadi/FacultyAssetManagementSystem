@@ -1106,13 +1106,23 @@ textarea {
         font-size: 0.8125rem;
     }
 
-    .borrowing-asset-type-grid,
+    .borrowing-asset-type-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 0.5rem;
+    }
+
     .asset-create-category-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 0.5rem;
     }
 
-    .borrowing-asset-type-option,
+    .borrowing-asset-type-option {
+        min-height: 3rem;
+        justify-content: center;
+        gap: 0.25rem;
+        padding: 0.5rem;
+    }
+
     .asset-create-category-option {
         min-height: 3rem;
         justify-content: center;
@@ -1126,7 +1136,19 @@ textarea {
         width: 2.25rem;
     }
 
-    .borrowing-asset-type-copy,
+    .borrowing-asset-type-copy {
+        display: block;
+    }
+
+    .borrowing-asset-type-copy p:first-child {
+        font-size: 0.625rem;
+        line-height: 0.75rem;
+    }
+
+    .borrowing-asset-type-copy p + p {
+        display: none;
+    }
+
     .asset-create-category-copy {
         display: none;
     }
@@ -1850,4 +1872,39 @@ img {
     .asset-catalog-reset-label {
         display: none;
     }
+}
+
+:is([role='dialog'], [role='alertdialog'], .mobile-standard-detail-dialog)
+    button[aria-label^='Tutup']:not([aria-label='Tutup notifikasi']):not(
+        [aria-label='Tutup artikel']
+    ) {
+    transition:
+        background-color 300ms ease,
+        border-color 300ms ease,
+        color 300ms ease;
+}
+
+:is([role='dialog'], [role='alertdialog'], .mobile-standard-detail-dialog)
+    button[aria-label^='Tutup']:not([aria-label='Tutup notifikasi']):not(
+        [aria-label='Tutup artikel']
+    )
+    svg {
+    transition: transform 300ms ease;
+}
+
+:is([role='dialog'], [role='alertdialog'], .mobile-standard-detail-dialog)
+    button[aria-label^='Tutup']:not([aria-label='Tutup notifikasi']):not(
+        [aria-label='Tutup artikel']
+    ):hover {
+    border-color: #f97316;
+    background-color: #f97316;
+    color: #ffffff;
+}
+
+:is([role='dialog'], [role='alertdialog'], .mobile-standard-detail-dialog)
+    button[aria-label^='Tutup']:not([aria-label='Tutup notifikasi']):not(
+        [aria-label='Tutup artikel']
+    ):hover
+    svg {
+    transform: rotate(90deg);
 }

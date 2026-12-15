@@ -235,7 +235,7 @@ export default function Sidebar({
                             <nav className="sidebar-menu-enter space-y-1">
                                 {section.items.map((item) => (
                                     <SidebarMenu
-                                        key={item.href}
+                                        key={`${item.title}:${item.href}`}
                                         item={item}
                                         badgeCounts={badgeCounts}
                                         collapsed={isCollapsed}

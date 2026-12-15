@@ -9,7 +9,6 @@ type Props = {
     onClose: () => void;
     actions?: ReactNode;
     adminDetails?: { label: string; value: string }[];
-    showCloseButton?: boolean;
 };
 
 function formatArticleDate(value: string) {
@@ -23,7 +22,6 @@ export default function LandingArticleModal({
     onClose,
     actions,
     adminDetails = [],
-    showCloseButton = true,
 }: Props) {
     useEffect(() => {
         const previousOverflow = document.body.style.overflow;
@@ -52,7 +50,7 @@ export default function LandingArticleModal({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="article-modal-title"
-                className="mobile-standard-detail-dialog relative grid h-[min(92vh,900px)] w-full max-w-7xl grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-3xl border border-orange-100 bg-white shadow-[0_30px_100px_rgba(0,0,0,0.25)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:grid-rows-[minmax(0,1fr)_auto]"
+                className="mobile-standard-detail-dialog relative flex h-[min(92vh,900px)] w-full max-w-7xl flex-col overflow-hidden rounded-3xl border border-orange-100 bg-white shadow-[0_30px_100px_rgba(0,0,0,0.25)]"
             >
                 <button
                     type="button"
@@ -60,10 +58,11 @@ export default function LandingArticleModal({
                     aria-label="Tutup artikel"
                     className="absolute top-4 right-4 z-20 flex h-10 w-10 items-center justify-center rounded-xl border border-white/40 bg-white/95 text-gray-800 shadow-lg backdrop-blur-md transition-all duration-300 hover:rotate-90 hover:bg-[#F97316] hover:text-white"
                 >
-                    <Icon name="close" size={18} />
+                    <Icon name="x" size={18} />
                 </button>
 
-                <div className="row-start-1 min-h-0 overflow-hidden border-b border-orange-100 bg-[#FFFCF8] p-4 sm:p-6 lg:col-start-1 lg:row-span-2 lg:border-r lg:border-b-0">
+                <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+                <div className="border-b border-orange-100 bg-[#FFFCF8] p-4 sm:p-6 lg:border-r lg:border-b-0">
                     <ModalImageGallery
                         key={article.id}
                         images={article.images}
@@ -83,7 +82,7 @@ export default function LandingArticleModal({
                     </div>
                 </div>
 
-                <div className="row-start-2 min-h-0 overflow-y-auto bg-white lg:col-start-2 lg:row-start-1">
+                <div className="bg-white">
                     <div className="flex-1 p-6 sm:p-9 lg:p-11">
                         <div className="flex items-center gap-3">
                             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF0E3] text-[#EA580C]">
@@ -180,24 +179,15 @@ export default function LandingArticleModal({
                         </div>
                     </div>
                 </div>
+                </div>
 
-                <div className="row-start-3 flex flex-col gap-4 border-t border-orange-100 bg-[#FFFCF8] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-9 lg:col-start-2 lg:row-start-2 lg:px-11">
+                <div className="flex shrink-0 flex-col gap-4 border-t border-orange-100 bg-[#FFFCF8] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-9 lg:px-11">
                     {actions ? (
                         <div className="flex flex-wrap gap-2">{actions}</div>
                     ) : (
                         <p className="text-[10px] font-medium tracking-wide text-gray-400">
                             FACULTY ASSET MANAGEMENT SYSTEM
                         </p>
-                    )}
-                    {showCloseButton && (
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="inline-flex h-11 items-center justify-center gap-3 rounded-xl bg-charcoal-900 px-6 text-xs font-semibold text-white transition-all duration-300 hover:bg-[#EA580C]"
-                        >
-                            Tutup artikel
-                            <Icon name="arrow-right" size={16} />
-                        </button>
                     )}
                 </div>
             </div>

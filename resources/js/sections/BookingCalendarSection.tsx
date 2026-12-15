@@ -78,7 +78,6 @@ export default function BookingCalendarSection() {
     const [today] = useState(() => getLocalDateString(new Date()));
     const [currentDate, setCurrentDate] = useState(() => new Date());
     const [selectedDate, setSelectedDate] = useState(today);
-    const [selectedBookingIndex, setSelectedBookingIndex] = useState(0);
     const [selectedBooking, setSelectedBooking] =
         useState<BookingCalendarEntry | null>(null);
 
@@ -174,11 +173,6 @@ export default function BookingCalendarSection() {
         (booking) =>
             selectedDate >= booking.start && selectedDate <= booking.end,
     );
-    const activeBookingIndex = Math.min(
-        selectedBookingIndex,
-        Math.max(0, selectedBookings.length - 1),
-    );
-
     const monthlyBookings = bookings.filter((booking) => {
         const bookingStart = new Date(`${booking.start}T00:00:00`);
         const bookingEnd = new Date(`${booking.end}T00:00:00`);
@@ -201,7 +195,6 @@ export default function BookingCalendarSection() {
 
         setCurrentDate(new Date(now.getFullYear(), now.getMonth(), 1));
         setSelectedDate(getLocalDateString(now));
-        setSelectedBookingIndex(0);
     };
 
     return (
@@ -428,7 +421,6 @@ export default function BookingCalendarSection() {
                                             disabled={cell.outside}
                                             onClick={() => {
                                                 setSelectedDate(cell.date);
-                                                setSelectedBookingIndex(0);
                                             }}
                                             aria-pressed={isSelected}
                                             aria-label={
@@ -579,63 +571,13 @@ export default function BookingCalendarSection() {
                                     {selectedBookings.length} peminjaman pada
                                     tanggal ini
                                 </p>
-                                {selectedBookings.length > 1 && (
-                                    <div className="mt-3 flex items-center justify-between gap-3">
-                                        <span className="text-[10px] font-medium text-gray-300">
-                                            {activeBookingIndex + 1} dari{' '}
-                                            {selectedBookings.length}
-                                        </span>
-                                        <div className="flex items-center gap-1">
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setSelectedBookingIndex(
-                                                        (activeBookingIndex -
-                                                            1 +
-                                                            selectedBookings.length) %
-                                                            selectedBookings.length,
-                                                    )
-                                                }
-                                                aria-label="Peminjaman sebelumnya"
-                                                className="flex size-8 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white transition hover:bg-white/20"
-                                            >
-                                                <Icon
-                                                    name="chevron-left"
-                                                    size={16}
-                                                />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setSelectedBookingIndex(
-                                                        (activeBookingIndex +
-                                                            1) %
-                                                            selectedBookings.length,
-                                                    )
-                                                }
-                                                aria-label="Peminjaman berikutnya"
-                                                className="flex size-8 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white transition hover:bg-white/20"
-                                            >
-                                                <Icon
-                                                    name="chevron-right"
-                                                    size={16}
-                                                />
-                                            </button>
-                                        </div>
-                                    </div>
-                                )}
                             </div>
                         </div>
 
                         <div className="flex flex-1 flex-col p-4 sm:p-5">
                             {selectedBookings.length > 0 ? (
                                 <div className="space-y-4">
-                                    {selectedBookings
-                                        .slice(
-                                            activeBookingIndex,
-                                            activeBookingIndex + 1,
-                                        )
-                                        .map((booking) => (
+                                    {selectedBookings.map((booking) => (
                                         <div
                                             key={booking.id}
                                             className="overflow-hidden rounded-2xl border border-orange-100 bg-white transition duration-300 hover:border-orange-300 hover:shadow-[0_6px_20px_rgba(194,65,12,0.07)]"
@@ -912,8 +854,9 @@ export default function BookingCalendarSection() {
                                         color="#EA580C"
                                     />
                                     <p className="text-micro leading-5 text-gray-400">
-                                        {selectedBookings[activeBookingIndex]
-                                            ?.publicView
+                                        {selectedBookings.some(
+                                            (booking) => booking.publicView,
+                                        )
                                             ? 'Identitas peminjam hanya dapat dilihat oleh pengelola pada dashboard.'
                                             : 'Informasi peminjam ditampilkan untuk membantu pengelola melakukan konfirmasi dan koordinasi pengembalian aset.'}
                                     </p>

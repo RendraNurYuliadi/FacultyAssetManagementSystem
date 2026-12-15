@@ -1,6 +1,6 @@
 import { withActivity } from '@/lib/server/activity';
 import { NextResponse } from 'next/server';
-import { ObjectId, type Collection, type Filter } from 'mongodb';
+import { ObjectId, type Filter } from 'mongodb';
 import { getSessionUser } from '@/lib/server/auth';
 import { getDb } from '@/lib/server/db';
 import {
@@ -8,10 +8,7 @@ import {
     ensureBorrowingApprovalStatuses,
     type BorrowingDocument,
 } from '@/lib/server/borrowings';
-import {
-    ensureAssetDataModel,
-    type AssetDocument,
-} from '@/lib/server/assets';
+import { getBorrowingAssetAvailability } from '@/lib/server/borrowing-availability';
 import {
     reportManagementError,
     requireBorrowingManager,
@@ -24,33 +21,69 @@ type RouteContext = {
     params: Promise<{ id: string }>;
 };
 
-type ManagedAssetStatus = 'Tersedia' | 'Diproses Peminjam';
-type AssetStatusChange = {
-    assetId: ObjectId;
-    from: ManagedAssetStatus;
-    to: ManagedAssetStatus;
+type AssetAvailabilityLockDocument = {
+    _id: ObjectId;
+    availabilityLock?: { token: string; expiresAt: Date };
 };
 
-async function rollbackAssetStatusChanges(
-    assets: Collection<AssetDocument>,
-    changes: AssetStatusChange[],
+async function releaseAssetAvailabilityLocks(
+    db: Awaited<ReturnType<typeof getDb>>,
+    assetIds: ObjectId[],
+    token: string,
 ) {
-    for (const change of [...changes].reverse()) {
-        const result = await assets.updateOne(
-            { _id: change.assetId, status: change.to },
+    if (!assetIds.length) return;
+    const result = await db
+        .collection<AssetAvailabilityLockDocument>('assets')
+        .updateMany(
             {
-                $set: {
-                    status: change.from,
-                    updatedAt: new Date(),
-                },
+                _id: { $in: assetIds },
+                'availabilityLock.token': token,
             },
+            { $unset: { availabilityLock: '' } },
+        );
+    if (result.modifiedCount !== assetIds.length) {
+        throw new Error(
+            'Kunci pemeriksaan ketersediaan aset tidak dapat dilepas.',
+        );
+    }
+}
+
+async function acquireAssetAvailabilityLocks(
+    db: Awaited<ReturnType<typeof getDb>>,
+    assetIds: ObjectId[],
+) {
+    const token = new ObjectId().toString();
+    const assets =
+        db.collection<AssetAvailabilityLockDocument>('assets');
+    const acquiredIds: ObjectId[] = [];
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 120_000);
+
+    for (const assetId of [...assetIds].sort((a, b) =>
+        a.toString().localeCompare(b.toString()),
+    )) {
+        const result = await assets.updateOne(
+            {
+                _id: assetId,
+                $or: [
+                    { availabilityLock: { $exists: false } },
+                    { 'availabilityLock.expiresAt': { $lte: now } },
+                ],
+            },
+            { $set: { availabilityLock: { token, expiresAt } } },
         );
         if (result.modifiedCount !== 1) {
-            throw new Error(
-                'Status aset tidak dapat dipulihkan setelah perubahan pengajuan gagal.',
+            await releaseAssetAvailabilityLocks(
+                db,
+                acquiredIds,
+                token,
             );
+            return null;
         }
+        acquiredIds.push(assetId);
     }
+
+    return { assetIds: acquiredIds, token };
 }
 
 async function DELETEHandler(_request: Request, { params }: RouteContext) {
@@ -117,90 +150,6 @@ async function DELETEHandler(_request: Request, { params }: RouteContext) {
             );
         }
 
-        const assetIds = Array.from(
-            new Set((borrowing.assets ?? []).map((asset) => asset.id)),
-        )
-            .filter((assetId) => ObjectId.isValid(assetId))
-            .map((assetId) => new ObjectId(assetId));
-        const assets = db.collection<AssetDocument>('assets');
-        const assetStatusChanges: AssetStatusChange[] = [];
-        let cancellationRestored = false;
-        const restoreCancellation = async () => {
-            if (cancellationRestored) return;
-            await rollbackAssetStatusChanges(assets, assetStatusChanges);
-            assetStatusChanges.length = 0;
-            const rollback = await borrowings.updateOne(
-                {
-                    _id: borrowing._id,
-                    userId: new ObjectId(user.id),
-                    approvalStatus: 'Dibatalkan',
-                },
-                {
-                    $set: {
-                        approvalStatus: 'Menunggu Persetujuan',
-                        updatedAt: new Date(),
-                    },
-                },
-            );
-            if (rollback.modifiedCount !== 1) {
-                throw new Error(
-                    'Status pengajuan tidak dapat dipulihkan setelah pembatalan gagal.',
-                );
-            }
-            cancellationRestored = true;
-        };
-        try {
-            const requestedAssets = await assets
-                .find({ _id: { $in: assetIds } })
-                .toArray();
-            if (
-                requestedAssets.some(
-                    (asset) =>
-                        asset.status !== 'Tersedia' &&
-                        asset.status !== 'Diproses Peminjam',
-                )
-            ) {
-                await restoreCancellation();
-                return NextResponse.json(
-                    {
-                        message:
-                            'Salah satu aset sudah berubah status. Muat ulang data sebelum membatalkan pengajuan.',
-                    },
-                    { status: 409 },
-                );
-            }
-            for (const asset of requestedAssets) {
-                if (asset.status !== 'Diproses Peminjam') continue;
-                const update = await assets.updateOne(
-                    { _id: asset._id, status: 'Diproses Peminjam' },
-                    {
-                        $set: {
-                            status: 'Tersedia',
-                            updatedAt: new Date(),
-                        },
-                    },
-                );
-                if (update.modifiedCount !== 1) {
-                    await restoreCancellation();
-                    return NextResponse.json(
-                        {
-                            message:
-                                'Status aset berubah. Muat ulang data sebelum membatalkan pengajuan.',
-                        },
-                        { status: 409 },
-                    );
-                }
-                assetStatusChanges.push({
-                    assetId: asset._id,
-                    from: 'Diproses Peminjam',
-                    to: 'Tersedia',
-                });
-            }
-        } catch (error) {
-            await restoreCancellation();
-            throw error;
-        }
-
         return NextResponse.json({
             borrowing: displayBorrowing({
                 ...borrowing,
@@ -251,7 +200,6 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         const db = await getDb();
         const borrowings = db.collection<BorrowingDocument>('borrowings');
         await ensureBorrowingApprovalStatuses(borrowings);
-        await ensureAssetDataModel(db);
         const approvalStatus = payload.approvalStatus;
         const pendingFilter: Filter<BorrowingDocument> = {
             _id: new ObjectId(id),
@@ -268,104 +216,115 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         }
 
         const reviewedAt = new Date();
-        const assetIds = Array.from(
-            new Set((borrowing.assets ?? []).map((asset) => asset.id)),
-        )
-            .filter((assetId) => ObjectId.isValid(assetId))
-            .map((assetId) => new ObjectId(assetId));
-        const assets = db.collection<AssetDocument>('assets');
-        const requestedAssets = await assets
-            .find({ _id: { $in: assetIds } })
-            .toArray();
-        if (
-            requestedAssets.length !== assetIds.length ||
-            requestedAssets.some(
-                (asset) =>
-                    asset.status !== 'Tersedia' &&
-                    asset.status !== 'Diproses Peminjam',
-            )
-        ) {
-            return NextResponse.json(
-                {
-                    message:
-                        'Salah satu aset sudah tidak tersedia. Perbarui data aset sebelum memproses pengajuan.',
-                },
-                { status: 409 },
-            );
-        }
+        let availabilityLocks:
+            | { assetIds: ObjectId[]; token: string }
+            | null = null;
+        try {
+            if (approvalStatus === 'Disetujui') {
+                const requestedAssets = borrowing.assets ?? [];
+                if (
+                    !requestedAssets.length ||
+                    requestedAssets.some(
+                        (asset) => !ObjectId.isValid(asset.id),
+                    )
+                ) {
+                    return NextResponse.json(
+                        { message: 'Data aset pada pengajuan tidak valid.' },
+                        { status: 409 },
+                    );
+                }
 
-        const fromStatus: ManagedAssetStatus =
-            approvalStatus === 'Disetujui'
-                ? 'Tersedia'
-                : 'Diproses Peminjam';
-        const toStatus: ManagedAssetStatus =
-            approvalStatus === 'Disetujui'
-                ? 'Diproses Peminjam'
-                : 'Tersedia';
-        const assetStatusChanges: AssetStatusChange[] = [];
-        for (const asset of requestedAssets) {
-            if (asset.status !== fromStatus) continue;
-            const result = await assets.updateOne(
-                { _id: asset._id, status: fromStatus },
+                const assetIds = Array.from(
+                    new Set(requestedAssets.map((asset) => asset.id)),
+                ).map((assetId) => new ObjectId(assetId));
+                availabilityLocks =
+                    await acquireAssetAvailabilityLocks(db, assetIds);
+                if (!availabilityLocks) {
+                    return NextResponse.json(
+                        {
+                            message:
+                                'Ketersediaan aset sedang diperiksa oleh pengelola lain. Coba proses pengajuan kembali.',
+                        },
+                        { status: 409 },
+                    );
+                }
+
+                const availability = await getBorrowingAssetAvailability(
+                    db,
+                    {
+                        start: borrowing.borrowDate,
+                        startTime: borrowing.startTime,
+                        end: borrowing.returnDate || borrowing.endDate,
+                        endTime: '23:59',
+                    },
+                    assetIds,
+                    borrowing._id,
+                );
+                const availabilityById = new Map(
+                    availability.map((asset) => [asset.id, asset]),
+                );
+                const unavailableAsset = requestedAssets.find((asset) => {
+                    const current = availabilityById.get(asset.id);
+                    return (
+                        !current ||
+                        current.status === 'Tidak Aktif' ||
+                        current.availableQuantity < asset.quantity
+                    );
+                });
+                if (unavailableAsset) {
+                    const current = availabilityById.get(
+                        unavailableAsset.id,
+                    );
+                    return NextResponse.json(
+                        {
+                            message: current
+                                ? `Stok ${current.name} tidak mencukupi untuk jadwal ini. Tersedia ${current.availableQuantity} dari ${current.totalQuantity} unit.`
+                                : 'Salah satu aset pada pengajuan tidak ditemukan.',
+                        },
+                        { status: 409 },
+                    );
+                }
+            }
+
+            const result = await borrowings.updateOne(
+                pendingFilter,
                 {
                     $set: {
-                        status: toStatus,
+                        approvalStatus,
+                        reviewedBy: new ObjectId(access.user.id),
+                        reviewedAt,
                         updatedAt: reviewedAt,
                     },
                 },
             );
             if (result.modifiedCount !== 1) {
-                await rollbackAssetStatusChanges(
-                    assets,
-                    assetStatusChanges,
-                );
-                assetStatusChanges.length = 0;
                 return NextResponse.json(
                     {
                         message:
-                            'Status aset berubah. Muat ulang data sebelum memproses pengajuan.',
+                            'Pengajuan sudah diproses pengguna lain. Muat ulang data.',
                     },
                     { status: 409 },
                 );
             }
-            assetStatusChanges.push({
-                assetId: asset._id,
-                from: fromStatus,
-                to: toStatus,
-            });
-        }
 
-        const result = await borrowings.updateOne(
-            pendingFilter,
-            {
-                $set: {
+            return NextResponse.json({
+                borrowing: displayBorrowing({
+                    ...borrowing,
                     approvalStatus,
                     reviewedBy: new ObjectId(access.user.id),
                     reviewedAt,
                     updatedAt: reviewedAt,
-                },
-            },
-        );
-        if (result.modifiedCount !== 1) {
-            await rollbackAssetStatusChanges(assets, assetStatusChanges);
-            return NextResponse.json(
-                {
-                    message:
-                        'Pengajuan sudah diproses pengguna lain. Muat ulang data.',
-                },
-                { status: 409 },
-            );
+                }),
+            });
+        } finally {
+            if (availabilityLocks) {
+                await releaseAssetAvailabilityLocks(
+                    db,
+                    availabilityLocks.assetIds,
+                    availabilityLocks.token,
+                );
+            }
         }
-
-        return NextResponse.json({
-            borrowing: displayBorrowing({
-                ...borrowing,
-                approvalStatus,
-                reviewedBy: new ObjectId(access.user.id),
-                reviewedAt,
-                updatedAt: reviewedAt,
-            }),
-        });
     } catch (error) {
         return reportManagementError('borrowing approval decision', error);
     }

@@ -429,9 +429,36 @@ export default function PengaduanRiwayat() {
                             </button>
                         </header>
                         <div className="min-h-0 overflow-y-auto p-4 sm:p-6">
-                            <MaintenanceDetails
-                                complaint={selectedComplaint}
-                            />
+                            <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+                                <StatusBadge status={selectedComplaint.status} />
+                                <span className="text-sm text-neutral-600">
+                                    {selectedComplaint.quantity
+                                        ? `${selectedComplaint.quantity} unit`
+                                        : 'Jumlah unit tidak tercatat'}
+                                </span>
+                            </div>
+                            <details className="group rounded-xl border border-neutral-200 bg-white">
+                                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-neutral-800 [&::-webkit-details-marker]:hidden">
+                                    <span>
+                                        <span className="group-open:hidden">
+                                            Lihat detail riwayat pemeliharaan
+                                        </span>
+                                        <span className="hidden group-open:inline">
+                                            Sembunyikan detail riwayat pemeliharaan
+                                        </span>
+                                    </span>
+                                    <Icon
+                                        name="chevron-down"
+                                        size={17}
+                                        className="transition-transform group-open:rotate-180"
+                                    />
+                                </summary>
+                                <div className="border-t border-neutral-100 p-4 sm:p-5">
+                                    <MaintenanceDetails
+                                        complaint={selectedComplaint}
+                                    />
+                                </div>
+                            </details>
                         </div>
                         {canManage &&
                             !isAdmin &&

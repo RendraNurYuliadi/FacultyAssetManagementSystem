@@ -7,6 +7,10 @@ import {
     ensureReturnDataModel,
     type ReturnDocument,
 } from './returns';
+import {
+    isManagementImageUrl,
+    safeExternalImageUrls,
+} from './image-url';
 
 type EnsureReturnMaintenanceCasesOptions = {
     returnIds?: ObjectId[];
@@ -96,7 +100,7 @@ export async function ensureReturnMaintenanceCases(
                 history: {
                     status: 'Menunggu',
                     action: 'Menunggu persetujuan pemeliharaan',
-                    note: 'Kasus hasil pemeriksaan QR menunggu persetujuan. Status aset menjadi Diproses Maintenance.',
+                    note: 'Kasus hasil pemeriksaan QR menunggu persetujuan. Stok baru berkurang setelah maintenance disetujui.',
                     actorId: new ObjectId(),
                     actorName: 'Sistem FAMS',
                     createdAt: migrationTime,
@@ -105,45 +109,58 @@ export async function ensureReturnMaintenanceCases(
         },
     );
 
-    const pendingComplaints = await complaintCollection
-        .find(
-            {
-                status: 'Menunggu',
-                maintenanceSchedule: { $exists: false },
-            },
-            {
-                projection: {
-                    assetId: 1,
-                    sourceReturnAssetKey: 1,
+    const [pendingComplaints, processingComplaints] = await Promise.all([
+        complaintCollection
+            .find(
+                {
+                    status: 'Menunggu',
+                    maintenanceSchedule: { $exists: false },
                 },
-            },
-        )
-        .toArray();
+                {
+                    projection: {
+                        assetId: 1,
+                        sourceReturnAssetKey: 1,
+                    },
+                },
+            )
+            .toArray(),
+        complaintCollection
+            .find(
+                { status: 'Diproses' },
+                { projection: { assetId: 1, sourceReturnAssetKey: 1 } },
+            )
+            .toArray(),
+    ]);
+    const approvedMaintenanceAssetIds = new Set(
+        processingComplaints.map(
+            (complaint) =>
+                complaint.sourceReturnAssetKey?.split(':').pop() ??
+                complaint.assetId,
+        ),
+    );
     const assets = db.collection<{
         _id: ObjectId;
         status: string;
-        condition: string;
     }>('assets');
     for (const complaint of pendingComplaints) {
         const assetId =
             complaint.sourceReturnAssetKey?.split(':').pop() ??
             complaint.assetId;
-        if (!assetId || !ObjectId.isValid(assetId)) continue;
-        const legacyStatuses = complaint.sourceReturnAssetKey
-            ? [
-                  'Tersedia',
-                  'Diproses Pengembalian',
-                  'Maintenance',
-              ]
-            : ['Tersedia'];
+        if (
+            !assetId ||
+            !ObjectId.isValid(assetId) ||
+            approvedMaintenanceAssetIds.has(assetId)
+        ) {
+            continue;
+        }
         await assets.updateOne(
             {
                 _id: new ObjectId(assetId),
-                status: { $in: legacyStatuses },
+                status: 'Diproses Maintenance',
             },
             {
                 $set: {
-                    status: 'Diproses Maintenance',
+                    status: 'Tersedia',
                     updatedAt: migrationTime,
                 },
             },
@@ -180,15 +197,6 @@ export async function ensureReturnMaintenanceCases(
                 continue;
             }
 
-            const activeComplaint = await complaintCollection.findOne(
-                {
-                    assetId: returnAsset.id,
-                    status: { $in: ['Menunggu', 'Diproses'] },
-                },
-                { projection: { _id: 1 } },
-            );
-            if (activeComplaint) continue;
-
             const now = new Date();
             const processedAt =
                 returnAsset.qrProcessedAt instanceof Date
@@ -224,6 +232,11 @@ export async function ensureReturnMaintenanceCases(
                 priority:
                     condition === 'Rusak Berat' ? 'Darurat' : 'Sedang',
                 status: 'Menunggu',
+                quantity: returnAsset.quantity,
+                photos: (returnRequest.photos ?? [])
+                    .filter((photo) => isManagementImageUrl(photo, 'returns'))
+                    .slice(0, 10),
+                imageUrls: safeExternalImageUrls(returnRequest.imageUrls),
                 title: `Kerusakan saat pengembalian: ${assetName}`.slice(
                     0,
                     150,
@@ -239,7 +252,7 @@ export async function ensureReturnMaintenanceCases(
                 updatedAt: reportedAt,
                 handler: actorName,
                 followUp:
-                    'Hasil pemeriksaan QR menunggu persetujuan. Jika disetujui, aset masuk Maintenance dan jadwal pemeliharaan ditetapkan.',
+                    'Hasil pemeriksaan QR menunggu persetujuan. Stok unit terdampak baru berkurang setelah disetujui dan jadwal pemeliharaan ditetapkan.',
                 history: [
                     {
                         status: 'Menunggu',
@@ -319,7 +332,7 @@ export async function ensureReturnMaintenanceCases(
                     userId: manager._id,
                     title: 'Kerusakan aset menunggu persetujuan',
                     description:
-                        `${createdCase.assetName} (${createdCase.condition}) dari pengembalian ${createdCase.returnRequest.code} menunggu persetujuan di Laporan Kerusakan. Status aset menjadi Diproses Maintenance.`,
+                        `${createdCase.assetName} (${createdCase.condition}) dari pengembalian ${createdCase.returnRequest.code} menunggu persetujuan di Laporan Kerusakan. Stok baru berkurang setelah disetujui.`,
                     severity: 'warning',
                     href: '/dashboard/pengaduan?tab=menunggu',
                     actorName: options.actorName ?? 'Sistem FAMS',

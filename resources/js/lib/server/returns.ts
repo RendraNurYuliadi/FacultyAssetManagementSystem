@@ -60,6 +60,35 @@ export type OngoingBorrowingReturn = {
     assets: BorrowingAssetSnapshot[];
 };
 
+export async function getQrProcessedReturnAssetKeys(
+    db: Db,
+    borrowingIds: ObjectId[],
+) {
+    if (!borrowingIds.length) return new Set<string>();
+
+    const returnRequests = await db
+        .collection<ReturnDocument>('returns')
+        .find(
+            { borrowingId: { $in: borrowingIds } },
+            { projection: { borrowingId: 1, assets: 1 } },
+        )
+        .toArray();
+    const processedAssetKeys = new Set<string>();
+
+    for (const returnRequest of returnRequests) {
+        for (const asset of returnRequest.assets ?? []) {
+            if (!asset.id || (!asset.qrProcessedAt && !asset.availableAt)) {
+                continue;
+            }
+            processedAssetKeys.add(
+                `${returnRequest.borrowingId.toString()}:${asset.id}`,
+            );
+        }
+    }
+
+    return processedAssetKeys;
+}
+
 let returnDataModelMigration: Promise<void> | null = null;
 
 export async function ensureReturnDataModel(db: Db) {

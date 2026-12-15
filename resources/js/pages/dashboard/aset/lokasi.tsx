@@ -119,7 +119,7 @@ export default function DataLokasi() {
     const [search, setSearch] = useState('');
     const [typeFilter, setTypeFilter] = useState('Semua');
     const [currentPage, setCurrentPage] = useState(1);
-    const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('card');
 
     const [modalOpen, setModalOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -626,8 +626,8 @@ export default function DataLokasi() {
 
                     <div className="flex justify-end gap-1 border-b border-neutral-100 px-4 py-3">
                         {(['table', 'card'] as const).map((mode) => (
-                            <button key={mode} type="button" onClick={() => setViewMode(mode)} className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${viewMode === mode ? 'bg-neutral-950 text-white' : 'text-neutral-500 hover:bg-neutral-100'}`}>
-                                {mode === 'table' ? 'Tampilan Tabel' : 'Tampilan Kartu'}
+                            <button key={mode} type="button" onClick={() => setViewMode(mode)} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${viewMode === mode ? 'bg-neutral-950 text-white' : 'text-neutral-500 hover:bg-neutral-100'}`}>
+                                <><Icon name={mode === 'table' ? 'list-checks' : 'layers'} size={14} />{mode === 'table' ? 'Tampilan Tabel' : 'Tampilan Kartu'}</>
                             </button>
                         ))}
                     </div>
@@ -1393,8 +1393,9 @@ export default function DataLokasi() {
                                     setDetailLocation(null);
                                     openEditModal(location);
                                 }}
-                                className="rounded-xl bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white"
+                                className="inline-flex items-center gap-2 rounded-xl bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white"
                             >
+                                <Icon name="pencil" size={15} />
                                 Edit Lokasi
                             </button>
                         </div>

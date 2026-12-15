@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useState,
+    type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import DashboardLayout from '../../components/layouts/DashboardLayout';
 import AssetManagementBanner from '../../components/dashboard/AssetManagementBanner';
@@ -10,6 +16,7 @@ import StatusBadge from '../../components/dashboard/StatusBadge';
 import Icon from '../../components/Icon';
 import type { IconName } from '../../components/Icon';
 import ModalImageGallery from '../../components/ModalImageGallery';
+import Pagination from '../../components/Pagination';
 import { Head, usePage } from '../../lib/next-compat';
 import {
     managementErrorMessage,
@@ -505,12 +512,45 @@ function getBorrowingAssetDetails(asset: BorrowedAsset) {
     return details;
 }
 
+function BookingDetailDisclosure({
+    title,
+    children,
+}: {
+    title: string;
+    children: ReactNode;
+}) {
+    return (
+        <details className="group rounded-xl border border-neutral-200 bg-white">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-xs font-semibold text-neutral-800 transition hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
+                <span>
+                    <span className="group-open:hidden">
+                        Lihat {title.toLowerCase()}
+                    </span>
+                    <span className="hidden group-open:inline">
+                        Sembunyikan {title.toLowerCase()}
+                    </span>
+                </span>
+                <Icon
+                    name="chevron-down"
+                    size={15}
+                    className="shrink-0 text-neutral-500 transition-transform group-open:rotate-180"
+                />
+            </summary>
+            <div className="space-y-3 border-t border-neutral-100 p-4">
+                {children}
+            </div>
+        </details>
+    );
+}
+
 export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
     const [currentDate, setCurrentDate] = useState(() => jakartaToday());
     const [today] = useState(() => localDateString(currentDate));
     const [selectedDate, setSelectedDate] = useState(today);
     const [selectedBookingId, setSelectedBookingId] = useState('');
+    const [selectedBookingsPage, setSelectedBookingsPage] = useState(1);
     const [isDetailOpen, setIsDetailOpen] = useState(false);
+    const bookingsPerPage = 5;
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
     const cells = useMemo(() => getCalendarCells(year, month), [year, month]);
@@ -527,11 +567,17 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
         selectedBookings.find((booking) => booking.id === selectedBookingId) ??
         selectedBookings[0] ??
         null;
-    const selectedBookingIndex = Math.max(
-        0,
-        selectedBookings.findIndex(
-            (booking) => booking.id === selectedBooking?.id,
-        ),
+    const selectedBookingsTotalPages = Math.max(
+        1,
+        Math.ceil(selectedBookings.length / bookingsPerPage),
+    );
+    const safeSelectedBookingsPage = Math.min(
+        selectedBookingsPage,
+        selectedBookingsTotalPages,
+    );
+    const visibleSelectedBookings = selectedBookings.slice(
+        (safeSelectedBookingsPage - 1) * bookingsPerPage,
+        safeSelectedBookingsPage * bookingsPerPage,
     );
 
     useEffect(() => {
@@ -560,6 +606,7 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
 
     function selectDate(date: string) {
         setSelectedDate(date);
+        setSelectedBookingsPage(1);
         const firstBooking = bookings.find(
             (booking) => date >= booking.start && date <= booking.end,
         );
@@ -569,6 +616,14 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
     function selectBooking(booking: Booking, date: string) {
         setSelectedDate(date);
         setSelectedBookingId(booking.id);
+        const index = bookings
+            .filter(
+                (item) => date >= item.start && date <= item.end,
+            )
+            .findIndex((item) => item.id === booking.id);
+        setSelectedBookingsPage(
+            Math.floor(Math.max(index, 0) / bookingsPerPage) + 1,
+        );
         setIsDetailOpen(true);
     }
 
@@ -899,57 +954,10 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                     <p className="mt-1 text-[10px] text-gray-500">
                         {selectedBookings.length} jadwal pada tanggal ini
                     </p>
-                    {selectedBookings.length > 1 && (
-                        <div className="mt-3 flex items-center justify-between">
-                            <span className="text-[10px] text-neutral-500">
-                                {selectedBookingIndex + 1} dari{' '}
-                                {selectedBookings.length}
-                            </span>
-                            <div className="flex items-center gap-1">
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        setSelectedBookingId(
-                                            selectedBookings[
-                                                (selectedBookingIndex -
-                                                    1 +
-                                                    selectedBookings.length) %
-                                                    selectedBookings.length
-                                            ].id,
-                                        )
-                                    }
-                                    aria-label="Peminjaman sebelumnya"
-                                    className="flex size-8 items-center justify-center rounded-lg border border-orange-100 text-neutral-600 transition hover:bg-orange-50"
-                                >
-                                    <Icon name="chevron-left" size={16} />
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        setSelectedBookingId(
-                                            selectedBookings[
-                                                (selectedBookingIndex + 1) %
-                                                    selectedBookings.length
-                                            ].id,
-                                        )
-                                    }
-                                    aria-label="Peminjaman berikutnya"
-                                    className="flex size-8 items-center justify-center rounded-lg border border-orange-100 text-neutral-600 transition hover:bg-orange-50"
-                                >
-                                    <Icon name="chevron-right" size={16} />
-                                </button>
-                            </div>
-                        </div>
-                    )}
                     <div className="my-4 h-px bg-orange-100" />
                     {selectedBookings.length ? (
                         <div className="space-y-2">
-                            {selectedBookings
-                                .slice(
-                                    selectedBookingIndex,
-                                    selectedBookingIndex + 1,
-                                )
-                                .map((booking) => (
+                            {visibleSelectedBookings.map((booking) => (
                                     <button
                                         key={booking.id}
                                         type="button"
@@ -957,10 +965,12 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                             setSelectedBookingId(booking.id);
                                             setIsDetailOpen(true);
                                         }}
+                                        aria-label={`Lihat detail peminjaman ${booking.code}`}
+                                        title="Klik untuk melihat detail peminjaman"
                                         aria-pressed={
                                             selectedBooking?.id === booking.id
                                         }
-                                        className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition ${
+                                        className={`group flex w-full cursor-pointer items-center gap-3 rounded-xl border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 ${
                                             selectedBooking?.id === booking.id
                                                 ? 'border-orange-400 bg-orange-50'
                                                 : 'border-orange-100 bg-white hover:border-orange-300 hover:bg-orange-50/60'
@@ -972,7 +982,7 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                             alt=""
                                             className="size-12 shrink-0 rounded-lg object-cover"
                                         />
-                                        <span className="min-w-0">
+                                        <span className="min-w-0 flex-1">
                                             <span className="block truncate text-xs font-semibold text-neutral-900">
                                                 {booking.asset}
                                             </span>
@@ -981,15 +991,21 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                 {booking.code}
                                             </span>
                                         </span>
-                                        <StatusBadge
-                                            status={booking.status}
-                                            iconOnlyOnMobile
-                                            className="shrink-0 rounded-full px-2 py-1 text-[9px]"
-                                        >
-                                            {displayStatus(booking.status)}
-                                        </StatusBadge>
+                                        <span className="ml-auto flex shrink-0 items-center gap-2">
+                                            <StatusBadge
+                                                status={booking.status}
+                                                iconOnlyOnMobile
+                                                className="h-7 shrink-0 rounded-full px-2.5 py-0 text-[9px]"
+                                            >
+                                                {displayStatus(booking.status)}
+                                            </StatusBadge>
+                                            <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg bg-orange-600 px-2.5 text-[9px] font-semibold text-white shadow-sm transition group-hover:bg-orange-700">
+                                                Lihat detail
+                                                <Icon name="arrow-right" size={12} />
+                                            </span>
+                                        </span>
                                     </button>
-                                ))}
+                            ))}
                         </div>
                     ) : (
                         <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-orange-200 bg-[#FFFAF5] px-5 py-10 text-center">
@@ -1005,6 +1021,28 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                 Pilih tanggal lain untuk melihat jadwal yang
                                 tercatat.
                             </p>
+                        </div>
+                    )}
+                    {selectedBookings.length > bookingsPerPage && (
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-orange-100 pt-4">
+                            <p className="text-[10px] text-neutral-500">
+                                Menampilkan{' '}
+                                {(safeSelectedBookingsPage - 1) *
+                                    bookingsPerPage +
+                                    1}
+                                –
+                                {Math.min(
+                                    safeSelectedBookingsPage *
+                                        bookingsPerPage,
+                                    selectedBookings.length,
+                                )}{' '}
+                                dari {selectedBookings.length} jadwal
+                            </p>
+                            <Pagination
+                                page={safeSelectedBookingsPage}
+                                totalPages={selectedBookingsTotalPages}
+                                onChange={setSelectedBookingsPage}
+                            />
                         </div>
                     )}
                 </aside>
@@ -1024,36 +1062,31 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                         }
                     }}
                 >
-                    <article className="mobile-standard-detail-dialog max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-2xl border border-white/10 bg-white p-4 shadow-2xl sm:p-6">
-                                    <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-orange-100 pb-4">
-                                        <div className="min-w-0">
-                                            <p className="text-[9px] font-bold uppercase tracking-widest text-orange-700">
-                                                Detail peminjaman
-                                            </p>
-                                            <h2 className="mt-1 text-lg font-bold text-neutral-950">
-                                                {selectedBooking.asset}
-                                            </h2>
-                                            <p className="mt-1 text-xs text-neutral-500">
-                                                {formatDate(selectedBooking.start)} ·{' '}
-                                                {selectedBooking.code}
-                                            </p>
-                                        </div>
-                                        <div className="flex shrink-0 items-center gap-2">
-                                            <StatusBadge
-                                                status={selectedBooking.status}
-                                                className="rounded-full px-3 py-1.5 text-[10px]"
-                                            >
-                                                {displayStatus(selectedBooking.status)}
-                                            </StatusBadge>
-                                            <button
-                                                type="button"
-                                                onClick={() => setIsDetailOpen(false)}
-                                                aria-label="Tutup detail peminjaman"
-                                            >
-                                                <Icon name="close" size={17} />
-                                            </button>
-                                        </div>
-                                    </div>
+                    <article className="mobile-standard-detail-dialog flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-white shadow-2xl">
+                        <header className="sticky top-0 z-20 flex shrink-0 items-center justify-between gap-4 border-b border-orange-100 bg-white px-4 py-4 sm:px-6">
+                            <div className="min-w-0">
+                                <p className="text-[9px] font-bold uppercase tracking-widest text-orange-700">
+                                    Detail peminjaman
+                                </p>
+                                <h2 className="mt-1 text-lg font-bold text-neutral-950">
+                                    {selectedBooking.asset}
+                                </h2>
+                                <p className="mt-1 text-xs text-neutral-500">
+                                    {selectedBooking.code}
+                                </p>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsDetailOpen(false)}
+                                    aria-label="Tutup detail peminjaman"
+                                    className="inline-flex size-9 items-center justify-center rounded-full text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900"
+                                >
+                                    <Icon name="close" size={17} />
+                                </button>
+                            </div>
+                        </header>
+                        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="min-w-0">
                                             <p className="text-[9px] font-semibold uppercase tracking-wider text-neutral-400">
@@ -1075,11 +1108,6 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                     </p>
                                                 </div>
                                             </div>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <span className="shrink-0 rounded-full bg-orange-50 px-3 py-1.5 text-[10px] font-semibold text-orange-800">
-                                                {selectedBooking.code}
-                                            </span>
                                         </div>
                                     </div>
 
@@ -1117,7 +1145,7 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                     }
                                                     className="rounded-lg border border-neutral-100 bg-neutral-50 p-2"
                                                 >
-                                                    <div className="flex gap-2">
+                                                    <div className="flex items-center gap-2">
                                                         <FallbackImage
                                                             src={asset.image}
                                                             fallback="asset"
@@ -1125,7 +1153,7 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                             loading="lazy"
                                                             className="size-14 shrink-0 rounded-lg object-cover"
                                                         />
-                                                        <div className="min-w-0">
+                                                        <div className="min-w-0 flex-1">
                                                             <p className="text-[9px] font-semibold uppercase tracking-wider text-neutral-400">
                                                                 {asset.type ||
                                                                     selectedBooking.assetType}
@@ -1141,75 +1169,69 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                                                 {asset.quantity}
                                                             </p>
                                                         </div>
-                                                    </div>
-                                                    <div className="mt-2 space-y-1 border-t border-neutral-200 pt-2 text-[9px] leading-4 text-neutral-600">
-                                                        <p>
-                                                            Lokasi aset:{' '}
-                                                            {asset.location ||
-                                                                'Tidak tersedia'}
-                                                        </p>
                                                         {asset.condition && (
-                                                            <div>
-                                                                <span className="mr-1">
-                                                                    Kondisi:
-                                                                </span>
-                                                                <StatusBadge
-                                                                    status={asset.condition}
+                                                            <StatusBadge
+                                                                status={asset.condition}
+                                                                className="shrink-0"
+                                                            />
+                                                        )}
+                                                    </div>
+                                                    <div className="mt-2">
+                                                        <BookingDetailDisclosure title="detail aset">
+                                                            <div className="space-y-1 text-[9px] leading-4 text-neutral-600">
+                                                                <p>
+                                                                Lokasi aset:{' '}
+                                                                {asset.location ||
+                                                                    'Tidak tersedia'}
+                                                                </p>
+                                                                {asset.summary && (
+                                                                <p className="break-words">
+                                                                    Detail:{' '}
+                                                                    {asset.summary}
+                                                                </p>
+                                                                )}
+                                                            </div>
+                                                            <div className="grid gap-3 md:grid-cols-2">
+                                                                <ModalImageGallery
+                                                                key={`${asset.id ?? asset.name}-source`}
+                                                                images={sourceImages}
+                                                                label={`Foto ${(asset.type || selectedBooking.assetType).toLowerCase()}`}
+                                                                altText={asset.name}
+                                                                />
+                                                                <ModalImageGallery
+                                                                key={`${asset.id ?? asset.name}-location`}
+                                                                images={locationImages}
+                                                                label="Foto lokasi"
+                                                                altText={`Foto lokasi ${asset.locationDetails?.name || asset.location}`}
                                                                 />
                                                             </div>
-                                                        )}
-                                                        {asset.summary && (
-                                                            <p className="break-words">
-                                                                Detail:{' '}
-                                                                {asset.summary}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                    <div className="mt-3 grid gap-3 md:grid-cols-2">
-                                                        <ModalImageGallery
-                                                            key={`${asset.id ?? asset.name}-source`}
-                                                            images={sourceImages}
-                                                            label={`Foto ${(asset.type || selectedBooking.assetType).toLowerCase()}`}
-                                                            altText={asset.name}
-                                                        />
-                                                        <ModalImageGallery
-                                                            key={`${asset.id ?? asset.name}-location`}
-                                                            images={locationImages}
-                                                            label="Foto lokasi"
-                                                            altText={`Foto lokasi ${asset.locationDetails?.name || asset.location}`}
-                                                        />
-                                                    </div>
-                                                    {detailRows.length > 0 && (
-                                                        <dl className="mt-3 grid gap-x-4 gap-y-2 border-t border-neutral-200 pt-3 md:grid-cols-2">
-                                                            {detailRows.map(
-                                                                (
-                                                                    [
-                                                                        label,
-                                                                        value,
-                                                                    ],
-                                                                    index,
-                                                                ) => (
-                                                                    <div
-                                                                        key={
-                                                                            `${label}-${index}`
-                                                                        }
-                                                                        className="min-w-0"
-                                                                    >
-                                                                        <dt className="text-[9px] text-neutral-400">
-                                                                            {
-                                                                                label
-                                                                            }
-                                                                        </dt>
-                                                                        <dd className="mt-0.5 break-words text-[10px] font-medium text-neutral-800">
-                                                                            {
-                                                                                value
-                                                                            }
-                                                                        </dd>
-                                                                    </div>
-                                                                ),
+                                                            {detailRows.length > 0 && (
+                                                                <dl className="grid gap-x-4 gap-y-2 border-t border-neutral-200 pt-3 md:grid-cols-2">
+                                                                {detailRows.map(
+                                                                    (
+                                                                        [
+                                                                            label,
+                                                                            value,
+                                                                        ],
+                                                                        index,
+                                                                    ) => (
+                                                                        <div
+                                                                            key={`${label}-${index}`}
+                                                                            className="min-w-0"
+                                                                        >
+                                                                            <dt className="text-[9px] text-neutral-400">
+                                                                                {label}
+                                                                            </dt>
+                                                                            <dd className="mt-0.5 break-words text-[10px] font-medium text-neutral-800">
+                                                                                {value}
+                                                                            </dd>
+                                                                        </div>
+                                                                    ),
+                                                                )}
+                                                                </dl>
                                                             )}
-                                                        </dl>
-                                                    )}
+                                                        </BookingDetailDisclosure>
+                                                    </div>
                                                 </div>
                                                 );
                                             },
@@ -1227,144 +1249,133 @@ export function BookingCalendar({ bookings }: { bookings: Booking[] }) {
                                         end={selectedBooking.end}
                                         endTime={selectedBooking.endTime}
                                     />
-                                    <dl className="mt-3 grid grid-cols-1 gap-x-3 gap-y-2 border-t border-neutral-100 pt-3 text-[9px] md:grid-cols-2">
-                                        <div>
-                                            <dt className="text-neutral-400">
-                                                Jenis peminjaman
-                                            </dt>
-                                            <dd className="mt-0.5 font-medium text-neutral-800">
-                                                {selectedBooking.assetType}
-                                            </dd>
-                                        </div>
-                                        <div>
-                                            <dt className="text-neutral-400">
-                                                Status
-                                            </dt>
-                                            <dd className="mt-0.5 font-medium text-neutral-800">
-                                                {displayStatus(
-                                                    selectedBooking.status,
-                                                )}
-                                            </dd>
-                                        </div>
-                                        <div>
-                                            <dt className="text-neutral-400">
-                                                Jadwal
-                                            </dt>
-                                            <dd className="mt-0.5 leading-4 font-medium text-neutral-800">
-                                                {formatDate(
-                                                    selectedBooking.start,
-                                                )}{' '}
-                                                {selectedBooking.startTime ||
-                                                    '--:--'}{' '}
-                                                –{' '}
-                                                {formatDate(
-                                                    selectedBooking.borrowEnd,
-                                                )}{' '}
-                                                {selectedBooking.endTime ||
-                                                    '--:--'}
-                                            </dd>
-                                        </div>
-                                        <div>
-                                            <dt className="text-neutral-400">
-                                                Batas pengembalian
-                                            </dt>
-                                            <dd className="mt-0.5 font-medium text-neutral-800">
-                                                {formatDate(
-                                                    selectedBooking.returnDate,
-                                                )}
-                                            </dd>
-                                        </div>
-                                        {selectedBooking.usageLocation && (
-                                            <div className="md:col-span-2">
-                                                <dt className="text-neutral-400">
-                                                    Lokasi penggunaan
-                                                </dt>
-                                                <dd className="mt-0.5 font-medium text-neutral-800">
-                                                    {
-                                                        selectedBooking.usageLocation
-                                                    }
-                                                </dd>
-                                            </div>
-                                        )}
-                                        {selectedBooking.activityName && (
-                                            <div className="md:col-span-2">
-                                                <dt className="text-neutral-400">
-                                                    Kegiatan
-                                                </dt>
-                                                <dd className="mt-0.5 font-medium text-neutral-800">
-                                                    {
-                                                        selectedBooking.activityName
-                                                    }
-                                                </dd>
-                                            </div>
-                                        )}
-                                        {selectedBooking.participantCount && (
-                                            <div>
-                                                <dt className="text-neutral-400">
-                                                    Jumlah peserta
-                                                </dt>
-                                                <dd className="mt-0.5 font-medium text-neutral-800">
-                                                    {
-                                                        selectedBooking.participantCount
-                                                    }
-                                                </dd>
-                                            </div>
-                                        )}
-                                        {selectedBooking.borrowingCategory && (
-                                            <div>
-                                                <dt className="text-neutral-400">
-                                                    Kategori
-                                                </dt>
-                                                <dd className="mt-0.5 font-medium text-neutral-800">
-                                                    {
-                                                        selectedBooking.borrowingCategory
-                                                    }
-                                                </dd>
-                                            </div>
-                                        )}
-                                    </dl>
-                                    <div className="mt-4 rounded-xl border border-orange-100 bg-[#FFF7ED] p-4">
-                                        <h4 className="text-[10px] font-bold uppercase tracking-wider text-orange-800">
-                                            Informasi peminjam
-                                        </h4>
-                                        <dl className="mt-3 grid gap-3 text-[10px] md:grid-cols-2">
-                                            {[
-                                                ['NIM / NIP / NIK', selectedBooking.identity],
-                                                ['Nomor telepon', selectedBooking.phone],
-                                                ['Email', selectedBooking.email],
-                                                ['Fakultas / instansi', selectedBooking.faculty],
-                                                ['Program studi', selectedBooking.studyProgram],
-                                                ['Jabatan', selectedBooking.position],
-                                                ['Organisasi', selectedBooking.organization],
-                                                ['Penanggung jawab', selectedBooking.responsiblePerson],
-                                                ['Telepon penanggung jawab', selectedBooking.responsiblePhone],
-                                                ['Alamat', selectedBooking.address],
-                                            ]
-                                                .filter(([, value]) => value)
-                                                .map(([label, value]) => (
-                                                    <div key={label} className="min-w-0">
-                                                        <dt className="text-neutral-500">
-                                                            {label}
+                                    <div className="mt-3 space-y-3">
+                                        <BookingDetailDisclosure title="detail jadwal dan kegiatan">
+                                            <dl className="grid grid-cols-1 gap-x-3 gap-y-2 text-[9px] md:grid-cols-2">
+                                                <div>
+                                                    <dt className="text-neutral-400">
+                                                        Status
+                                                    </dt>
+                                                    <dd className="mt-1">
+                                                        <StatusBadge
+                                                            status={selectedBooking.status}
+                                                            className="rounded-full px-2.5 py-1 text-[9px]"
+                                                        >
+                                                            {displayStatus(selectedBooking.status)}
+                                                        </StatusBadge>
+                                                    </dd>
+                                                </div>
+                                                <div>
+                                                    <dt className="text-neutral-400">
+                                                        Jenis peminjaman
+                                                    </dt>
+                                                    <dd className="mt-0.5 font-medium text-neutral-800">
+                                                        {selectedBooking.assetType}
+                                                    </dd>
+                                                </div>
+                                                <div>
+                                                    <dt className="text-neutral-400">
+                                                        Jadwal
+                                                    </dt>
+                                                    <dd className="mt-0.5 leading-4 font-medium text-neutral-800">
+                                                        {formatDate(selectedBooking.start)}{' '}
+                                                        {selectedBooking.startTime || '--:--'}{' '}
+                                                        –{' '}
+                                                        {formatDate(selectedBooking.borrowEnd)}{' '}
+                                                        {selectedBooking.endTime || '--:--'}
+                                                    </dd>
+                                                </div>
+                                                <div>
+                                                    <dt className="text-neutral-400">
+                                                        Batas pengembalian
+                                                    </dt>
+                                                    <dd className="mt-0.5 font-medium text-neutral-800">
+                                                        {formatDate(selectedBooking.returnDate)}
+                                                    </dd>
+                                                </div>
+                                                {selectedBooking.usageLocation && (
+                                                    <div className="md:col-span-2">
+                                                        <dt className="text-neutral-400">
+                                                            Lokasi penggunaan
                                                         </dt>
-                                                        <dd className="mt-0.5 break-words font-medium text-neutral-900">
-                                                            {value}
+                                                        <dd className="mt-0.5 font-medium text-neutral-800">
+                                                            {selectedBooking.usageLocation}
                                                         </dd>
                                                     </div>
-                                                ))}
-                                        </dl>
+                                                )}
+                                                {selectedBooking.activityName && (
+                                                    <div className="md:col-span-2">
+                                                        <dt className="text-neutral-400">
+                                                            Kegiatan
+                                                        </dt>
+                                                        <dd className="mt-0.5 font-medium text-neutral-800">
+                                                            {selectedBooking.activityName}
+                                                        </dd>
+                                                    </div>
+                                                )}
+                                                {selectedBooking.participantCount && (
+                                                    <div>
+                                                        <dt className="text-neutral-400">
+                                                            Jumlah peserta
+                                                        </dt>
+                                                        <dd className="mt-0.5 font-medium text-neutral-800">
+                                                            {selectedBooking.participantCount}
+                                                        </dd>
+                                                    </div>
+                                                )}
+                                                {selectedBooking.borrowingCategory && (
+                                                    <div>
+                                                        <dt className="text-neutral-400">
+                                                            Kategori
+                                                        </dt>
+                                                        <dd className="mt-0.5 font-medium text-neutral-800">
+                                                            {selectedBooking.borrowingCategory}
+                                                        </dd>
+                                                    </div>
+                                                )}
+                                                {selectedBooking.purpose && (
+                                                    <div className="md:col-span-2">
+                                                        <dt className="text-neutral-400">
+                                                            Tujuan
+                                                        </dt>
+                                                        <dd className="mt-0.5 break-words font-medium text-neutral-800">
+                                                            {selectedBooking.purpose}
+                                                        </dd>
+                                                    </div>
+                                                )}
+                                            </dl>
+                                        </BookingDetailDisclosure>
+                                        <BookingDetailDisclosure title="informasi peminjam">
+                                            <dl className="grid gap-3 text-[10px] md:grid-cols-2">
+                                                {[
+                                                    ['NIM / NIP / NIK', selectedBooking.identity],
+                                                    ['Nomor telepon', selectedBooking.phone],
+                                                    ['Email', selectedBooking.email],
+                                                    ['Fakultas / instansi', selectedBooking.faculty],
+                                                    ['Program studi', selectedBooking.studyProgram],
+                                                    ['Jabatan', selectedBooking.position],
+                                                    ['Organisasi', selectedBooking.organization],
+                                                    ['Penanggung jawab', selectedBooking.responsiblePerson],
+                                                    ['Telepon penanggung jawab', selectedBooking.responsiblePhone],
+                                                    ['Alamat', selectedBooking.address],
+                                                ]
+                                                    .filter(([, value]) => value)
+                                                    .map(([label, value]) => (
+                                                        <div key={label} className="min-w-0">
+                                                            <dt className="text-neutral-500">
+                                                                {label}
+                                                            </dt>
+                                                            <dd className="mt-0.5 break-words font-medium text-neutral-900">
+                                                                {value}
+                                                            </dd>
+                                                        </div>
+                                                    ))}
+                                            </dl>
+                                        </BookingDetailDisclosure>
                                     </div>
-                                    {selectedBooking.purpose && (
-                                        <div className="mt-3 border-t border-neutral-100 pt-3 text-[9px] leading-4 text-neutral-600">
-                                            <p className="font-semibold text-neutral-500">
-                                                Tujuan
-                                            </p>
-                                            <p className="mt-1 break-words">
-                                                {selectedBooking.purpose}
-                                            </p>
-                                        </div>
-                                    )}
                                     </div>
                                     </div>
+                        </div>
                     </article>
                 </div>,
                 document.body,

@@ -104,65 +104,45 @@ export async function getQrReadyBorrowings(
                 (asset): asset is AssetDocument => asset !== undefined,
             );
         if (currentAssets.length !== uniqueAssetIds.length) continue;
+        const returnRequests =
+            returnsByBorrowingId.get(borrowing._id.toString()) ?? [];
+        const pendingReturns = returnRequests.flatMap((returnRequest) =>
+            (returnRequest.assets ?? [])
+                .filter(
+                    (returnAsset) =>
+                        !returnAsset.availableAt && !returnAsset.qrProcessedAt,
+                )
+                .map((returnAsset) => ({ returnRequest, returnAsset })),
+        );
         let action: QrReadyBorrowing['action'];
         let readyAssetIds: string[];
-        if (
-            currentAssets.every(
-                (asset) => asset.status === 'Diproses Peminjam',
-            )
+        if (pendingReturns.length) {
+            const uniquePendingAssetIds = new Set(
+                pendingReturns.map(({ returnAsset }) => returnAsset.id),
+            );
+            const allReturnsInspected = pendingReturns.every(
+                ({ returnAsset }) =>
+                    Boolean(returnAsset.inspectedAt) &&
+                    (returnAsset.inspectionCondition === 'Baik' ||
+                        returnAsset.inspectionCondition === 'Rusak Ringan' ||
+                        returnAsset.inspectionCondition === 'Rusak Berat'),
+            );
+            if (
+                !allReturnsInspected ||
+                uniquePendingAssetIds.size !== pendingReturns.length
+            ) {
+                continue;
+            }
+            action = 'return';
+            readyAssetIds = Array.from(uniquePendingAssetIds);
+        } else if (
+            !borrowing.pickedUpAt &&
+            currentAssets.every((asset) => asset.status !== 'Tidak Aktif')
         ) {
             action = 'pickup';
             readyAssetIds = uniqueAssetIds;
         } else {
-            const returnInProgress = currentAssets.filter(
-                (asset) => asset.status === 'Diproses Pengembalian',
-            );
-            if (
-                !returnInProgress.length ||
-                currentAssets.some(
-                    (asset) => asset.status === 'Diproses Peminjam',
-                )
-            ) {
-                continue;
-            }
-
-            const returnRequests =
-                returnsByBorrowingId.get(borrowing._id.toString()) ?? [];
-            const allReturnsInspected = returnInProgress.every(
-                (asset) => {
-                    const pendingReturns = returnRequests.flatMap(
-                        (returnRequest) =>
-                            (returnRequest.assets ?? [])
-                                .filter(
-                                    (returnAsset) =>
-                                        returnAsset.id ===
-                                            asset._id.toString() &&
-                                        !returnAsset.availableAt &&
-                                        !returnAsset.qrProcessedAt,
-                                )
-                                .map((returnAsset) => ({
-                                    returnRequest,
-                                    returnAsset,
-                                })),
-                    );
-                    const pendingReturn = pendingReturns[0];
-                    const inspectionCondition =
-                        pendingReturn?.returnAsset.inspectionCondition;
-                    return (
-                        pendingReturns.length === 1 &&
-                        Boolean(pendingReturn?.returnAsset.inspectedAt) &&
-                        (inspectionCondition === 'Baik' ||
-                            inspectionCondition === 'Rusak Ringan' ||
-                            inspectionCondition === 'Rusak Berat')
-                    );
-                },
-            );
-            if (!allReturnsInspected) continue;
-
-            action = 'return';
-            readyAssetIds = returnInProgress.map((asset) =>
-                asset._id.toString(),
-            );
+            continue;
         }
 
         const readyAssets = readyAssetIds.flatMap((id) => {

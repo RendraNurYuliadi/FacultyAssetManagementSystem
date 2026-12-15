@@ -89,7 +89,6 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         const db = await getDb();
         await ensureReturnDataModel(db);
         const returnId = new ObjectId(id);
-        const assetId = new ObjectId(assetIdString);
         const returnCollection =
             db.collection<ReturnDocument>('returns');
         const returnRequest = await returnCollection.findOne({
@@ -115,26 +114,30 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         }
 
         const assetCollection = db.collection<AssetDocument>('assets');
-        const asset = await assetCollection.findOne({ _id: assetId });
+        const asset = await assetCollection.findOne({
+            _id: new ObjectId(assetIdString),
+        });
         if (!asset) {
             return errorResponse('Data aset tidak ditemukan.', 404);
         }
 
         const now = new Date();
-        const assetUpdate = await assetCollection.updateOne(
-            {
-                _id: assetId,
-                condition: asset.condition,
-                status: 'Diproses Pengembalian',
-            },
-            {
-                $set: {
-                    condition: inspectionCondition,
-                    updatedAt: now,
-                },
-            },
-        );
-        if (assetUpdate.matchedCount !== 1) {
+        const assetUpdate =
+            asset.quantity === 1
+                ? await assetCollection.updateOne(
+                      {
+                          _id: asset._id,
+                          condition: asset.condition,
+                      },
+                      {
+                          $set: {
+                              condition: inspectionCondition,
+                              updatedAt: now,
+                          },
+                      },
+                  )
+                : null;
+        if (assetUpdate && assetUpdate.matchedCount !== 1) {
             return errorResponse(
                 'Kondisi aset berubah. Muat ulang data sebelum menyimpan pemeriksaan.',
                 409,
@@ -142,10 +145,10 @@ async function PATCHHandler(request: Request, { params }: RouteContext) {
         }
 
         const restoreCondition = async () => {
-            if (assetUpdate.modifiedCount !== 1) return;
+            if (assetUpdate?.modifiedCount !== 1) return;
             const rollback = await assetCollection.updateOne(
                 {
-                    _id: assetId,
+                    _id: asset._id,
                     condition: inspectionCondition,
                     updatedAt: now,
                 },

@@ -1,7 +1,7 @@
 import { withActivity } from '@/lib/server/activity';
 import { randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { ObjectId, type Collection } from 'mongodb';
+import { ObjectId } from 'mongodb';
 import { getSessionUser } from '@/lib/server/auth';
 import { getDb } from '@/lib/server/db';
 import { readImageUrls } from '@/lib/server/image-url';
@@ -36,15 +36,10 @@ const documentFields = [
     'organizationLetter',
     'otherDocument',
 ] as const;
+const maxSupportingDocuments = 10;
 
 type BorrowingAssetOption = Omit<BorrowingAssetSnapshot, 'quantity'>;
 type SelectedBorrowingAsset = { id: string; quantity: number };
-type ManagedAssetStatus = 'Tersedia' | 'Diproses Peminjam';
-type AssetStatusChange = {
-    assetId: ObjectId;
-    from: ManagedAssetStatus;
-    to: ManagedAssetStatus;
-};
 type ValidatedRequest =
     | { ok: false; error: string }
     | {
@@ -89,28 +84,6 @@ type BorrowerAccountProfile = {
 
 function errorResponse(message: string, status = 422) {
     return NextResponse.json({ message }, { status });
-}
-
-async function rollbackAssetStatusChanges(
-    assets: Collection<AssetDocument>,
-    changes: AssetStatusChange[],
-) {
-    for (const change of [...changes].reverse()) {
-        const result = await assets.updateOne(
-            { _id: change.assetId, status: change.to },
-            {
-                $set: {
-                    status: change.from,
-                    updatedAt: new Date(),
-                },
-            },
-        );
-        if (result.modifiedCount !== 1) {
-            throw new Error(
-                'Status aset tidak dapat dipulihkan setelah pengajuan gagal.',
-            );
-        }
-    }
 }
 
 function readText(form: FormData, key: string) {
@@ -178,9 +151,18 @@ async function getBorrowableAssets(
     return availability
         .filter(
             (asset) =>
-                asset.status === 'Tersedia' && asset.availableQuantity >= 1,
+                asset.status !== 'Tidak Aktif' &&
+                asset.availableQuantity >= 1,
         )
-        .map(({ status, totalQuantity, reservedQuantity, ...asset }) => asset);
+        .map(
+            ({
+                status,
+                totalQuantity,
+                reservedQuantity,
+                maintenanceQuantity,
+                ...asset
+            }) => asset,
+        );
 }
 
 function parseSelectedAssets(form: FormData) {
@@ -463,8 +445,6 @@ async function GETHandler(request: Request) {
 
 async function POSTHandler(request: Request) {
     const storedUploads: string[] = [];
-    const assetStatusChanges: AssetStatusChange[] = [];
-    let assetCollection: Collection<AssetDocument> | null = null;
     try {
         const user = await getSessionUser();
         if (!user) {
@@ -481,6 +461,30 @@ async function POSTHandler(request: Request) {
             if (result.error) return errorResponse(result.error);
             if (result.urls.length) imageUrls[field] = result.urls;
         }
+        const supportingUrlsResult = readImageUrls(
+            form,
+            maxSupportingDocuments,
+            'supportingDocumentsUrl',
+        );
+        if (supportingUrlsResult.error) {
+            return errorResponse(supportingUrlsResult.error);
+        }
+        const supportingFileValues = form.getAll('supportingDocuments');
+        if (supportingFileValues.length > maxSupportingDocuments) {
+            return errorResponse(
+                `Maksimal ${maxSupportingDocuments} file dokumen pendukung.`,
+            );
+        }
+        if (
+            supportingFileValues.some(
+                (value) => !(value instanceof File) || value.size === 0,
+            )
+        ) {
+            return errorResponse('File dokumen pendukung tidak valid.');
+        }
+        const supportingFiles = supportingFileValues.filter(
+            (value): value is File => value instanceof File && value.size > 0,
+        );
         const db = await getDb();
         const profile = await db
             .collection<ManagedUserDocument>('users')
@@ -512,13 +516,11 @@ async function POSTHandler(request: Request) {
         const validated = validateRequest(form, account, imageUrls);
         if (!validated.ok) return errorResponse(validated.error);
 
-        const rangeEnd =
-            validated.endDate;
         const availableAssets = await getBorrowableAssets(db, {
             start: validated.borrowDate,
             startTime: validated.startTime,
-            end: rangeEnd,
-            endTime: validated.endTime,
+            end: validated.returnDate,
+            endTime: '23:59',
         });
         const selectedAssets: BorrowingAssetSnapshot[] = [];
 
@@ -539,14 +541,14 @@ async function POSTHandler(request: Request) {
                         409,
                     );
                 }
-                if (currentAsset.status !== 'Tersedia') {
+                if (currentAsset.status === 'Tidak Aktif') {
                     return errorResponse(
                         `Status aset ${currentAsset.code} sekarang ${currentAsset.status}. Muat ulang daftar aset dan pilih aset yang tersedia.`,
                         409,
                     );
                 }
                 return errorResponse(
-                    `Aset ${currentAsset.code} masih berstatus Tersedia di katalog, tetapi stok untuk jadwal ini sudah dialokasikan pada pengajuan lain yang waktunya bertumpang-tindih. Kurangi jumlah, pilih aset lain, atau ubah jadwal peminjaman.`,
+                    `Stok aset ${currentAsset.code} tidak tersedia untuk jadwal ini. Kurangi jumlah, pilih aset lain, atau ubah jadwal peminjaman.`,
                     409,
                 );
             }
@@ -569,35 +571,6 @@ async function POSTHandler(request: Request) {
                 quantity: selection.quantity,
             });
         }
-        assetCollection = db.collection<AssetDocument>('assets');
-        for (const asset of selectedAssets) {
-            const assetId = new ObjectId(asset.id);
-            const result = await assetCollection.updateOne(
-                { _id: assetId, status: 'Tersedia' },
-                {
-                    $set: {
-                        status: 'Diproses Peminjam',
-                        updatedAt: new Date(),
-                    },
-                },
-            );
-            if (result.modifiedCount !== 1) {
-                await rollbackAssetStatusChanges(
-                    assetCollection,
-                    assetStatusChanges,
-                );
-                assetStatusChanges.length = 0;
-                return errorResponse(
-                    `Status aset ${asset.code} berubah. Muat ulang daftar aset dan ajukan kembali.`,
-                    409,
-                );
-            }
-            assetStatusChanges.push({
-                assetId,
-                from: 'Tersedia',
-                to: 'Diproses Peminjam',
-            });
-        }
 
         const documents: Record<string, string> = {};
         for (const field of documentFields) {
@@ -611,6 +584,14 @@ async function POSTHandler(request: Request) {
         if (account.hasAvatar) {
             documents.photo = account.photo;
         }
+        for (const [index, file] of supportingFiles.entries()) {
+            const path = await storeBorrowingUpload(file);
+            documents[`Dokumen pendukung ${index + 1}`] = path;
+            storedUploads.push(path);
+        }
+        supportingUrlsResult.urls.forEach((url, index) => {
+            documents[`Tautan bukti ${index + 1}`] = url;
+        });
 
         const assetTypes = Array.from(
             new Set(selectedAssets.map((asset) => asset.type)),
@@ -675,6 +656,7 @@ async function POSTHandler(request: Request) {
             endTime: validated.endTime,
             returnDate: validated.returnDate,
             approvalStatus: 'Menunggu Persetujuan',
+            quantityTrackingVersion: 1,
             submittedAt: now.toISOString().slice(0, 10),
             notes: readText(form, 'notes') || null,
             documents,
@@ -684,7 +666,6 @@ async function POSTHandler(request: Request) {
         };
 
         await borrowings.insertOne(document);
-        assetStatusChanges.length = 0;
         storedUploads.length = 0;
         return NextResponse.json(
             {
@@ -696,23 +677,6 @@ async function POSTHandler(request: Request) {
             { status: 201 },
         );
     } catch (error) {
-        if (assetStatusChanges.length && assetCollection) {
-            try {
-                await rollbackAssetStatusChanges(
-                    assetCollection,
-                    assetStatusChanges,
-                );
-            } catch (rollbackError) {
-                console.error(
-                    'FAMS could not release assets after a failed borrowing submission:',
-                    rollbackError,
-                );
-                return reportManagementError(
-                    'borrowing submission rollback',
-                    rollbackError,
-                );
-            }
-        }
         await Promise.all(
             storedUploads.map(async (path) => {
                 try {

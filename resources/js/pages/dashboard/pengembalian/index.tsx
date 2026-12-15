@@ -4,6 +4,7 @@ import {
     useState,
     type ChangeEvent,
     type FormEvent,
+    type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
 import DashboardLayout from '@/components/layouts/DashboardLayout';
@@ -18,6 +19,7 @@ import ImagePreviewModal, {
 import FallbackImage from '@/components/FallbackImage';
 import ModalImageGallery from '@/components/ModalImageGallery';
 import DashboardMetricGrid from '@/components/dashboard/DashboardMetricGrid';
+import DataViewToggle from '@/components/dashboard/DataViewToggle';
 import StatusBadge from '@/components/dashboard/StatusBadge';
 import Pagination from '@/components/Pagination';
 import {
@@ -121,6 +123,15 @@ function inspectionProgress(returnRequest: ReturnRequest) {
     return `${inspected}/${returnRequest.assets.length} aset diperiksa`;
 }
 
+function isReturnProcessed(returnRequest: ReturnRequest) {
+    return (
+        returnRequest.assets.length > 0 &&
+        returnRequest.assets.every(
+            (asset) => Boolean(asset.qrProcessedAt || asset.availableAt),
+        )
+    );
+}
+
 export default function PengembalianPage() {
     const { auth } = usePage<{
         auth: { user: { role: string } | null };
@@ -147,8 +158,10 @@ export default function PengembalianPage() {
     const [submitting, setSubmitting] = useState(false);
     const [notice, setNotice] = useState('');
     const [search, setSearch] = useState('');
+    const [activeTab, setActiveTab] = useState<'data' | 'history'>('data');
     const [dataScope, setDataScope] = useState<'mine' | 'all'>('mine');
     const [page, setPage] = useState(1);
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('card');
     const [imagePreview, setImagePreview] =
         useState<ImagePreviewState | null>(null);
     const [selectedReturn, setSelectedReturn] =
@@ -185,9 +198,18 @@ export default function PengembalianPage() {
         (borrowing) => borrowing.id === borrowingId,
     );
 
+    const dataReturns = useMemo(
+        () => returns.filter((item) => !isReturnProcessed(item)),
+        [returns],
+    );
+    const historyReturns = useMemo(
+        () => returns.filter(isReturnProcessed),
+        [returns],
+    );
+    const tabReturns = activeTab === 'data' ? dataReturns : historyReturns;
     const filteredReturns = useMemo(() => {
         const query = search.trim().toLowerCase();
-        return returns.filter(
+        return tabReturns.filter(
             (item) =>
                 !query ||
                 [
@@ -201,7 +223,7 @@ export default function PengembalianPage() {
                     .toLowerCase()
                     .includes(query),
         );
-    }, [returns, search]);
+    }, [tabReturns, search]);
     const totalPages = Math.max(
         1,
         Math.ceil(filteredReturns.length / pageSize),
@@ -210,6 +232,11 @@ export default function PengembalianPage() {
         (Math.min(page, totalPages) - 1) * pageSize,
         Math.min(page, totalPages) * pageSize,
     );
+    const emptyReturnsMessage = search.trim()
+        ? 'Tidak ada data pengembalian yang cocok dengan pencarian.'
+        : activeTab === 'data'
+          ? 'Belum ada data pengembalian aset yang sedang diproses.'
+          : 'Belum ada riwayat pengembalian yang selesai diproses.';
     const pendingReturns = returns.filter(
         (item) => item.assets.some((asset) => !asset.inspectedAt),
     ).length;
@@ -262,6 +289,39 @@ export default function PengembalianPage() {
         setFormOpen(true);
     }
 
+    function selectReturnTab(tab: 'data' | 'history') {
+        setActiveTab(tab);
+        setPage(1);
+    }
+
+    function handleReturnTabKeyDown(
+        event: ReactKeyboardEvent<HTMLButtonElement>,
+    ) {
+        let nextTab: 'data' | 'history';
+        if (event.key === 'Home') {
+            nextTab = 'data';
+        } else if (event.key === 'End') {
+            nextTab = 'history';
+        } else if (
+            event.key === 'ArrowLeft' ||
+            event.key === 'ArrowRight'
+        ) {
+            nextTab = activeTab === 'data' ? 'history' : 'data';
+        } else {
+            return;
+        }
+
+        event.preventDefault();
+        selectReturnTab(nextTab);
+        document
+            .getElementById(
+                nextTab === 'data'
+                    ? 'returns-data-tab'
+                    : 'returns-history-tab',
+            )
+            ?.focus();
+    }
+
     function requestCloseForm() {
         if (!submitting) setCloseConfirmationOpen(true);
     }
@@ -312,6 +372,9 @@ export default function PengembalianPage() {
             setNotice(
                 'Pengajuan tersimpan. Status aset tetap Diproses Pengembalian sampai pengelola memeriksa kondisi dan memproses QR peminjaman.',
             );
+            setActiveTab('data');
+            setSearch('');
+            setPage(1);
             setReloadKey((value) => value + 1);
         } catch (error) {
             setFormError(managementErrorMessage(error));
@@ -359,15 +422,18 @@ export default function PengembalianPage() {
                 )}
 
                 <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-                    <div className="flex flex-col gap-4 border-b border-neutral-100 p-5 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
+                    <div className="flex flex-col gap-4 border-b border-neutral-100 p-5 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0 flex-1">
                             <h2 className="text-base font-semibold text-neutral-900">
-                                Riwayat Pengembalian
+                                Pengembalian Aset
                             </h2>
-                            <p className="mt-1 text-sm text-neutral-500">
+                            <p className="mt-1 break-words text-sm text-neutral-500">
+                                {activeTab === 'data'
+                                    ? 'Pengajuan yang masih menunggu pemeriksaan atau pemrosesan QR.'
+                                    : 'Pengajuan pengembalian yang sudah selesai diproses.'}{' '}
                                 {dataScope === 'all'
-                                    ? 'Data pengembalian dari semua akun.'
-                                    : 'Data pengembalian dari akun Anda.'}
+                                    ? 'Data semua akun.'
+                                    : 'Data akun Anda.'}
                             </p>
                         </div>
                         {!isAdmin && (
@@ -375,11 +441,58 @@ export default function PengembalianPage() {
                                 type="button"
                                 onClick={openForm}
                                 disabled={loading || borrowings.length === 0}
-                                className="inline-flex items-center justify-center rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="inline-flex h-11 w-48 shrink-0 items-center justify-center self-end whitespace-nowrap rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
                             >
                                 Ajukan Pengembalian
                             </button>
                         )}
+                    </div>
+
+                    <div
+                        role="tablist"
+                        aria-label="Data pengembalian aset"
+                        className="grid grid-cols-2 gap-2 border-b border-neutral-100 px-5 pt-3"
+                    >
+                        <button
+                            id="returns-data-tab"
+                            type="button"
+                            role="tab"
+                            tabIndex={activeTab === 'data' ? 0 : -1}
+                            aria-selected={activeTab === 'data'}
+                            aria-controls="returns-tab-panel"
+                            onClick={() => selectReturnTab('data')}
+                            onKeyDown={handleReturnTabKeyDown}
+                            className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-2 border-b-2 px-1 text-[11px] font-semibold transition sm:px-3 sm:text-sm ${
+                                activeTab === 'data'
+                                    ? 'border-primary-500 text-primary-700'
+                                    : 'border-transparent text-neutral-500 hover:text-neutral-800'
+                            }`}
+                        >
+                            <span className="truncate">Data Pengembalian Aset</span>
+                            <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-600 sm:text-xs">
+                                {dataReturns.length}
+                            </span>
+                        </button>
+                        <button
+                            id="returns-history-tab"
+                            type="button"
+                            role="tab"
+                            tabIndex={activeTab === 'history' ? 0 : -1}
+                            aria-selected={activeTab === 'history'}
+                            aria-controls="returns-tab-panel"
+                            onClick={() => selectReturnTab('history')}
+                            onKeyDown={handleReturnTabKeyDown}
+                            className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-2 border-b-2 px-1 text-[11px] font-semibold transition sm:px-3 sm:text-sm ${
+                                activeTab === 'history'
+                                    ? 'border-primary-500 text-primary-700'
+                                    : 'border-transparent text-neutral-500 hover:text-neutral-800'
+                            }`}
+                        >
+                            <span className="truncate">Riwayat Pengembalian</span>
+                            <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-600 sm:text-xs">
+                                {historyReturns.length}
+                            </span>
+                        </button>
                     </div>
 
                     {formOpen &&
@@ -406,18 +519,20 @@ export default function PengembalianPage() {
                                                 Ajukan Pengembalian
                                             </h3>
                                             <p className="mt-1 text-xs text-neutral-500">
-                                                Pilih peminjaman yang disetujui
-                                                dan unggah maksimal 10 foto.
+                                                Pilih peminjaman yang sudah
+                                                disetujui dan dipindai saat
+                                                serah-terima. Unggah maksimal
+                                                10 foto.
                                             </p>
                                         </div>
                                         <button
                                             type="button"
                                             onClick={requestCloseForm}
                                             disabled={submitting}
-                                            className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 disabled:opacity-50"
+                                            className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50"
                                             aria-label="Tutup form"
                                         >
-                                            Tutup
+                                            <Icon name="x" size={19} />
                                         </button>
                                     </div>
 
@@ -428,13 +543,24 @@ export default function PengembalianPage() {
                                                     Pilih peminjaman
                                                 </h4>
                                                 <p className="mt-1 text-xs text-neutral-500">
-                                                    Pilih pengajuan yang asetnya
-                                                    akan dikembalikan.
+                                                    Hanya peminjaman yang
+                                                    sudah diserahterimakan
+                                                    melalui pemindaian QR yang
+                                                    dapat diajukan
+                                                    pengembaliannya.
                                                 </p>
                                             </div>
-                                            <div className="pr-2 md:max-h-[280px] md:overflow-y-auto md:overscroll-contain 2xl:max-h-[250px]">
+                                            <div className="pr-2">
                                                 <div className="mobile-two-column-card-grid grid grid-cols-2 gap-3 2xl:grid-cols-3">
-                                                    {borrowings.map((borrowing) => {
+                                                    {borrowings.length === 0 ? (
+                                                        <p className="col-span-full rounded-xl border border-dashed border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-500">
+                                                            Belum ada peminjaman
+                                                            yang sudah
+                                                            disetujui dan
+                                                            dipindai.
+                                                        </p>
+                                                    ) : (
+                                                        borrowings.map((borrowing) => {
                                                         const selected =
                                                             borrowing.id ===
                                                             borrowingId;
@@ -523,7 +649,8 @@ export default function PengembalianPage() {
                                                                 </span>
                                                             </button>
                                                         );
-                                                    })}
+                                                        })
+                                                    )}
                                                 </div>
                                             </div>
                                         </section>
@@ -577,7 +704,7 @@ export default function PengembalianPage() {
                                                     </div>
 
                                                     {assetListExpanded ? (
-                                                        <div className="mt-4 pr-2 md:max-h-[440px] md:overflow-y-auto md:overscroll-contain">
+                                                        <div className="mt-4">
                                                             <div className="mobile-two-column-card-grid grid grid-cols-2 items-start gap-3 lg:grid-cols-3">
                                                                 {selectedBorrowing.assets.map(
                                                                     (asset) => (
@@ -992,6 +1119,16 @@ export default function PengembalianPage() {
                             document.body,
                         )}
 
+                    <div
+                        id="returns-tab-panel"
+                        role="tabpanel"
+                        tabIndex={0}
+                        aria-labelledby={
+                            activeTab === 'data'
+                                ? 'returns-data-tab'
+                                : 'returns-history-tab'
+                        }
+                    >
                     <div className="flex flex-col gap-3 p-5 sm:flex-row">
                         {canViewAllAccounts && (
                             <AccountScopeSelect
@@ -1030,6 +1167,11 @@ export default function PengembalianPage() {
                         </div>
                     )}
 
+                    <DataViewToggle
+                        value={viewMode}
+                        onChange={setViewMode}
+                    />
+                    {viewMode === 'table' ? (
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[850px] text-left">
                             <thead className="bg-neutral-50">
@@ -1112,13 +1254,100 @@ export default function PengembalianPage() {
                                             colSpan={6}
                                             className="px-5 py-12 text-center text-sm text-neutral-500"
                                         >
-                                            Belum ada data pengembalian.
+                                            {emptyReturnsMessage}
                                         </td>
                                     </tr>
                                 )}
                             </tbody>
                         </table>
                     </div>
+                    ) : (
+                        <div className="grid gap-3 p-5 sm:grid-cols-2">
+                            {loading ? (
+                                <p className="col-span-full py-10 text-center text-sm text-neutral-500">
+                                    Memuat data pengembalian...
+                                </p>
+                            ) : visibleReturns.length ? (
+                                visibleReturns.map((item) => (
+                                    <article
+                                        key={item.id}
+                                        className="space-y-4 rounded-xl border border-neutral-200 p-4"
+                                    >
+                                        <div className="relative h-32 overflow-hidden rounded-lg bg-neutral-100 sm:h-40">
+                                            <FallbackImage
+                                                src={item.assets[0]?.image ?? ''}
+                                                fallback="asset"
+                                                alt={
+                                                    item.assets[0]?.name ??
+                                                    'Foto aset pengembalian'
+                                                }
+                                                className="h-full w-full object-cover"
+                                            />
+                                            {item.assets.length > 1 && (
+                                                <span className="absolute bottom-2 right-2 rounded-lg bg-black/60 px-2 py-1 text-[11px] font-medium text-white backdrop-blur">
+                                                    {item.assets.length} aset
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <p className="font-semibold text-neutral-900">
+                                                    {item.code}
+                                                </p>
+                                                <p className="mt-1 text-xs text-neutral-500">
+                                                    Peminjaman {item.borrowingCode}
+                                                </p>
+                                            </div>
+                                            <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-600">
+                                                {inspectionProgress(item)}
+                                            </span>
+                                        </div>
+                                        <div className="grid gap-3 text-sm sm:grid-cols-2">
+                                            <div>
+                                                <p className="text-xs text-neutral-500">Peminjam</p>
+                                                <p className="mt-1 font-medium text-neutral-900">
+                                                    {item.borrower}
+                                                </p>
+                                                <p className="text-xs text-neutral-500">
+                                                    {item.identity}
+                                                </p>
+                                                {dataScope === 'all' && item.isCurrentUser && (
+                                                    <span className="mt-1 inline-flex items-center gap-1 text-[11px] text-neutral-500">
+                                                        <Icon name="user" size={12} />
+                                                        Akun saya
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div>
+                                                <p className="text-xs text-neutral-500">Tanggal pengembalian</p>
+                                                <p className="mt-1 font-medium text-neutral-900">
+                                                    {formatDate(item.returnDate)}
+                                                </p>
+                                            </div>
+                                            <div className="sm:col-span-2">
+                                                <p className="text-xs text-neutral-500">Aset</p>
+                                                <p className="mt-1 text-sm text-neutral-800">
+                                                    {assetSummary(item.assets)}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedReturn(item)}
+                                            className="inline-flex items-center gap-2 border-t border-neutral-100 pt-3 text-xs font-semibold text-neutral-700 hover:text-neutral-950"
+                                        >
+                                            <Icon name="image" size={14} />
+                                            Lihat detail dan foto ({item.photos.length})
+                                        </button>
+                                    </article>
+                                ))
+                            ) : (
+                                <p className="col-span-full py-10 text-center text-sm text-neutral-500">
+                                    {emptyReturnsMessage}
+                                </p>
+                            )}
+                        </div>
+                    )}
 
                     <div className="flex flex-col gap-3 border-t border-neutral-100 px-5 py-4 text-sm text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
                         <p>
@@ -1135,6 +1364,7 @@ export default function PengembalianPage() {
                             totalPages={totalPages}
                             onChange={setPage}
                         />
+                    </div>
                     </div>
                 </section>
             </div>

@@ -224,7 +224,7 @@ export default function DataAset() {
     const [statusFilter, setStatusFilter] = useState('Semua');
     const [locationFilter, setLocationFilter] = useState('Semua');
     const [currentPage, setCurrentPage] = useState(1);
-    const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('card');
     const [modalOpen, setModalOpen] = useState(false);
     const [detailAsset, setDetailAsset] = useState<Asset | null>(null);
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -883,12 +883,16 @@ export default function DataAset() {
                                 key={mode}
                                 type="button"
                                 onClick={() => setViewMode(mode)}
-                                className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                                className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${
                                     viewMode === mode
                                         ? 'bg-neutral-950 text-white'
                                         : 'text-neutral-500 hover:bg-neutral-100'
                                 }`}
                             >
+                                <Icon
+                                    name={mode === 'table' ? 'list-checks' : 'layers'}
+                                    size={14}
+                                />
                                 {mode === 'table'
                                     ? 'Tampilan Tabel'
                                     : 'Tampilan Kartu'}
@@ -1820,14 +1824,6 @@ export default function DataAset() {
                                     label="Foto sumber aset"
                                     altText={detailAsset.name}
                                 />
-                                {detailAsset.location?.images.length ? (
-                                    <ModalImageGallery
-                                        key={`${detailAsset.id}-location`}
-                                        images={detailAsset.location.images}
-                                        label="Foto lokasi"
-                                        altText={detailAsset.location.name}
-                                    />
-                                ) : null}
                             </div>
 
                             <div className="space-y-5">
@@ -1851,37 +1847,23 @@ export default function DataAset() {
                                         className="mt-1"
                                     />
                                 </div>
-                                {[
-                                    ['Lokasi', getLocationName(detailAsset.locationId)],
-                                    ['Jumlah', `${detailAsset.quantity} unit`],
-                                    ['Kondisi', detailAsset.condition],
-                                    [
-                                        'Status Ketersediaan',
-                                        detailAsset.status,
-                                    ],
-                                    ['Perolehan', formatDate(detailAsset.acquisitionDate)],
-                                    ['Harga', formatCurrency(detailAsset.price)],
-                                    ['Sumber Dana', detailAsset.fundingSource],
-                                ].map(([label, value]) => (
-                                    <div
-                                        key={label}
-                                        className="rounded-xl bg-neutral-50 p-3"
-                                    >
-                                        <p className="text-[11px] text-neutral-500">
-                                            {label}
-                                        </p>
-
-                                        <div className="mt-1 text-sm font-semibold text-neutral-800">
-                                            {label === 'Kondisi' ? (
-                                                <StatusBadge status={value} />
-                                            ) : label === 'Status Ketersediaan' ? (
-                                                <StatusBadge status={value} />
-                                            ) : (
-                                                value || '-'
-                                            )}
-                                        </div>
-                                    </div>
-                                ))}
+                                <div className="rounded-xl bg-neutral-50 p-3">
+                                    <p className="text-[11px] text-neutral-500">
+                                        Jumlah
+                                    </p>
+                                    <p className="mt-1 text-sm font-semibold text-neutral-800">
+                                        {detailAsset.quantity} unit
+                                    </p>
+                                </div>
+                                <div className="rounded-xl bg-neutral-50 p-3">
+                                    <p className="text-[11px] text-neutral-500">
+                                        Kondisi
+                                    </p>
+                                    <StatusBadge
+                                        status={detailAsset.condition}
+                                        className="mt-1"
+                                    />
+                                </div>
                             </div>
 
                             <div>
@@ -1896,82 +1878,155 @@ export default function DataAset() {
                             </div>
 
                             {detailAsset.source && (
-                                <section className="space-y-3 rounded-xl border border-neutral-200 p-4">
-                                    <h3 className="text-xs font-bold uppercase tracking-wide text-neutral-800">
-                                        Data Sumber {detailAsset.category}
-                                    </h3>
+                                <details className="group rounded-xl border border-neutral-200 bg-white">
+                                    <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
+                                        <span> Lihat data sumber {detailAsset.category.toLowerCase()}</span>
+                                        <Icon
+                                            name="chevron-down"
+                                            size={17}
+                                            className="shrink-0 text-neutral-500 transition-transform group-open:rotate-180"
+                                        />
+                                    </summary>
+                                    <section className="space-y-3 border-t border-neutral-100 p-4">
+                                        <div className="grid gap-3 sm:grid-cols-2">
+                                            {[
+                                                ['ID sumber', detailAsset.source.id],
+                                                ['Kode sumber', detailAsset.source.code],
+                                                ['Nama sumber', detailAsset.source.name],
+                                                ['Jenis sumber', detailAsset.source.kind],
+                                                ['ID lokasi sumber', detailAsset.source.locationId],
+                                                ...(detailAsset.category === 'Barang'
+                                                    ? [
+                                                          ['Merek', detailAsset.source.brand],
+                                                          ['Model', detailAsset.source.model],
+                                                          ['Spesifikasi', detailAsset.source.specification],
+                                                          ['Satuan', detailAsset.source.unit],
+                                                          ['Status barang', detailAsset.source.status],
+                                                      ]
+                                                    : [
+                                                          ['Lantai', detailAsset.source.floor],
+                                                          ['Nomor ruangan', detailAsset.source.roomNumber],
+                                                          ['Kapasitas', `${detailAsset.source.capacity} orang`],
+                                                          ['Luas', `${detailAsset.source.area} m²`],
+                                                          ['Fasilitas', detailAsset.source.facilities.join(', ')],
+                                                      ]),
+                                                ['Penanggung jawab', detailAsset.source.responsiblePerson],
+                                                ['Deskripsi', detailAsset.source.description],
+                                                ['Dibuat', detailAsset.source.createdAt],
+                                                ['Diperbarui', detailAsset.source.updatedAt],
+                                            ].map(([label, value]) => (
+                                                <div key={label}>
+                                                    <p className="text-[11px] text-neutral-500">
+                                                        {label}
+                                                    </p>
+                                                    <p className="mt-1 break-words text-sm font-medium text-neutral-800">
+                                                        {value || '-'}
+                                                    </p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </section>
+                                </details>
+                            )}
+
+                            <details className="group rounded-xl border border-neutral-200 bg-white">
+                                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
+                                    <span>
+                                        <span className="group-open:hidden">
+                                            Lihat data lokasi
+                                        </span>
+                                        <span className="hidden group-open:inline">
+                                            Sembunyikan data lokasi
+                                        </span>
+                                    </span>
+                                    <Icon
+                                        name="chevron-down"
+                                        size={17}
+                                        className="shrink-0 text-neutral-500 transition-transform group-open:rotate-180"
+                                    />
+                                </summary>
+                                <div className="space-y-4 border-t border-neutral-100 p-4">
+                                    {detailAsset.location?.images.length ? (
+                                        <ModalImageGallery
+                                            key={`${detailAsset.id}-location`}
+                                            images={detailAsset.location.images}
+                                            label="Foto lokasi"
+                                            altText={detailAsset.location.name}
+                                        />
+                                    ) : null}
+                                    {detailAsset.location ? (
+                                        <div className="grid gap-3 sm:grid-cols-2">
+                                            {[
+                                                ['Kode lokasi', detailAsset.location.code],
+                                                ['Nama lokasi', detailAsset.location.name],
+                                                ['Jenis lokasi', detailAsset.location.type],
+                                                ['Area', detailAsset.location.area],
+                                                ['Alamat', detailAsset.location.address],
+                                                ['Penanggung jawab', detailAsset.location.responsible],
+                                                ['Telepon', detailAsset.location.phone],
+                                                ['Deskripsi', detailAsset.location.description],
+                                                ['Dibuat', detailAsset.location.createdAt],
+                                                ['Diperbarui', detailAsset.location.updatedAt],
+                                            ].map(([label, value]) => (
+                                                <div key={label}>
+                                                    <p className="text-[11px] text-neutral-500">
+                                                        {label}
+                                                    </p>
+                                                    <p className="mt-1 break-words text-sm font-medium text-neutral-800">
+                                                        {value || '-'}
+                                                    </p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <p className="text-sm text-neutral-500">
+                                            Data lokasi aset tidak ditemukan.
+                                        </p>
+                                    )}
+                                </div>
+                            </details>
+
+                            <details className="group rounded-xl border border-neutral-200 bg-white">
+                                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
+                                    <span>
+                                        <span className="group-open:hidden">
+                                            Lihat informasi pengadaan dan kode QR
+                                        </span>
+                                        <span className="hidden group-open:inline">
+                                            Sembunyikan informasi pengadaan dan kode QR
+                                        </span>
+                                    </span>
+                                    <Icon
+                                        name="chevron-down"
+                                        size={17}
+                                        className="shrink-0 text-neutral-500 transition-transform group-open:rotate-180"
+                                    />
+                                </summary>
+                                <div className="space-y-4 border-t border-neutral-100 p-4">
                                     <div className="grid gap-3 sm:grid-cols-2">
                                         {[
-                                            ['ID sumber', detailAsset.source.id],
-                                            ['Kode sumber', detailAsset.source.code],
-                                            ['Nama sumber', detailAsset.source.name],
-                                            ['Jenis sumber', detailAsset.source.kind],
-                                            ['ID lokasi sumber', detailAsset.source.locationId],
-                                            ...(detailAsset.category === 'Barang'
-                                                ? [
-                                                      ['Merek', detailAsset.source.brand],
-                                                      ['Model', detailAsset.source.model],
-                                                      ['Spesifikasi', detailAsset.source.specification],
-                                                      ['Satuan', detailAsset.source.unit],
-                                                      ['Status barang', detailAsset.source.status],
-                                                  ]
-                                                : [
-                                                      ['Lantai', detailAsset.source.floor],
-                                                      ['Nomor ruangan', detailAsset.source.roomNumber],
-                                                      ['Kapasitas', `${detailAsset.source.capacity} orang`],
-                                                      ['Luas', `${detailAsset.source.area} m²`],
-                                                      ['Fasilitas', detailAsset.source.facilities.join(', ')],
-                                                  ]),
-                                            ['Penanggung jawab', detailAsset.source.responsiblePerson],
-                                            ['Deskripsi', detailAsset.source.description],
-                                            ['Dibuat', detailAsset.source.createdAt],
-                                            ['Diperbarui', detailAsset.source.updatedAt],
+                                            ['Status ketersediaan', detailAsset.status],
+                                            ['Perolehan', formatDate(detailAsset.acquisitionDate)],
+                                            ['Harga', formatCurrency(detailAsset.price)],
+                                            ['Sumber dana', detailAsset.fundingSource],
                                         ].map(([label, value]) => (
                                             <div key={label}>
                                                 <p className="text-[11px] text-neutral-500">
                                                     {label}
                                                 </p>
                                                 <p className="mt-1 break-words text-sm font-medium text-neutral-800">
-                                                    {value || '-'}
+                                                    {label === 'Status ketersediaan' ? (
+                                                        <StatusBadge status={value} />
+                                                    ) : (
+                                                        value || '-'
+                                                    )}
                                                 </p>
                                             </div>
                                         ))}
                                     </div>
-                                </section>
-                            )}
-
-                            {detailAsset.location && (
-                                <section className="space-y-3 rounded-xl border border-neutral-200 p-4">
-                                    <h3 className="text-xs font-bold uppercase tracking-wide text-neutral-800">
-                                        Data Lokasi
-                                    </h3>
-                                    <div className="grid gap-3 sm:grid-cols-2">
-                                        {[
-                                            ['Kode lokasi', detailAsset.location.code],
-                                            ['Nama lokasi', detailAsset.location.name],
-                                            ['Jenis lokasi', detailAsset.location.type],
-                                            ['Area', detailAsset.location.area],
-                                            ['Alamat', detailAsset.location.address],
-                                            ['Penanggung jawab', detailAsset.location.responsible],
-                                            ['Telepon', detailAsset.location.phone],
-                                            ['Deskripsi', detailAsset.location.description],
-                                            ['Dibuat', detailAsset.location.createdAt],
-                                            ['Diperbarui', detailAsset.location.updatedAt],
-                                        ].map(([label, value]) => (
-                                            <div key={label}>
-                                                <p className="text-[11px] text-neutral-500">
-                                                    {label}
-                                                </p>
-                                                <p className="mt-1 break-words text-sm font-medium text-neutral-800">
-                                                    {value || '-'}
-                                                </p>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </section>
-                            )}
-
-                            <AssetQrCode code={detailAsset.code} />
+                                    <AssetQrCode code={detailAsset.code} />
+                                </div>
+                            </details>
 
                             </div>
                         </div>

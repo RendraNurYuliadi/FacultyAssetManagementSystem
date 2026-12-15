@@ -1,7 +1,7 @@
 import { withActivity } from '@/lib/server/activity';
 import { randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { ObjectId, type Collection } from 'mongodb';
+import { ObjectId } from 'mongodb';
 import { getSessionUser } from '@/lib/server/auth';
 import { getDb } from '@/lib/server/db';
 import { readImageUrls } from '@/lib/server/image-url';
@@ -46,36 +46,6 @@ function codeForToday() {
     return `PGB-${new Date().getFullYear()}-${randomBytes(3)
         .toString('hex')
         .toUpperCase()}`;
-}
-
-async function rollbackAssetStatuses(
-    assets: Collection<AssetDocument>,
-    assetIds: ObjectId[],
-) {
-    await Promise.all(
-        assetIds.map(async (assetId) => {
-            const result = await assets.updateOne(
-                { _id: assetId, status: 'Diproses Pengembalian' },
-                {
-                    $set: {
-                        status: 'Dipinjam',
-                        updatedAt: new Date(),
-                    },
-                },
-            );
-            if (result.modifiedCount !== 1) {
-                const alreadyRestored = await assets.findOne(
-                    { _id: assetId, status: 'Dipinjam' },
-                    { projection: { _id: 1 } },
-                );
-                if (!alreadyRestored) {
-                    throw new Error(
-                        'Status aset tidak dapat dipulihkan setelah pengajuan pengembalian gagal.',
-                    );
-                }
-            }
-        }),
-    );
 }
 
 async function removeStoredPhotos(paths: string[]) {
@@ -145,6 +115,7 @@ async function GETHandler(request: Request) {
                             borrowingCategory: 1,
                             borrowDate: 1,
                             returnDate: 1,
+                            pickedUpAt: 1,
                             purpose: 1,
                             usageLocation: 1,
                             participantCount: 1,
@@ -186,11 +157,32 @@ async function GETHandler(request: Request) {
                 asset,
             ]),
         );
+        const returnedAssetIdsByBorrowingId = new Map<string, Set<string>>();
+        for (const returnRequest of returnRequests) {
+            const borrowingKey = returnRequest.borrowingId.toString();
+            const returnedIds =
+                returnedAssetIdsByBorrowingId.get(borrowingKey) ??
+                new Set<string>();
+            for (const asset of returnRequest.assets ?? []) {
+                returnedIds.add(asset.id);
+            }
+            returnedAssetIdsByBorrowingId.set(borrowingKey, returnedIds);
+        }
         const ongoingBorrowings: OngoingBorrowingReturn[] =
             approvedBorrowings.flatMap((borrowing) => {
+                const previouslyReturned =
+                    returnedAssetIdsByBorrowingId.get(
+                        borrowing._id.toString(),
+                    ) ?? new Set<string>();
                 const eligibleAssets = (borrowing.assets ?? []).filter(
-                    (asset) =>
-                        assetsById.get(asset.id)?.status === 'Dipinjam',
+                    (asset) => {
+                        const currentAsset = assetsById.get(asset.id);
+                        return (
+                            Boolean(currentAsset) &&
+                            !previouslyReturned.has(asset.id) &&
+                            Boolean(borrowing.pickedUpAt)
+                        );
+                    },
                 );
                 if (!eligibleAssets.length) return [];
 
@@ -243,8 +235,6 @@ async function GETHandler(request: Request) {
 
 async function POSTHandler(request: Request) {
     const storedPhotos: string[] = [];
-    const transitionedAssetIds: ObjectId[] = [];
-    let assetsForRollback: Collection<AssetDocument> | null = null;
     try {
         const user = await getSessionUser();
         if (!user) {
@@ -317,6 +307,12 @@ async function POSTHandler(request: Request) {
                 404,
             );
         }
+        if (!borrowing.pickedUpAt) {
+            return errorResponse(
+                'Peminjaman belum diserahterimakan melalui pemindaian QR.',
+                409,
+            );
+        }
         if (returnDate < borrowing.borrowDate) {
             return errorResponse(
                 'Tanggal pengembalian tidak boleh sebelum tanggal peminjaman.',
@@ -334,7 +330,6 @@ async function POSTHandler(request: Request) {
         }
 
         const assets = db.collection<AssetDocument>('assets');
-        assetsForRollback = assets;
         const assetDocuments = await assets
             .find({
                 _id: {
@@ -344,13 +339,25 @@ async function POSTHandler(request: Request) {
                 },
             })
             .toArray();
-        const eligibleAssetIds = new Set(
-            assetDocuments
-                .filter((asset) => asset.status === 'Dipinjam')
-                .map((asset) => asset._id.toString()),
+        const returnCollection =
+            db.collection<ReturnDocument>('returns');
+        const previousReturns = await returnCollection
+            .find(
+                { borrowingId: borrowing._id },
+                { projection: { assets: 1 } },
+            )
+            .toArray();
+        const previouslyReturnedAssetIds = new Set(
+            previousReturns.flatMap((returnRequest) =>
+                (returnRequest.assets ?? []).map((asset) => asset.id),
+            ),
+        );
+        const existingAssetIds = new Set(
+            assetDocuments.map((asset) => asset._id.toString()),
         );
         const returnAssets = requestedAssets.filter((asset) =>
-            eligibleAssetIds.has(asset.id),
+            existingAssetIds.has(asset.id) &&
+                !previouslyReturnedAssetIds.has(asset.id),
         );
         if (!returnAssets.length) {
             return errorResponse(
@@ -366,8 +373,6 @@ async function POSTHandler(request: Request) {
             storedPhotos.push(photoPath);
         }
 
-        const returnCollection =
-            db.collection<ReturnDocument>('returns');
         await returnCollection.createIndex({ code: 1 }, { unique: true });
         let code = codeForToday();
         while (await returnCollection.findOne({ code }, { projection: { _id: 1 } })) {
@@ -391,55 +396,13 @@ async function POSTHandler(request: Request) {
             submittedAt: now,
             updatedAt: now,
         };
-        for (const asset of returnAssets) {
-            const result = await assets.updateOne(
-                { _id: new ObjectId(asset.id), status: 'Dipinjam' },
-                {
-                    $set: {
-                        status: 'Diproses Pengembalian',
-                        updatedAt: now,
-                    },
-                },
-            );
-            if (result.modifiedCount !== 1) {
-                await rollbackAssetStatuses(assets, transitionedAssetIds);
-                transitionedAssetIds.length = 0;
-                await removeStoredPhotos(storedPhotos);
-                return errorResponse(
-                    'Status salah satu aset berubah. Muat ulang data sebelum mengirim kembali.',
-                    409,
-                );
-            }
-            transitionedAssetIds.push(new ObjectId(asset.id));
-        }
+        await returnCollection.insertOne(returnRequest);
 
-        try {
-            await returnCollection.insertOne(returnRequest);
-        } catch (error) {
-            await rollbackAssetStatuses(assets, transitionedAssetIds);
-            transitionedAssetIds.length = 0;
-            throw error;
-        }
-
-        transitionedAssetIds.length = 0;
         return NextResponse.json(
             { returnRequest: displayReturn(returnRequest) },
             { status: 201 },
         );
     } catch (error) {
-        if (assetsForRollback && transitionedAssetIds.length) {
-            try {
-                await rollbackAssetStatuses(
-                    assetsForRollback,
-                    transitionedAssetIds,
-                );
-            } catch (rollbackError) {
-                console.error(
-                    'FAMS could not restore asset statuses after a failed return submission:',
-                    rollbackError,
-                );
-            }
-        }
         await removeStoredPhotos(storedPhotos);
         const imageError = handleManagementImageError(error);
         if (imageError) return imageError;

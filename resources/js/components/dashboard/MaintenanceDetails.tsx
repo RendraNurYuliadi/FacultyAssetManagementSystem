@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import Icon from '../Icon';
 import FallbackImage from '../FallbackImage';
 import StatusBadge from './StatusBadge';
+import ModalImageGallery from '../ModalImageGallery';
 
 export type MaintenanceComplaint = {
     assetId: string;
@@ -19,6 +20,8 @@ export type MaintenanceComplaint = {
     status: string;
     title: string;
     description: string;
+    quantity?: number;
+    photos?: string[];
     reportedAt: string;
     updatedAt: string;
     handler: string;
@@ -139,6 +142,15 @@ export default function MaintenanceDetails({
                         <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-neutral-600">
                             {complaint.description}
                         </p>
+                        {complaint.photos && complaint.photos.length > 0 && (
+                            <div className="mt-4">
+                                <ModalImageGallery
+                                    images={complaint.photos}
+                                    label="Foto bukti kerusakan"
+                                    altText={`Foto kerusakan ${complaint.assetName}`}
+                                />
+                            </div>
+                        )}
                         <div className="mt-4 grid gap-3 border-t border-neutral-100 pt-3 sm:grid-cols-2">
                             <div className="flex items-center gap-3">
                                 <FallbackImage
@@ -173,6 +185,14 @@ export default function MaintenanceDetails({
                             <InfoRow
                                 label="Lokasi aset"
                                 value={complaint.location || '-'}
+                            />
+                            <InfoRow
+                                label="Jumlah unit maintenance"
+                                value={
+                                    complaint.quantity
+                                        ? `${complaint.quantity} unit`
+                                        : 'Seluruh unit (data lama)'
+                                }
                             />
                         </div>
                     </div>

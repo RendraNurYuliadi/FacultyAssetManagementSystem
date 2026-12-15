@@ -76,12 +76,26 @@ function AssetDetailSection({
     children: ReactNode;
 }) {
     return (
-        <section>
-            <h4 className="mb-3 border-b border-gray-200 pb-2 text-xs font-bold uppercase tracking-wider text-gray-800">
-                {title}
-            </h4>
-            <div className="space-y-3">{children}</div>
-        </section>
+        <details className="group rounded-xl border border-gray-200 bg-white">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-gray-800 transition hover:bg-gray-50 [&::-webkit-details-marker]:hidden">
+                <span>
+                    <span className="group-open:hidden">
+                        Lihat {title.toLowerCase()}
+                    </span>
+                    <span className="hidden group-open:inline">
+                        Sembunyikan {title.toLowerCase()}
+                    </span>
+                </span>
+                <Icon
+                    name="chevron-down"
+                    size={17}
+                    className="shrink-0 text-gray-500 transition-transform group-open:rotate-180"
+                />
+            </summary>
+            <div className="space-y-3 border-t border-gray-100 px-4 py-4">
+                {children}
+            </div>
+        </details>
     );
 }
 
@@ -409,14 +423,19 @@ function AssetDetailModal({
                                     label="Dokumentasi aset"
                                     altText={asset.name}
                                 />
-                                <AssetQrCode code={asset.code} />
-                                {locationImages.length > 0 && (
-                                    <ModalImageGallery
-                                        key={`${asset.id}-location`}
-                                        images={locationImages}
-                                        label="Foto lokasi"
-                                        altText={`Foto lokasi ${asset.locationDetails?.name || asset.location}`}
-                                    />
+                                {(locationImages.length > 0 ||
+                                    asset.code) && (
+                                    <AssetDetailSection title="Foto lokasi dan kode QR">
+                                        {locationImages.length > 0 && (
+                                            <ModalImageGallery
+                                                key={`${asset.id}-location`}
+                                                images={locationImages}
+                                                label="Foto lokasi"
+                                                altText={`Foto lokasi ${asset.locationDetails?.name || asset.location}`}
+                                            />
+                                        )}
+                                        <AssetQrCode code={asset.code} />
+                                    </AssetDetailSection>
                                 )}
                             </div>
 
@@ -426,15 +445,6 @@ function AssetDetailModal({
                                         <AssetClassificationBadge
                                             value={asset.category}
                                         />
-                                        <span
-                                            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-semibold ${statusStyle.badge}`}
-                                        >
-                                            <Icon
-                                                name={getStatusIconName(asset.status)}
-                                                size={14}
-                                            />
-                                            {getStatusLabel(asset.status)}
-                                        </span>
                                     </div>
                                     <h3 className="mt-3 text-xl font-bold leading-snug text-gray-950">
                                         {asset.name}
@@ -481,46 +491,59 @@ function AssetDetailModal({
                                     </div>
                                 </div>
 
-                                {[
-                                    'Diproses Peminjam',
-                                    'Dipinjam',
-                                    'Diproses Pengembalian',
-                                ].includes(asset.status) && (
-                                    <AssetBorrowingDetails
-                                        progress={asset.borrowingProgress}
-                                        assetStatus={asset.status}
-                                    />
-                                )}
+                                <AssetDetailSection title="Status dan aktivitas aset">
+                                    <span
+                                        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-semibold ${statusStyle.badge}`}
+                                    >
+                                        <Icon
+                                            name={getStatusIconName(asset.status)}
+                                            size={14}
+                                        />
+                                        {getStatusLabel(asset.status)}
+                                    </span>
+                                    {asset.borrowingProgress?.length ? (
+                                        <AssetBorrowingDetails
+                                            progress={asset.borrowingProgress}
+                                            assetStatus={asset.status}
+                                        />
+                                    ) : null}
 
-                                {asset.status === 'Maintenance' &&
-                                    isAuthenticated && (
-                                    <MaintenanceDetails
-                                        complaint={
-                                            maintenanceComplaint ?? undefined
-                                        }
-                                        isLoading={maintenanceLoading}
-                                        error={maintenanceError || undefined}
-                                        onRetry={() =>
-                                            setMaintenanceReloadKey(
-                                                (current) => current + 1,
-                                            )
-                                        }
-                                    />
-                                )}
-                                {asset.status === 'Maintenance' &&
-                                    !isAuthenticated && (
-                                        <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5">
-                                            <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">
-                                                Detail pemeliharaan
-                                            </p>
-                                            <p className="mt-2 text-sm leading-6 text-gray-600">
-                                                Status pemeliharaan tersedia
-                                                untuk umum. Identitas pelapor,
-                                                foto, dan catatan personal
-                                                disamarkan demi privasi.
-                                            </p>
-                                        </section>
-                                    )}
+                                    {asset.status === 'Maintenance' &&
+                                        isAuthenticated && (
+                                            <MaintenanceDetails
+                                                complaint={
+                                                    maintenanceComplaint ??
+                                                    undefined
+                                                }
+                                                isLoading={maintenanceLoading}
+                                                error={
+                                                    maintenanceError ||
+                                                    undefined
+                                                }
+                                                onRetry={() =>
+                                                    setMaintenanceReloadKey(
+                                                        (current) =>
+                                                            current + 1,
+                                                    )
+                                                }
+                                            />
+                                        )}
+                                    {asset.status === 'Maintenance' &&
+                                        !isAuthenticated && (
+                                            <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5">
+                                                <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">
+                                                    Detail pemeliharaan
+                                                </p>
+                                                <p className="mt-2 text-sm leading-6 text-gray-600">
+                                                    Status pemeliharaan tersedia
+                                                    untuk umum. Identitas
+                                                    pelapor, foto, dan catatan
+                                                    personal disamarkan demi
+                                                    privasi.
+                                                </p>
+                                            </section>
+                                        )}
+                                </AssetDetailSection>
 
                                 <AssetDetailSection title="Informasi Umum">
                                     <AssetDetailRow
@@ -813,7 +836,6 @@ function AssetDetailModal({
                                 className="mt-0.5 shrink-0 text-orange-700"
                             />
                             <p className="text-xs leading-5 text-gray-600">
-                                {statusStyle.label}.{' '}
                                 {isLive
                                     ? 'Informasi ini diambil dari data katalog aset FAMS.'
                                     : 'Informasi ini merupakan data pratinjau katalog.'}
@@ -823,10 +845,10 @@ function AssetDetailModal({
                 </div>
 
                 {/* Footer */}
-                <div className="flex shrink-0 flex-col gap-2 border-t border-orange-100 bg-[#FFFCF8] px-4 py-3 sm:flex-row sm:justify-end sm:gap-2 sm:px-8 sm:py-4">
-                    {!isAdmin &&
-                        asset.status === 'Tersedia' &&
-                        asset.borrowingAssetId && (
+                {!isAdmin &&
+                    asset.status === 'Tersedia' &&
+                    asset.borrowingAssetId && (
+                        <div className="flex shrink-0 flex-col gap-2 border-t border-orange-100 bg-[#FFFCF8] px-4 py-3 sm:flex-row sm:justify-end sm:gap-2 sm:px-8 sm:py-4">
                             <a
                                 href={`/dashboard/peminjaman?assetId=${encodeURIComponent(asset.borrowingAssetId)}`}
                                 className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-primary-600 bg-primary-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-700 sm:w-auto"
@@ -834,16 +856,8 @@ function AssetDetailModal({
                                 <Icon name="clipboard-list" size={16} />
                                 Ajukan Peminjaman
                             </a>
-                        )}
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-charcoal-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-600 sm:w-auto"
-                    >
-                        <Icon name="x" size={15} />
-                        Tutup Detail
-                    </button>
-                </div>
+                        </div>
+                    )}
             </div>
         </div>
     );

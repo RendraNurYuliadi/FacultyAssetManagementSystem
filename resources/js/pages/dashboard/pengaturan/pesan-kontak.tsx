@@ -72,7 +72,7 @@ export default function ContactSubmissions() {
     const [page, setPage] = useState(1);
     const [total, setTotal] = useState(0);
     const [pageSize, setPageSize] = useState(PAGE_SIZE);
-    const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('card');
     const [counts, setCounts] = useState({
         newCount: 0,
         readCount: 0,
@@ -331,12 +331,16 @@ export default function ContactSubmissions() {
                                 type="button"
                                 aria-pressed={viewMode === mode}
                                 onClick={() => setViewMode(mode)}
-                                className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                                className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${
                                     viewMode === mode
                                         ? 'bg-neutral-950 text-white'
                                         : 'text-neutral-500 hover:bg-neutral-100'
                                 }`}
                             >
+                                <Icon
+                                    name={mode === 'table' ? 'list-checks' : 'layers'}
+                                    size={14}
+                                />
                                 {mode === 'table'
                                     ? 'Tampilan Tabel'
                                     : 'Tampilan Kartu'}

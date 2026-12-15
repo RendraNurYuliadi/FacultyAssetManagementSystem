@@ -117,6 +117,9 @@ export type BorrowingDocument = {
     updatedAt?: Date;
     reviewedBy?: ObjectId;
     reviewedAt?: Date;
+    pickedUpAt?: Date;
+    pickedUpBy?: ObjectId;
+    quantityTrackingVersion?: 1;
 };
 
 let approvalStatusMigration: Promise<void> | null = null;

@@ -106,8 +106,14 @@ type Asset = {
     roomId: string;
     locationId: string;
     quantity: number;
+    totalQuantity: number;
+    availableQuantity: number;
+    reservedQuantity: number;
+    maintenanceQuantity: number;
     condition: AssetCondition;
     status: AssetStatus;
+    availabilityStatus: AssetStatus;
+    statusBreakdown: { status: AssetStatus; quantity: number }[];
     acquisitionDate: string;
     price: number;
     fundingSource: string;
@@ -116,7 +122,7 @@ type Asset = {
     createdAt: string;
     source: AssetSource | null;
     location: AssetLocation | null;
-    borrowingProgress?: AssetBorrowingProgress | null;
+    borrowingProgress?: AssetBorrowingProgress[] | null;
 };
 
 const PAGE_SIZE = CARD_GRID_PAGE_SIZE;
@@ -142,10 +148,6 @@ function getLocationName(asset: Asset) {
     return asset.location?.name || 'Lokasi tidak tersedia';
 }
 
-function getAssetTypeName(asset: Asset) {
-    return asset.source?.name || asset.name;
-}
-
 export default function KatalogAset() {
     const { auth } = usePage<{
         auth: { user: { role: string } | null };
@@ -158,6 +160,12 @@ export default function KatalogAset() {
     const [search, setSearch] = useState('');
     const [categoryFilter, setCategoryFilter] = useState('Semua');
     const [statusFilter, setStatusFilter] = useState('Semua');
+    const [availabilityStart, setAvailabilityStart] = useState('');
+    const [availabilityEnd, setAvailabilityEnd] = useState('');
+    const [appliedAvailabilityPeriod, setAppliedAvailabilityPeriod] =
+        useState<{ start: string; end: string } | null>(null);
+    const [showAvailabilityFilter, setShowAvailabilityFilter] =
+        useState(false);
     const [page, setPage] = useState(1);
     const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
     const [maintenanceComplaint, setMaintenanceComplaint] =
@@ -165,17 +173,62 @@ export default function KatalogAset() {
     const [maintenanceLoading, setMaintenanceLoading] = useState(false);
     const [maintenanceError, setMaintenanceError] = useState('');
     const [maintenanceReloadKey, setMaintenanceReloadKey] = useState(0);
+    const invalidAvailabilityPeriod =
+        Boolean(availabilityStart && availabilityEnd) &&
+        availabilityEnd < availabilityStart;
+
+    function applyAvailabilityPeriod() {
+        if (
+            !availabilityStart ||
+            !availabilityEnd ||
+            invalidAvailabilityPeriod
+        ) {
+            return false;
+        }
+
+        setAppliedAvailabilityPeriod({
+            start: availabilityStart,
+            end: availabilityEnd,
+        });
+        setPage(1);
+        return true;
+    }
+
+    function resetAvailabilityPeriod() {
+        setAvailabilityStart('');
+        setAvailabilityEnd('');
+        setAppliedAvailabilityPeriod(null);
+        setPage(1);
+        setShowAvailabilityFilter(false);
+    }
 
     useEffect(() => {
         let active = true;
+        const query = new URLSearchParams();
+        if (appliedAvailabilityPeriod) {
+            query.set('start', appliedAvailabilityPeriod.start);
+            query.set('end', appliedAvailabilityPeriod.end);
+        }
+        const endpoint = appliedAvailabilityPeriod
+            ? `/api/catalog/assets?${query.toString()}`
+            : '/api/catalog/assets';
+        setLoading(true);
+        setLoadError('');
 
-        managementRequest<{ assets: Asset[] }>('/api/catalog/assets')
+        managementRequest<{ assets: Asset[] }>(endpoint)
             .then((response) => {
                 if (!Array.isArray(response.assets)) {
                     throw new Error('Data katalog aset tidak valid.');
                 }
                 if (active) {
                     setAssets(response.assets);
+                    setSelectedAsset((current) =>
+                        current
+                            ? response.assets.find(
+                                  (asset) => asset.id === current.id,
+                              ) ?? current
+                            : null,
+                    );
                     setLoadError('');
                 }
             })
@@ -189,7 +242,7 @@ export default function KatalogAset() {
         return () => {
             active = false;
         };
-    }, [reloadKey]);
+    }, [reloadKey, appliedAvailabilityPeriod]);
 
     useEffect(() => {
         const searchParams = new URLSearchParams(window.location.search);
@@ -287,8 +340,12 @@ export default function KatalogAset() {
                 asset.code,
                 asset.category,
                 asset.quantity.toString(),
+                asset.availableQuantity.toString(),
                 asset.condition,
-                asset.status,
+                asset.availabilityStatus,
+                ...asset.statusBreakdown.map(({ status }) =>
+                    getStatusLabel(status),
+                ),
                 asset.acquisitionDate,
                 asset.price.toString(),
                 asset.fundingSource,
@@ -301,7 +358,11 @@ export default function KatalogAset() {
                 categoryFilter === 'Semua' || asset.category === categoryFilter;
 
             const matchesStatus =
-                statusFilter === 'Semua' || asset.status === statusFilter;
+                statusFilter === 'Semua' ||
+                asset.availabilityStatus === statusFilter ||
+                asset.statusBreakdown.some(
+                    (item) => item.status === statusFilter,
+                );
 
             return matchesSearch && matchesCategory && matchesStatus;
         });
@@ -319,7 +380,10 @@ export default function KatalogAset() {
 
     const totalBarang = assets.filter((asset) => asset.category === 'Barang').length;
     const totalRuangan = assets.filter((asset) => asset.category === 'Ruangan').length;
-    const totalTersedia = assets.filter((asset) => asset.status === 'Tersedia').length;
+    const totalUnitTersedia = assets.reduce(
+        (total, asset) => total + asset.availableQuantity,
+        0,
+    );
     const stats: {
         label: string;
         value: number;
@@ -349,9 +413,11 @@ export default function KatalogAset() {
             iconStyle: 'bg-neutral-100 text-neutral-700',
         },
         {
-            label: 'Tersedia',
-            value: totalTersedia,
-            description: 'Aset siap digunakan',
+            label: 'Unit tersedia',
+            value: totalUnitTersedia,
+            description: appliedAvailabilityPeriod
+                ? 'Unit tersedia pada periode yang dipilih'
+                : 'Unit tersedia saat ini',
             icon: 'check-circle',
             iconStyle: 'bg-neutral-200 text-neutral-700',
         },
@@ -372,7 +438,7 @@ export default function KatalogAset() {
                     statusLabel="Informasi aset terkini"
                     metrics={[
                         { label: 'Total aset', value: assets.length },
-                        { label: 'Aset tersedia', value: totalTersedia },
+                        { label: 'Unit tersedia', value: totalUnitTersedia },
                     ]}
                 />
 
@@ -459,6 +525,9 @@ export default function KatalogAset() {
                                         setSearch('');
                                         setCategoryFilter('Semua');
                                         setStatusFilter('Semua');
+                                        setAvailabilityStart('');
+                                        setAvailabilityEnd('');
+                                        setAppliedAvailabilityPeriod(null);
                                         setPage(1);
                                     }}
                                     className="mobile-standard-action-button asset-catalog-reset-button inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 px-4 py-3 text-sm font-medium text-neutral-600 transition hover:bg-neutral-100"
@@ -583,6 +652,9 @@ export default function KatalogAset() {
                                     setSearch('');
                                     setCategoryFilter('Semua');
                                     setStatusFilter('Semua');
+                                    setAvailabilityStart('');
+                                    setAvailabilityEnd('');
+                                    setAppliedAvailabilityPeriod(null);
                                     setPage(1);
                                 }}
                                 className="mobile-standard-action-button asset-catalog-reset-button inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 px-4 py-3 text-sm font-medium text-neutral-600 transition hover:bg-neutral-100"
@@ -593,6 +665,88 @@ export default function KatalogAset() {
                                 </span>
                             </button>
                         </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => setShowAvailabilityFilter(true)}
+                        className="mt-4 inline-flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-left text-sm font-semibold text-neutral-700 transition hover:border-neutral-400 hover:bg-neutral-50 md:hidden"
+                    >
+                        <span className="inline-flex items-center gap-2">
+                            <Icon name="filter" size={16} />
+                            Filter stok berdasarkan tanggal
+                        </span>
+                        <span className="text-xs font-medium text-neutral-500">
+                            {appliedAvailabilityPeriod
+                                ? `${formatDate(appliedAvailabilityPeriod.start)} – ${formatDate(appliedAvailabilityPeriod.end)}`
+                                : 'Stok saat ini'}
+                        </span>
+                    </button>
+
+                    <div className="mt-4 hidden flex-col gap-3 border-t border-neutral-100 pt-4 md:flex xl:flex-row xl:items-end xl:justify-between">
+                        <div>
+                            <p className="text-sm font-semibold text-neutral-800">
+                                Cek stok berdasarkan periode
+                            </p>
+                            <p className="mt-1 text-xs text-neutral-500">
+                                {appliedAvailabilityPeriod
+                                    ? `Stok dihitung untuk ${formatDate(appliedAvailabilityPeriod.start)} sampai ${formatDate(appliedAvailabilityPeriod.end)}.`
+                                    : 'Tanpa periode, katalog menampilkan stok yang tersedia sekarang.'}
+                            </p>
+                        </div>
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                            <label className="flex flex-col gap-1 text-xs font-medium text-neutral-600">
+                                Tanggal mulai
+                                <input
+                                    type="date"
+                                    value={availabilityStart}
+                                    onChange={(event) => {
+                                        setAvailabilityStart(event.target.value);
+                                        setPage(1);
+                                    }}
+                                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm text-neutral-700 outline-none focus:border-neutral-500"
+                                />
+                            </label>
+                            <label className="flex flex-col gap-1 text-xs font-medium text-neutral-600">
+                                Tanggal selesai
+                                <input
+                                    type="date"
+                                    value={availabilityEnd}
+                                    min={availabilityStart || undefined}
+                                    onChange={(event) => {
+                                        setAvailabilityEnd(event.target.value);
+                                        setPage(1);
+                                    }}
+                                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm text-neutral-700 outline-none focus:border-neutral-500"
+                                />
+                            </label>
+                            <button
+                                type="button"
+                                onClick={applyAvailabilityPeriod}
+                                disabled={
+                                    !availabilityStart ||
+                                    !availabilityEnd ||
+                                    invalidAvailabilityPeriod
+                                }
+                                className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <Icon name="check" size={15} />
+                                Terapkan
+                            </button>
+                            <button
+                                type="button"
+                                onClick={resetAvailabilityPeriod}
+                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50"
+                            >
+                                <Icon name="refresh-cw" size={15} />
+                                Stok sekarang
+                            </button>
+                        </div>
+                        {invalidAvailabilityPeriod && (
+                            <p className="text-xs text-red-600">
+                                Tanggal selesai harus sama atau setelah tanggal mulai.
+                            </p>
+                        )}
                     </div>
 
                     <div className="mt-3 flex items-center justify-between text-xs text-neutral-400">
@@ -607,6 +761,116 @@ export default function KatalogAset() {
                         </span>
                         <span>Terakhir diperbarui: Data sistem</span>
                     </div>
+
+                    {showAvailabilityFilter && (
+                        <div
+                            className="fixed inset-0 z-[140] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm md:hidden"
+                            onMouseDown={(event) => {
+                                if (event.target === event.currentTarget) {
+                                    setShowAvailabilityFilter(false);
+                                }
+                            }}
+                        >
+                            <section
+                                role="dialog"
+                                aria-modal="true"
+                                aria-labelledby="availability-filter-title"
+                                className="mobile-standard-detail-dialog w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl"
+                            >
+                                <header className="flex items-center justify-between border-b border-neutral-100 px-5 py-4">
+                                    <div>
+                                        <h2
+                                            id="availability-filter-title"
+                                            className="text-base font-bold text-neutral-900"
+                                        >
+                                            Filter stok berdasarkan tanggal
+                                        </h2>
+                                        <p className="mt-1 text-xs text-neutral-500">
+                                            {appliedAvailabilityPeriod
+                                                ? `Periode aktif: ${formatDate(appliedAvailabilityPeriod.start)} – ${formatDate(appliedAvailabilityPeriod.end)}`
+                                                : 'Belum ada periode yang diterapkan.'}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setShowAvailabilityFilter(false)
+                                        }
+                                        aria-label="Tutup filter tanggal"
+                                        className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-neutral-200 text-neutral-500 transition hover:bg-neutral-100"
+                                    >
+                                        <Icon name="x" size={18} />
+                                    </button>
+                                </header>
+                                <div className="space-y-4 p-5">
+                                    <label className="flex flex-col gap-1.5 text-sm font-medium text-neutral-700">
+                                        Tanggal mulai
+                                        <input
+                                            type="date"
+                                            value={availabilityStart}
+                                            onChange={(event) => {
+                                                setAvailabilityStart(
+                                                    event.target.value,
+                                                );
+                                                setPage(1);
+                                            }}
+                                            className="rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-neutral-500"
+                                        />
+                                    </label>
+                                    <label className="flex flex-col gap-1.5 text-sm font-medium text-neutral-700">
+                                        Tanggal selesai
+                                        <input
+                                            type="date"
+                                            value={availabilityEnd}
+                                            min={availabilityStart || undefined}
+                                            onChange={(event) => {
+                                                setAvailabilityEnd(
+                                                    event.target.value,
+                                                );
+                                                setPage(1);
+                                            }}
+                                            className="rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-neutral-500"
+                                        />
+                                    </label>
+                                    {invalidAvailabilityPeriod && (
+                                        <p className="text-xs text-red-600">
+                                            Tanggal selesai harus sama atau
+                                            setelah tanggal mulai.
+                                        </p>
+                                    )}
+                                    <div className="flex flex-col gap-2 pt-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (applyAvailabilityPeriod()) {
+                                                    setShowAvailabilityFilter(
+                                                        false,
+                                                    );
+                                                }
+                                            }}
+                                            disabled={
+                                                !availabilityStart ||
+                                                !availabilityEnd ||
+                                                invalidAvailabilityPeriod
+                                            }
+                                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                        >
+                                            <Icon name="check" size={16} />
+                                            Terapkan filter
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={resetAvailabilityPeriod}
+                                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50"
+                                        >
+                                            <Icon name="refresh-cw" size={16} />
+                                            Tampilkan stok sekarang
+                                        </button>
+                                    </div>
+                                </div>
+                            </section>
+                        </div>
+                    )}
                 </div>
 
                 {/* Asset Cards */}
@@ -659,11 +923,25 @@ export default function KatalogAset() {
                                         />
                                     </div>
 
-                                    <div className="absolute right-3 top-3">
-                                        <StatusBadge
-                                            status={asset.status}
-                                            iconOnlyOnMobile
-                                        />
+                                    <div className="absolute right-3 top-3 flex max-w-[75%] flex-col items-end gap-1">
+                                        {asset.statusBreakdown.length > 1 ? (
+                                            asset.statusBreakdown.map(
+                                                ({ status, quantity }) => (
+                                                    <StatusBadge
+                                                        key={status}
+                                                        status={status}
+                                                        className="max-w-full px-2 py-1 text-[10px]"
+                                                    >
+                                                        {`${getStatusLabel(status)} (${quantity})`}
+                                                    </StatusBadge>
+                                                ),
+                                            )
+                                        ) : (
+                                            <StatusBadge
+                                                status={asset.availabilityStatus}
+                                                iconOnlyOnMobile
+                                            />
+                                        )}
                                     </div>
 
                                     {asset.images.length > 1 && (
@@ -686,10 +964,14 @@ export default function KatalogAset() {
                                     <div className="grid grid-cols-2 gap-2 border-y border-neutral-100 py-2 sm:gap-3 sm:py-3">
                                         <div>
                                             <p className="text-[9px] text-neutral-400 sm:text-[11px]">
-                                                {asset.category === 'Barang' ? 'Jumlah' : 'Kapasitas data'}
+                                                {appliedAvailabilityPeriod
+                                                    ? 'Tersedia untuk periode'
+                                                    : 'Tersedia sekarang'}
                                             </p>
                                             <p className="mobile-card-value mt-1 text-xs font-semibold text-neutral-800 sm:text-sm">
-                                                {asset.category === 'Barang' ? `${asset.quantity} unit` : '1 ruangan'}
+                                                {asset.category === 'Barang'
+                                                    ? `${asset.availableQuantity} dari ${asset.totalQuantity} unit`
+                                                    : `${asset.availableQuantity} dari 1 ruangan`}
                                             </p>
                                         </div>
 
@@ -702,7 +984,6 @@ export default function KatalogAset() {
                                             />
                                         </div>
                                     </div>
-
                                     <div className="flex items-end gap-3">
                                         <div className="min-w-0">
                                             <p className="text-[9px] text-neutral-400 sm:text-[11px]">Lokasi</p>
@@ -798,25 +1079,6 @@ export default function KatalogAset() {
                                         label="Dokumentasi aset"
                                         altText={selectedAsset.name}
                                     />
-                                    {selectedAsset.location?.images.length ? (
-                                        <ModalImageGallery
-                                            key={`${selectedAsset.id}-location`}
-                                            images={selectedAsset.location.images}
-                                            label="Foto lokasi"
-                                            altText={`Lokasi ${selectedAsset.location.name}`}
-                                        />
-                                    ) : null}
-
-                                    <div className="rounded-xl border border-neutral-200 bg-white p-4">
-                                        <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">
-                                            Deskripsi Aset
-                                        </p>
-                                        <p className="mt-2 text-sm leading-6 text-neutral-600">
-                                            {selectedAsset.description || 'Tidak ada deskripsi aset.'}
-                                        </p>
-                                    </div>
-
-                                    <AssetQrCode code={selectedAsset.code} />
                                 </div>
 
                                 {/* Information */}
@@ -826,7 +1088,6 @@ export default function KatalogAset() {
                                             <AssetClassificationBadge
                                                 value={selectedAsset.category}
                                             />
-                                            <StatusBadge status={selectedAsset.status} />
                                         </div>
 
                                         <h3 className="mt-3 text-xl font-bold leading-snug text-neutral-900">
@@ -838,13 +1099,18 @@ export default function KatalogAset() {
                                     </div>
 
                                     {/* Quick Summary */}
+                                    <AssetDetailDisclosure title="Status ketersediaan dan kondisi">
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="rounded-xl border border-neutral-200 p-3">
-                                            <p className="text-[11px] text-neutral-400">Jumlah</p>
+                                            <p className="text-[11px] text-neutral-400">
+                                                {appliedAvailabilityPeriod
+                                                    ? 'Tersedia untuk periode'
+                                                    : 'Tersedia sekarang'}
+                                            </p>
                                             <p className="mt-1 text-lg font-bold text-neutral-900">
                                                 {selectedAsset.category === 'Barang'
-                                                    ? `${selectedAsset.quantity} unit`
-                                                    : '1 ruangan'}
+                                                    ? `${selectedAsset.availableQuantity} dari ${selectedAsset.totalQuantity} unit`
+                                                    : `${selectedAsset.availableQuantity} dari 1 ruangan`}
                                             </p>
                                         </div>
                                         <div className="rounded-xl border border-neutral-200 p-3">
@@ -855,84 +1121,21 @@ export default function KatalogAset() {
                                             />
                                         </div>
                                     </div>
+                                    </AssetDetailDisclosure>
 
-                                    {selectedAsset.status === 'Maintenance' && (
-                                        <MaintenanceDetails
-                                            complaint={
-                                                maintenanceComplaint ??
-                                                undefined
-                                            }
-                                            isLoading={maintenanceLoading}
-                                            error={
-                                                maintenanceError || undefined
-                                            }
-                                            onRetry={() =>
-                                                setMaintenanceReloadKey(
-                                                    (current) => current + 1,
-                                                )
-                                            }
-                                        />
-                                    )}
+                                    <div className="rounded-xl border border-neutral-200 bg-white p-4">
+                                        <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">
+                                            Deskripsi aset
+                                        </p>
+                                        <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-neutral-600">
+                                            {selectedAsset.description || 'Tidak ada deskripsi aset.'}
+                                        </p>
+                                    </div>
 
-                                    {[
-                                        'Diproses Peminjam',
-                                        'Dipinjam',
-                                        'Diproses Pengembalian',
-                                    ].includes(selectedAsset.status) && (
-                                        <AssetBorrowingDetails
-                                            progress={
-                                                selectedAsset.borrowingProgress
-                                            }
-                                            assetStatus={selectedAsset.status}
-                                        />
-                                    )}
-
-                                    {/* General Information */}
-                                    <section>
-                                        <h4 className="mb-3 border-b border-neutral-200 pb-2 text-xs font-bold uppercase tracking-wider text-neutral-800">
-                                            Informasi Umum
-                                        </h4>
-
-                                        <div className="space-y-3">
-                                            <DetailRow label="Kode Aset" value={selectedAsset.code} />
-                                            <DetailRow label="Nama Aset" value={selectedAsset.name} />
-                                            <DetailRow
-                                                label="Kategori"
-                                                value={
-                                                    <AssetClassificationBadge
-                                                        value={selectedAsset.category}
-                                                    />
-                                                }
-                                            />
-                                            <DetailRow label="Jenis Aset" value={getAssetTypeName(selectedAsset)} />
-                                            <DetailRow
-                                                label="Status"
-                                                value={<StatusBadge status={selectedAsset.status} />}
-                                            />
-                                            <DetailRow
-                                                label="Kondisi"
-                                                value={
-                                                    <StatusBadge
-                                                        status={selectedAsset.condition}
-                                                    />
-                                                }
-                                            />
-                                            <DetailRow
-                                                label={selectedAsset.category === 'Barang' ? 'Jumlah Barang' : 'Jumlah Ruangan'}
-                                                value={selectedAsset.category === 'Barang' ? `${selectedAsset.quantity} unit` : '1 ruangan'}
-                                            />
-                                            <DetailRow
-                                                label="Tanggal pencatatan"
-                                                value={formatDate(selectedAsset.createdAt)}
-                                            />
-                                        </div>
-                                    </section>
-
-                                    <section>
-                                        <h4 className="mb-3 border-b border-neutral-200 pb-2 text-xs font-bold uppercase tracking-wider text-neutral-800">
-                                            Data {selectedAsset.category}
-                                        </h4>
-
+                                    <div className="space-y-3">
+                                        <AssetDetailDisclosure
+                                            title={`Data ${selectedAsset.category.toLowerCase()}`}
+                                        >
                                         {selectedAsset.source ? (
                                             <div className="space-y-3">
                                                 <DetailRow
@@ -1031,17 +1234,21 @@ export default function KatalogAset() {
                                                 Data sumber {selectedAsset.category.toLowerCase()} tidak ditemukan.
                                             </p>
                                         )}
-                                    </section>
+                                        </AssetDetailDisclosure>
 
-                                    {/* Location */}
-                                    <section>
-                                        <h4 className="mb-3 border-b border-neutral-200 pb-2 text-xs font-bold uppercase tracking-wider text-neutral-800">
-                                            Informasi Lokasi
-                                        </h4>
-
-                                        <div className="space-y-3">
+                                        <AssetDetailDisclosure title="Data lokasi">
+                                            {selectedAsset.location?.images.length ? (
+                                                <div className="mb-4">
+                                                    <ModalImageGallery
+                                                        key={`${selectedAsset.id}-location`}
+                                                        images={selectedAsset.location.images}
+                                                        label="Foto lokasi"
+                                                        altText={`Lokasi ${selectedAsset.location.name}`}
+                                                    />
+                                                </div>
+                                            ) : null}
                                             {selectedAsset.location ? (
-                                                <>
+                                                <div className="space-y-3">
                                                     <DetailRow
                                                         label="Kode lokasi"
                                                         value={selectedAsset.location.code || '-'}
@@ -1085,22 +1292,16 @@ export default function KatalogAset() {
                                                         label="Dibuat / diperbarui"
                                                         value={`${formatDate(selectedAsset.location.createdAt)} / ${formatDate(selectedAsset.location.updatedAt)}`}
                                                     />
-                                                </>
+                                                </div>
                                             ) : (
                                                 <p className="text-xs leading-5 text-neutral-500">
                                                     Data lokasi aset tidak ditemukan.
                                                 </p>
                                             )}
-                                        </div>
-                                    </section>
+                                        </AssetDetailDisclosure>
 
-                                    {/* Acquisition */}
-                                    <section>
-                                        <h4 className="mb-3 border-b border-neutral-200 pb-2 text-xs font-bold uppercase tracking-wider text-neutral-800">
-                                            Informasi Pengadaan
-                                        </h4>
-
-                                        <div className="space-y-3">
+                                        <AssetDetailDisclosure title="Informasi pengadaan">
+                                            <div className="space-y-3">
                                             <DetailRow
                                                 label="Tanggal Perolehan"
                                                 value={formatDate(selectedAsset.acquisitionDate)}
@@ -1113,19 +1314,49 @@ export default function KatalogAset() {
                                                 label="Sumber Dana"
                                                 value={selectedAsset.fundingSource}
                                             />
-                                        </div>
-                                    </section>
+                                            </div>
+                                        </AssetDetailDisclosure>
 
-                                    <div className="rounded-xl bg-neutral-50 p-4">
-                                        <p className="text-[11px] font-medium text-neutral-400">
-                                            Informasi
-                                        </p>
-                                        <p className="mt-1 text-xs leading-5 text-neutral-500">
-                                            Detail ini menampilkan informasi aset yang tersedia pada katalog.
-                                            Riwayat peminjaman, pengembalian, dan pemeliharaan dapat dilihat
-                                            melalui menu masing-masing.
-                                        </p>
+                                        <AssetDetailDisclosure title="Data aset lainnya">
+                                            <div className="space-y-4">
+                                                <DetailRow
+                                                    label="Tanggal pencatatan"
+                                                    value={formatDate(selectedAsset.createdAt)}
+                                                />
+                                                <AssetQrCode code={selectedAsset.code} />
+                                            </div>
+                                        </AssetDetailDisclosure>
+
+                                        {(selectedAsset.status === 'Maintenance' ||
+                                            Boolean(
+                                                selectedAsset.borrowingProgress
+                                                    ?.length,
+                                            )) && (
+                                            <AssetDetailDisclosure title="Informasi peminjaman dan pemeliharaan">
+                                                <div className="space-y-4">
+                                                    {selectedAsset.status === 'Maintenance' && (
+                                                        <MaintenanceDetails
+                                                            complaint={maintenanceComplaint ?? undefined}
+                                                            isLoading={maintenanceLoading}
+                                                            error={maintenanceError || undefined}
+                                                            onRetry={() =>
+                                                                setMaintenanceReloadKey(
+                                                                    (current) => current + 1,
+                                                                )
+                                                            }
+                                                        />
+                                                    )}
+                                                    {selectedAsset.borrowingProgress?.length ? (
+                                                        <AssetBorrowingDetails
+                                                            progress={selectedAsset.borrowingProgress}
+                                                            assetStatus={selectedAsset.status}
+                                                        />
+                                                    ) : null}
+                                                </div>
+                                            </AssetDetailDisclosure>
+                                        )}
                                     </div>
+
                                 </div>
                             </div>
                         </div>
@@ -1146,14 +1377,6 @@ export default function KatalogAset() {
                                             Ajukan Peminjaman
                                         </a>
                                     )}
-                                <button
-                                    type="button"
-                                    onClick={closeDetail}
-                                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-5 py-2.5 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-100"
-                                >
-                                    <Icon name="x" size={15} />
-                                    Tutup Detail
-                                </button>
                             </div>
                         </div>
                     </div>
@@ -1172,5 +1395,34 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
                 {value}
             </span>
         </div>
+    );
+}
+
+function AssetDetailDisclosure({
+    title,
+    children,
+}: {
+    title: string;
+    children: ReactNode;
+}) {
+    return (
+        <details className="group rounded-xl border border-neutral-200 bg-white">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
+                <span>
+                    <span className="group-open:hidden">Lihat {title.toLowerCase()}</span>
+                    <span className="hidden group-open:inline">
+                        Sembunyikan {title.toLowerCase()}
+                    </span>
+                </span>
+                <Icon
+                    name="chevron-down"
+                    size={17}
+                    className="shrink-0 text-neutral-500 transition-transform group-open:rotate-180"
+                />
+            </summary>
+            <div className="space-y-3 border-t border-neutral-100 px-4 py-4">
+                {children}
+            </div>
+        </details>
     );
 }

@@ -16,9 +16,14 @@ import {
     type BorrowingDocument,
 } from '@/lib/server/borrowings';
 import {
+    getBorrowingAssetAvailability,
+    type BorrowingAssetAvailability,
+} from '@/lib/server/borrowing-availability';
+import {
     displayManagedUser,
     type ManagedUserDocument,
 } from '@/lib/server/user-management';
+import { getQrProcessedReturnAssetKeys } from '@/lib/server/returns';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -74,20 +79,6 @@ type CatalogLocationDocument = {
     updatedAt?: Date | string;
 };
 
-type AssetBorrowingProgress = {
-    code: string;
-    approvalStatus: string;
-    borrower: string;
-    borrowerPhoto: string;
-    borrowerType: string;
-    identity: string;
-    submittedAt: string;
-    borrowDate: string;
-    startTime: string;
-    returnDate: string;
-    endTime: string;
-};
-
 function safeImages(value: unknown, collection: 'items' | 'rooms' | 'locations') {
     return Array.isArray(value)
         ? value.filter(
@@ -101,6 +92,51 @@ function dateOnly(value: Date | string | undefined) {
     if (value instanceof Date) return value.toISOString().slice(0, 10);
     if (typeof value === 'string') return value.slice(0, 10);
     return '';
+}
+
+function isValidDate(value: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return (
+        !Number.isNaN(date.getTime()) &&
+        date.toISOString().slice(0, 10) === value
+    );
+}
+
+function availabilityStatus(
+    asset: AssetDocument,
+    availability: Pick<
+        BorrowingAssetAvailability,
+        | 'availableQuantity'
+        | 'totalQuantity'
+        | 'reservedQuantity'
+        | 'borrowedQuantity'
+        | 'pendingBorrowingQuantity'
+        | 'returnPendingQuantity'
+        | 'maintenanceQuantity'
+    >,
+) {
+    if (asset.status === 'Tidak Aktif') return 'Tidak Aktif';
+    if (availability.availableQuantity > 0) return 'Tersedia';
+    if (availability.returnPendingQuantity > 0) {
+        return 'Diproses Pengembalian';
+    }
+    if (availability.borrowedQuantity > 0) return 'Dipinjam';
+    if (availability.pendingBorrowingQuantity > 0) {
+        return 'Diproses Peminjam';
+    }
+    if (availability.maintenanceQuantity >= availability.totalQuantity) {
+        return asset.status === 'Maintenance'
+            ? 'Maintenance'
+            : 'Diproses Maintenance';
+    }
+    if (asset.status === 'Diproses Pengembalian') {
+        return 'Diproses Pengembalian';
+    }
+    if (asset.status === 'Dipinjam' && availability.reservedQuantity > 0) {
+        return 'Dipinjam';
+    }
+    return 'Diproses Peminjam';
 }
 
 function itemDetails(item: CatalogItemDocument) {
@@ -143,7 +179,7 @@ function roomDetails(room: CatalogRoomDocument) {
     };
 }
 
-async function GETHandler(_request: Request) {
+async function GETHandler(request: Request) {
     try {
         const user = await getSessionUser();
         if (!user) {
@@ -152,6 +188,28 @@ async function GETHandler(_request: Request) {
                 { status: 401 },
             );
         }
+
+        const searchParams = new URL(request.url).searchParams;
+        const start = searchParams.get('start') ?? '';
+        const end = searchParams.get('end') ?? '';
+        if (
+            (start || end) &&
+            (!isValidDate(start) || !isValidDate(end) || end < start)
+        ) {
+            return NextResponse.json(
+                { message: 'Periode ketersediaan aset tidak valid.' },
+                { status: 400 },
+            );
+        }
+        const dateRange =
+            start && end
+                ? {
+                      start,
+                      startTime: '00:00',
+                      end,
+                      endTime: '23:59',
+                  }
+                : undefined;
 
         const db = await getDb();
         const [assets, items, rooms, locations] = await Promise.all([
@@ -167,6 +225,14 @@ async function GETHandler(_request: Request) {
                 .find({})
                 .toArray(),
         ]);
+        const availability = await getBorrowingAssetAvailability(
+            db,
+            dateRange,
+            assets.map((asset) => asset._id),
+        );
+        const availabilityByAssetId = new Map(
+            availability.map((item) => [item.id, item]),
+        );
         const itemById = new Map(
             items.map((item) => [item._id.toString(), item]),
         );
@@ -176,14 +242,8 @@ async function GETHandler(_request: Request) {
         const locationById = new Map(
             locations.map((location) => [location._id.toString(), location]),
         );
-        const assetsWithBorrowingProgress = assets.filter((asset) =>
-            [
-                'Diproses Peminjam',
-                'Dipinjam',
-                'Diproses Pengembalian',
-            ].includes(asset.status),
-        );
-        const borrowingByAssetId = new Map<string, BorrowingDocument>();
+        const assetsWithBorrowingProgress = assets;
+        const borrowingsByAssetId = new Map<string, BorrowingDocument[]>();
 
         if (assetsWithBorrowingProgress.length) {
             const borrowings =
@@ -220,6 +280,11 @@ async function GETHandler(_request: Request) {
                 )
                 .sort({ createdAt: -1 })
                 .toArray();
+            const qrProcessedReturnAssetKeys =
+                await getQrProcessedReturnAssetKeys(
+                    db,
+                    activeBorrowings.map((borrowing) => borrowing._id),
+                );
             const assetsById = new Map(
                 assetsWithBorrowingProgress.map((asset) => [
                     asset._id.toString(),
@@ -230,35 +295,35 @@ async function GETHandler(_request: Request) {
             for (const borrowing of activeBorrowings) {
                 for (const borrowingAsset of borrowing.assets ?? []) {
                     const asset = assetsById.get(borrowingAsset.id);
+                    if (!asset) continue;
+
                     if (
-                        !asset ||
-                        borrowingByAssetId.has(asset._id.toString())
+                        qrProcessedReturnAssetKeys.has(
+                            `${borrowing._id.toString()}:${borrowingAsset.id}`,
+                        )
                     ) {
                         continue;
                     }
 
-                    const expectedApprovalStatus =
-                        asset.status === 'Diproses Peminjam'
-                            ? 'Menunggu Persetujuan'
-                            : 'Disetujui';
+                    const key = asset._id.toString();
+                    const assetBorrowings =
+                        borrowingsByAssetId.get(key) ?? [];
                     if (
-                        borrowing.approvalStatus !== expectedApprovalStatus
+                        !assetBorrowings.some((item) =>
+                            item._id.equals(borrowing._id),
+                        )
                     ) {
-                        continue;
+                        assetBorrowings.push(borrowing);
+                        borrowingsByAssetId.set(key, assetBorrowings);
                     }
-
-                    borrowingByAssetId.set(
-                        asset._id.toString(),
-                        borrowing,
-                    );
                 }
             }
         }
         const borrowerIds = Array.from(
             new Set(
-                Array.from(borrowingByAssetId.values()).map((borrowing) =>
-                    borrowing.userId.toString(),
-                ),
+                Array.from(borrowingsByAssetId.values())
+                    .flat()
+                    .map((borrowing) => borrowing.userId.toString()),
             ),
         )
             .filter(ObjectId.isValid)
@@ -310,6 +375,23 @@ async function GETHandler(_request: Request) {
                     source,
                     null,
                 );
+                const stock = availabilityByAssetId.get(
+                    asset._id.toString(),
+                );
+                const totalQuantity =
+                    stock?.totalQuantity ??
+                    (asset.category === 'Ruangan' ? 1 : asset.quantity);
+                const availableQuantity = stock?.availableQuantity ?? 0;
+                const currentAvailability = stock ?? {
+                    availableQuantity,
+                    totalQuantity,
+                    reservedQuantity: 0,
+                    borrowedQuantity: 0,
+                    pendingBorrowingQuantity: 0,
+                    returnPendingQuantity: 0,
+                    maintenanceQuantity: 0,
+                    statusBreakdown: [],
+                };
 
                 return {
                     id: display.id,
@@ -320,6 +402,24 @@ async function GETHandler(_request: Request) {
                     roomId: display.roomId,
                     locationId: display.locationId,
                     quantity: display.quantity,
+                    totalQuantity,
+                    availableQuantity,
+                    reservedQuantity:
+                        currentAvailability.reservedQuantity,
+                    borrowedQuantity:
+                        currentAvailability.borrowedQuantity,
+                    pendingBorrowingQuantity:
+                        currentAvailability.pendingBorrowingQuantity,
+                    returnPendingQuantity:
+                        currentAvailability.returnPendingQuantity,
+                    maintenanceQuantity:
+                        currentAvailability.maintenanceQuantity,
+                    statusBreakdown:
+                        currentAvailability.statusBreakdown,
+                    availabilityStatus: availabilityStatus(
+                        asset,
+                        currentAvailability,
+                    ),
                     condition: display.condition,
                     status: display.status,
                     acquisitionDate: display.acquisitionDate,
@@ -328,14 +428,20 @@ async function GETHandler(_request: Request) {
                     description: display.description,
                     images: display.images,
                     createdAt: display.createdAt,
-                    borrowingProgress: (() => {
-                        const borrowing = borrowingByAssetId.get(
-                            asset._id.toString(),
-                        );
-                        if (!borrowing) return null;
+                    borrowingProgress: (
+                        borrowingsByAssetId.get(asset._id.toString()) ?? []
+                    ).map((borrowing) => {
                         if (!borrowing.approvalStatus) {
                             throw new Error(
                                 'Status peminjaman aktif tidak tersedia.',
+                            );
+                        }
+                        const borrowedAsset = borrowing.assets?.find(
+                            (item) => item.id === asset._id.toString(),
+                        );
+                        if (!borrowedAsset) {
+                            throw new Error(
+                                'Jumlah aset pada tiket peminjaman tidak tersedia.',
                             );
                         }
 
@@ -345,10 +451,10 @@ async function GETHandler(_request: Request) {
                             );
                         return {
                             code: borrowing.code,
+                            quantity: borrowedAsset.quantity,
                             approvalStatus: borrowing.approvalStatus,
                             borrower: borrowing.borrower,
-                            borrowerPhoto:
-                                borrower?.avatar ?? '',
+                            borrowerPhoto: borrower?.avatar ?? '',
                             borrowerType:
                                 borrower?.borrowerType ||
                                 borrowing.borrowerType ||
@@ -365,7 +471,7 @@ async function GETHandler(_request: Request) {
                             returnDate: borrowing.returnDate,
                             endTime: borrowing.endTime,
                         };
-                    })(),
+                    }),
                     source: item
                         ? itemDetails(item)
                         : room

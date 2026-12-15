@@ -60,7 +60,7 @@ export default function LandingFAQs() {
     const [deleteTarget, setDeleteTarget] = useState<LandingFAQ | null>(null);
     const [detailTarget, setDetailTarget] = useState<LandingFAQ | null>(null);
     const [page, setPage] = useState(1);
-    const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('card');
 
     const loadFAQs = useCallback(async () => {
         setLoading(true);
@@ -360,12 +360,16 @@ export default function LandingFAQs() {
                                         type="button"
                                         aria-pressed={viewMode === mode}
                                         onClick={() => setViewMode(mode)}
-                                        className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                                        className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${
                                             viewMode === mode
                                                 ? 'bg-neutral-950 text-white'
                                                 : 'text-neutral-500 hover:bg-neutral-100'
                                         }`}
                                     >
+                                        <Icon
+                                            name={mode === 'table' ? 'list-checks' : 'layers'}
+                                            size={14}
+                                        />
                                         {mode === 'table'
                                             ? 'Tampilan Tabel'
                                             : 'Tampilan Kartu'}

@@ -63,7 +63,7 @@ export default function AssetDetailModal({ asset, onClose }: Props) {
                         aria-label="Tutup detail aset"
                         className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-pill bg-gray-100 text-gray-700 transition hover:bg-gray-200"
                     >
-                        <Icon name="close" />
+                        <Icon name="x" />
                     </button>
                     <p className="text-caption font-semibold tracking-[0.2em] text-gray-500 uppercase">
                         {asset.category} / {asset.code}
@@ -80,46 +80,55 @@ export default function AssetDetailModal({ asset, onClose }: Props) {
                         {asset.description}
                     </p>
 
-                    <div className="mt-space-xl grid gap-space-md sm:grid-cols-2">
-                        <div className="rounded-card border border-gray-200 p-space-lg">
-                            <p className="text-caption text-gray-500">Lokasi</p>
-                            <p className="mt-space-sm text-body font-medium">
-                                {asset.location}
-                            </p>
-                        </div>
-                        {asset.condition && (
+                    <details className="group mt-space-xl rounded-card border border-gray-200">
+                        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-space-md px-space-lg py-space-md text-body font-semibold text-gray-800 [&::-webkit-details-marker]:hidden">
+                            <span>
+                                <span className="group-open:hidden">
+                                    Lihat lokasi dan status
+                                </span>
+                                <span className="hidden group-open:inline">
+                                    Sembunyikan lokasi dan status
+                                </span>
+                            </span>
+                            <Icon
+                                name="chevron-down"
+                                size={17}
+                                className="transition-transform group-open:rotate-180"
+                            />
+                        </summary>
+                        <div className="grid gap-space-md border-t border-gray-200 p-space-lg sm:grid-cols-2">
+                            <div className="rounded-card border border-gray-200 p-space-lg">
+                                <p className="text-caption text-gray-500">Lokasi</p>
+                                <p className="mt-space-sm text-body font-medium">
+                                    {asset.location}
+                                </p>
+                            </div>
+                            {asset.condition && (
+                                <div className="rounded-card border border-gray-200 p-space-lg">
+                                    <p className="text-caption text-gray-500">
+                                        Kondisi Aset
+                                    </p>
+                                    <div className="mt-space-sm">
+                                        <StatusBadge status={asset.condition} />
+                                    </div>
+                                </div>
+                            )}
                             <div className="rounded-card border border-gray-200 p-space-lg">
                                 <p className="text-caption text-gray-500">
-                                    Kondisi Aset
+                                    Status simulasi
                                 </p>
                                 <div className="mt-space-sm">
-                                    <StatusBadge status={asset.condition} />
+                                    <StatusBadge status={asset.status} />
                                 </div>
                             </div>
-                        )}
-                        <div className="rounded-card border border-gray-200 p-space-lg">
-                            <p className="text-caption text-gray-500">
-                                Status simulasi
-                            </p>
-                            <div className="mt-space-sm">
-                                <StatusBadge status={asset.status} />
-                            </div>
                         </div>
-                    </div>
+                    </details>
 
                     <p className="mt-5 text-caption leading-6 text-gray-400">
                         Data contoh untuk pratinjau. Status dan ketersediaan
                         aktual harus diverifikasi melalui sistem.
                     </p>
 
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="mt-space-xl inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-5 py-2.5 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-100"
-                    >
-                        <Icon name="close" size={15} />
-                        Tutup Detail
-                    </button>
                 </div>
             </section>
         </div>

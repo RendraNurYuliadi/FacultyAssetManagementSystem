@@ -121,9 +121,10 @@ async function GETHandler(request: Request) {
                     status: asset.status,
                     totalQuantity: asset.totalQuantity,
                     reservedQuantity: asset.reservedQuantity,
+                    maintenanceQuantity: asset.maintenanceQuantity,
                     availableQuantity: asset.availableQuantity,
                     canBorrow:
-                        asset.status === 'Tersedia' &&
+                        asset.status !== 'Tidak Aktif' &&
                         asset.availableQuantity >= selection.quantity,
                 };
             }),

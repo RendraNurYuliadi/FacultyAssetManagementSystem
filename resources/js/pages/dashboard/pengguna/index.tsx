@@ -235,7 +235,7 @@ export default function ManageUser() {
     const [search, setSearch] = useState('');
     const [roleFilter, setRoleFilter] = useState('Semua');
     const [currentPage, setCurrentPage] = useState(1);
-    const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('card');
 
     const [modalOpen, setModalOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -802,12 +802,16 @@ export default function ManageUser() {
                                 type="button"
                                 aria-pressed={viewMode === mode}
                                 onClick={() => setViewMode(mode)}
-                                className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                                className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${
                                     viewMode === mode
                                         ? 'bg-neutral-950 text-white'
                                         : 'text-neutral-500 hover:bg-neutral-100'
                                 }`}
                             >
+                                <Icon
+                                    name={mode === 'table' ? 'list-checks' : 'layers'}
+                                    size={14}
+                                />
                                 {mode === 'table'
                                     ? 'Tampilan Tabel'
                                     : 'Tampilan Kartu'}

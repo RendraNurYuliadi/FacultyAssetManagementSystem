@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import DataViewToggle from '../../../components/dashboard/DataViewToggle';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import DashboardMetricGrid from '../../../components/dashboard/DashboardMetricGrid';
 import ConfirmDeleteDialog from '../../../components/dashboard/ConfirmDeleteDialog';
@@ -86,6 +87,7 @@ export default function ActivityLogs() {
     const [confirmClear, setConfirmClear] = useState(false);
     const [clearingLogs, setClearingLogs] = useState(false);
     const [showRetentionSettings, setShowRetentionSettings] = useState(false);
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('card');
 
     const loadLogs = useCallback(async () => {
         setLoading(true);
@@ -636,6 +638,11 @@ export default function ActivityLogs() {
                         </p>
                     )}
 
+                    <DataViewToggle
+                        value={viewMode}
+                        onChange={setViewMode}
+                    />
+                    {viewMode === 'table' ? (
                     <div className="overflow-x-auto">
                         <table className="dashboard-table-sticky-actions w-full min-w-[1080px] text-left text-xs">
                             <thead className="bg-neutral-50 text-[10px] font-semibold tracking-wide text-neutral-500 uppercase">
@@ -716,6 +723,68 @@ export default function ActivityLogs() {
                             </tbody>
                         </table>
                     </div>
+                    ) : (
+                        <div className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3">
+                            {loading ? (
+                                <p className="col-span-full py-10 text-center text-sm text-neutral-500">
+                                    Memuat log aktivitas...
+                                </p>
+                            ) : logs.length ? (
+                                logs.map((log) => (
+                                    <article
+                                        key={log.id}
+                                        className="space-y-3 rounded-xl border border-neutral-200 p-4"
+                                    >
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <p className="font-semibold text-neutral-900">
+                                                    {log.actorName}
+                                                </p>
+                                                <p className="text-xs text-neutral-500">
+                                                    {roleLabels[log.actorRole] ?? log.actorRole}
+                                                </p>
+                                            </div>
+                                            <span
+                                                className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ring-1 ${
+                                                    severityStyles[log.severity]
+                                                }`}
+                                            >
+                                                HTTP {log.statusCode}
+                                            </span>
+                                        </div>
+                                        <div className="space-y-2 border-t border-neutral-100 pt-3 text-xs">
+                                            <div className="flex flex-wrap justify-between gap-2">
+                                                <span className="font-semibold text-neutral-800">
+                                                    {log.method}
+                                                </span>
+                                                <span className="text-neutral-500">
+                                                    {formatTime(log.createdAt)}
+                                                </span>
+                                            </div>
+                                            <p className="break-all font-sans text-neutral-500">
+                                                {log.path}
+                                            </p>
+                                            <p className="leading-5 text-neutral-600">
+                                                {log.detailActivity}
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelected(log)}
+                                            className="inline-flex items-center gap-2 border-t border-neutral-100 pt-3 text-xs font-semibold text-neutral-700 hover:text-neutral-950"
+                                        >
+                                            <Icon name="eye" size={14} />
+                                            Lihat detail
+                                        </button>
+                                    </article>
+                                ))
+                            ) : (
+                                <p className="col-span-full py-10 text-center text-sm text-neutral-500">
+                                    Tidak ada log yang cocok dengan filter.
+                                </p>
+                            )}
+                        </div>
+                    )}
 
                     <div className="flex items-center justify-between gap-3 border-t border-neutral-100 px-4 py-4 sm:px-5">
                         <p className="text-xs text-neutral-500">

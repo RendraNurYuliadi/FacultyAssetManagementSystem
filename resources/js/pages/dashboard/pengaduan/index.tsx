@@ -64,6 +64,8 @@ type Complaint = {
     status: ComplaintStatus;
     title: string;
     description: string;
+    quantity?: number;
+    photos: string[];
     reportedAt: string;
     updatedAt: string;
     handler: string;
@@ -315,6 +317,8 @@ export default function PengaduanIndex() {
         useState<CatalogAsset | null>(null);
     const [reportTitle, setReportTitle] = useState('');
     const [reportDescription, setReportDescription] = useState('');
+    const [reportQuantity, setReportQuantity] = useState('1');
+    const [reportPhotos, setReportPhotos] = useState<File[]>([]);
     const [reportPriority, setReportPriority] =
         useState<ComplaintPriority>('Sedang');
     const [selectedComplaint, setSelectedComplaint] =
@@ -504,12 +508,15 @@ export default function PengaduanIndex() {
         setReportAsset(asset);
         setReportTitle('');
         setReportDescription('');
+        setReportQuantity('1');
+        setReportPhotos([]);
         setReportPriority('Sedang');
         setError('');
     }
 
     function closeReportForm() {
         setReportAsset(null);
+        setReportPhotos([]);
         setError('');
     }
 
@@ -520,30 +527,53 @@ export default function PengaduanIndex() {
         setError('');
         setNotice('');
         try {
+            const quantity = Number(reportQuantity);
+            const maximumQuantity =
+                reportAsset.category === 'Ruangan' ? 1 : reportAsset.quantity;
+            if (
+                !Number.isInteger(quantity) ||
+                quantity < 1 ||
+                quantity > maximumQuantity
+            ) {
+                setError(
+                    `Jumlah unit harus di antara 1 dan ${maximumQuantity}.`,
+                );
+                return;
+            }
+            if (
+                reportPhotos.length > 10 ||
+                reportPhotos.some(
+                    (file) =>
+                        !['image/jpeg', 'image/png', 'image/webp'].includes(
+                            file.type,
+                        ) ||
+                        file.size < 1 ||
+                        file.size > 5 * 1024 * 1024,
+                )
+            ) {
+                setError(
+                    'Lampirkan maksimal 10 foto JPG, PNG, atau WEBP dengan ukuran maksimal 5 MB per foto.',
+                );
+                return;
+            }
+            const form = new FormData();
+            form.set('assetId', reportAsset.id);
+            form.set('title', reportTitle);
+            form.set('description', reportDescription);
+            form.set('priority', reportPriority);
+            form.set('quantity', String(quantity));
+            reportPhotos.forEach((photo) => form.append('photos', photo));
             const result = await managementRequest<{ complaint: Complaint }>(
                 '/api/complaints',
                 {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        assetId: reportAsset.id,
-                        title: reportTitle,
-                        description: reportDescription,
-                        priority: reportPriority,
-                    }),
+                    body: form,
                 },
             );
             setComplaints((previous) => [
                 result.complaint,
                 ...previous,
             ]);
-            setAssets((previous) =>
-                previous.map((asset) =>
-                    asset.id === result.complaint.assetId
-                        ? { ...asset, status: 'Diproses Maintenance' }
-                        : asset,
-                ),
-            );
             closeReportForm();
             setActiveTab('menunggu');
             setSearch('');
@@ -652,7 +682,7 @@ export default function PengaduanIndex() {
                     ),
                 );
                 setNotice(
-                    `${result.complaint.assetName} disetujui. Status aset menjadi Maintenance dan jadwal sudah tersimpan.`,
+                    `${result.complaint.quantity ?? 'Seluruh'} unit ${result.complaint.assetName} disetujui untuk maintenance. Stok tersedia berkurang sesuai jumlah unit dan jadwal sudah tersimpan.`,
                 );
             } else {
                 setAssets((previous) =>
@@ -979,16 +1009,49 @@ export default function PengaduanIndex() {
                                 <p className="mt-1 text-sm text-neutral-500">
                                     {reportAsset.name} · {reportAsset.code}
                                 </p>
+                                <p className="mt-1 text-xs leading-5 text-neutral-500">
+                                    Stok unit yang dilaporkan baru berkurang
+                                    setelah pengajuan disetujui.
+                                </p>
                             </div>
                             <button
                                 type="button"
                                 onClick={closeReportForm}
-                                className="rounded-lg px-3 py-2 text-sm text-neutral-500 hover:bg-neutral-100"
+                                aria-label="Tutup form pengajuan"
+                                className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-neutral-500 transition hover:bg-neutral-100"
                             >
-                                Tutup
+                                <Icon name="x" size={18} />
                             </button>
                         </div>
                         <div className="space-y-4 p-5">
+                            <label className="block space-y-2">
+                                <span className="text-sm font-medium text-neutral-700">
+                                    Jumlah unit yang perlu maintenance
+                                </span>
+                                <input
+                                    required
+                                    type="number"
+                                    min={1}
+                                    max={
+                                        reportAsset.category === 'Ruangan'
+                                            ? 1
+                                            : reportAsset.quantity
+                                    }
+                                    step={1}
+                                    value={reportQuantity}
+                                    onChange={(event) =>
+                                        setReportQuantity(event.target.value)
+                                    }
+                                    className={inputClass}
+                                />
+                                <span className="block text-xs text-neutral-500">
+                                    Maksimal{' '}
+                                    {reportAsset.category === 'Ruangan'
+                                        ? 1
+                                        : reportAsset.quantity}{' '}
+                                    unit.
+                                </span>
+                            </label>
                             <label className="block space-y-2">
                                 <span className="text-sm font-medium text-neutral-700">
                                     Judul kerusakan
@@ -1004,6 +1067,40 @@ export default function PengaduanIndex() {
                                     placeholder="Contoh: Layar proyektor tidak menyala"
                                     className={inputClass}
                                 />
+                            </label>
+                            <label className="block space-y-2">
+                                <span className="text-sm font-medium text-neutral-700">
+                                    Foto kerusakan (opsional)
+                                </span>
+                                <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    multiple
+                                    onChange={(event) => {
+                                        const files = Array.from(
+                                            event.target.files ?? [],
+                                        );
+                                        setReportPhotos(files);
+                                        setError('');
+                                    }}
+                                    className={inputClass}
+                                />
+                                <span className="block text-xs text-neutral-500">
+                                    Maksimal 10 foto JPG, PNG, atau WEBP, 5 MB
+                                    per foto.
+                                </span>
+                                {reportPhotos.length > 0 && (
+                                    <ul className="space-y-1 text-xs text-neutral-600">
+                                        {reportPhotos.map((photo) => (
+                                            <li
+                                                key={`${photo.name}-${photo.lastModified}`}
+                                                className="truncate"
+                                            >
+                                                {photo.name}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
                             </label>
                             <label className="block space-y-2">
                                 <span className="text-sm font-medium text-neutral-700">
@@ -1056,15 +1153,17 @@ export default function PengaduanIndex() {
                                 type="button"
                                 onClick={closeReportForm}
                                 disabled={saving}
-                                className="rounded-xl border border-neutral-200 px-4 py-3 text-sm font-semibold text-neutral-700 disabled:opacity-50"
+                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 px-4 py-3 text-sm font-semibold text-neutral-700 disabled:opacity-50"
                             >
+                                <Icon name="x-circle" size={16} />
                                 Batal
                             </button>
                             <button
                                 type="submit"
                                 disabled={saving}
-                                className="rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white hover:bg-primary-600 disabled:opacity-50"
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-white hover:bg-primary-600 disabled:opacity-50"
                             >
+                                <Icon name="send" size={16} />
                                 {saving ? 'Mengirim...' : 'Kirim Pengajuan'}
                             </button>
                         </div>
@@ -1108,9 +1207,9 @@ export default function PengaduanIndex() {
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="complaint-detail-title"
-                        className="mobile-standard-detail-dialog max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+                        className="mobile-standard-detail-dialog flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
                     >
-                        <div className="flex items-start justify-between border-b border-neutral-100 px-5 py-4">
+                        <div className="sticky top-0 z-10 flex shrink-0 items-start justify-between border-b border-neutral-100 bg-white px-5 py-4">
                             <div>
                                 <h2
                                     id="complaint-detail-title"
@@ -1130,24 +1229,35 @@ export default function PengaduanIndex() {
                                     setError('');
                                 }}
                                 aria-label="Tutup detail pengajuan"
+                                className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-neutral-200 text-neutral-500 transition hover:bg-neutral-100"
                             >
-                                <Icon name="close" size={18} />
+                                <Icon name="x" size={18} />
                             </button>
                         </div>
-                        <div className="space-y-5 p-5">
-                            <div className="flex flex-wrap gap-2">
-                                <StatusBadge
-                                    status={selectedComplaint.status}
-                                />
-                                <StatusBadge
-                                    status={
-                                        selectedComplaint.conditionAtReport
-                                    }
-                                />
-                                <StatusBadge
-                                    status={selectedComplaint.priority}
-                                />
-                            </div>
+                        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+                            <details className="group rounded-xl border border-neutral-200">
+                                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-neutral-800 [&::-webkit-details-marker]:hidden">
+                                    <span>Lihat status dan kondisi pengajuan</span>
+                                    <Icon
+                                        name="chevron-down"
+                                        size={17}
+                                        className="transition-transform group-open:rotate-180"
+                                    />
+                                </summary>
+                                <div className="flex flex-wrap gap-2 border-t border-neutral-100 p-4">
+                                    <StatusBadge
+                                        status={selectedComplaint.status}
+                                    />
+                                    <StatusBadge
+                                        status={
+                                            selectedComplaint.conditionAtReport
+                                        }
+                                    />
+                                    <StatusBadge
+                                        status={selectedComplaint.priority}
+                                    />
+                                </div>
+                            </details>
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <Detail label="Aset">
                                     {selectedComplaint.assetName}
@@ -1155,26 +1265,61 @@ export default function PengaduanIndex() {
                                 <Detail label="Kode aset">
                                     {selectedComplaint.assetCode}
                                 </Detail>
-                                <Detail label="Lokasi">
-                                    {selectedComplaint.location || '-'}
+                                <Detail label="Jumlah unit">
+                                    {selectedComplaint.quantity
+                                        ? `${selectedComplaint.quantity} unit`
+                                        : 'Seluruh unit (data lama)'}
                                 </Detail>
-                                <Detail label="Tanggal pengajuan">
-                                    {formatDateTime(
-                                        selectedComplaint.reportedAt,
+                            </div>
+                            <details className="group rounded-xl border border-neutral-200">
+                                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-neutral-800 [&::-webkit-details-marker]:hidden">
+                                    <span>Lihat lokasi dan rincian pengajuan</span>
+                                    <Icon
+                                        name="chevron-down"
+                                        size={17}
+                                        className="transition-transform group-open:rotate-180"
+                                    />
+                                </summary>
+                                <div className="space-y-4 border-t border-neutral-100 p-4">
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        <Detail label="Lokasi">
+                                            {selectedComplaint.location || '-'}
+                                        </Detail>
+                                        <Detail label="Tanggal pengajuan">
+                                            {formatDateTime(
+                                                selectedComplaint.reportedAt,
+                                            )}
+                                        </Detail>
+                                    </div>
+                                    <div>
+                                        <h3 className="font-semibold text-neutral-900">
+                                            {selectedComplaint.title}
+                                        </h3>
+                                        <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-neutral-600">
+                                            {selectedComplaint.description}
+                                        </p>
+                                    </div>
+                                    {selectedComplaint.photos.length > 0 && (
+                                        <ModalImageGallery
+                                            images={selectedComplaint.photos}
+                                            label="Foto bukti kerusakan"
+                                            altText={`Foto kerusakan ${selectedComplaint.assetName}`}
+                                        />
                                     )}
-                                </Detail>
-                            </div>
-                            <div>
-                                <h3 className="font-semibold text-neutral-900">
-                                    {selectedComplaint.title}
-                                </h3>
-                                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-neutral-600">
-                                    {selectedComplaint.description}
-                                </p>
-                            </div>
+                                </div>
+                            </details>
 
                             {selectedComplaint.maintenanceSchedule && (
-                                <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+                                <details className="group rounded-xl border border-neutral-200">
+                                    <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-neutral-800 [&::-webkit-details-marker]:hidden">
+                                        <span>Lihat jadwal pemeliharaan</span>
+                                        <Icon
+                                            name="chevron-down"
+                                            size={17}
+                                            className="transition-transform group-open:rotate-180"
+                                        />
+                                    </summary>
+                                    <div className="border-t border-neutral-100 bg-neutral-50 p-4">
                                     <h3 className="text-sm font-semibold text-neutral-900">
                                         Jadwal pemeliharaan
                                     </h3>
@@ -1213,20 +1358,33 @@ export default function PengaduanIndex() {
                                             }
                                         </p>
                                     )}
-                                </div>
+                                    </div>
+                                </details>
                             )}
 
                             {canManage &&
                                 selectedComplaint.status === 'Menunggu' && (
-                                    <div className="space-y-4 rounded-xl border border-neutral-200 p-4">
+                                    <details className="group rounded-xl border border-neutral-200">
+                                        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-neutral-800 [&::-webkit-details-marker]:hidden">
+                                            <span>
+                                                Tinjau pengajuan dan atur jadwal
+                                                pemeliharaan
+                                            </span>
+                                            <Icon
+                                                name="chevron-down"
+                                                size={17}
+                                                className="transition-transform group-open:rotate-180"
+                                            />
+                                        </summary>
+                                    <div className="space-y-4 border-t border-neutral-100 p-4">
                                         <div>
                                             <h3 className="font-semibold text-neutral-900">
                                                 Persetujuan dan jadwal
                                             </h3>
                                             <p className="mt-1 text-xs leading-5 text-neutral-500">
                                                 {selectedComplaint.sourceReturnAssetKey
-                                                    ? 'Aset hasil scan QR berstatus Diproses Maintenance. Jika disetujui, aset menjadi Maintenance; jika ditolak, konfirmasikan kondisi Baik agar aset dapat kembali Tersedia.'
-                                                    : 'Aset berstatus Diproses Maintenance. Jika disetujui, statusnya menjadi Maintenance; jika ditolak, statusnya kembali Tersedia.'}
+                                                    ? 'Hasil pemeriksaan QR masih menunggu persetujuan. Unit yang dilaporkan baru mengurangi stok setelah disetujui; jika ditolak, konfirmasikan kondisi Baik agar aset dapat kembali Tersedia.'
+                                                    : 'Pengajuan ini belum mengurangi stok. Jika disetujui, jumlah unit yang dilaporkan akan dikeluarkan dari stok tersedia.'}
                                             </p>
                                         </div>
                                         <div className="grid gap-3 sm:grid-cols-2">
@@ -1429,8 +1587,9 @@ export default function PengaduanIndex() {
                                                         rejectionCondition !==
                                                             'Baik')
                                                 }
-                                                className="rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-700 disabled:opacity-50"
+                                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-700 disabled:opacity-50"
                                             >
+                                                <Icon name="x-circle" size={16} />
                                                 Tolak Pengajuan
                                             </button>
                                             <button
@@ -1459,27 +1618,39 @@ export default function PengaduanIndex() {
                                                     schedule.technician.trim()
                                                             .length < 2
                                                 }
-                                                className="rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
                                             >
+                                                <Icon name="check-circle" size={16} />
                                                 {saving
                                                     ? 'Menyimpan...'
                                                     : 'Setujui & mulai Maintenance'}
                                             </button>
                                         </div>
                                     </div>
+                                    </details>
                                 )}
 
                             {canManage &&
                                 selectedComplaint.status === 'Diproses' && (
                                     <a
                                         href="/dashboard/pemeliharaan"
-                                        className="inline-flex rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-700"
+                                        className="inline-flex items-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-700"
                                     >
+                                        <Icon name="wrench" size={16} />
                                         Buka Data Pemeliharaan
                                     </a>
                                 )}
 
-                            <div>
+                            <details className="group rounded-xl border border-neutral-200">
+                                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-neutral-800 [&::-webkit-details-marker]:hidden">
+                                    <span>Lihat riwayat aktivitas</span>
+                                    <Icon
+                                        name="chevron-down"
+                                        size={17}
+                                        className="transition-transform group-open:rotate-180"
+                                    />
+                                </summary>
+                                <div className="border-t border-neutral-100 p-4">
                                 <h3 className="text-sm font-semibold text-neutral-900">
                                     Riwayat aktivitas
                                 </h3>
@@ -1513,7 +1684,8 @@ export default function PengaduanIndex() {
                                         ),
                                     )}
                                 </ol>
-                            </div>
+                                </div>
+                            </details>
                         </div>
                     </section>
                 </div>
@@ -1548,6 +1720,12 @@ function ComplaintCard({
                 <p className="mt-2 line-clamp-2 text-sm text-neutral-600">
                     {complaint.title}
                 </p>
+                <p className="mt-2 text-xs text-neutral-500">
+                    Jumlah:{' '}
+                    {complaint.quantity
+                        ? `${complaint.quantity} unit`
+                        : 'seluruh unit'}
+                </p>
             </button>
         );
     }
@@ -1566,7 +1744,10 @@ function ComplaintCard({
                 </p>
                 <p className="mt-1 line-clamp-1 text-xs text-neutral-500">
                     {complaint.code} · {complaint.reporter} ·{' '}
-                    {formatDate(complaint.reportedAt)}
+                    {formatDate(complaint.reportedAt)} ·{' '}
+                    {complaint.quantity
+                        ? `${complaint.quantity} unit`
+                        : 'seluruh unit'}
                 </p>
                 {complaint.maintenanceSchedule && (
                     <p className="mt-2 line-clamp-2 text-xs text-neutral-600">
@@ -1632,7 +1813,7 @@ function CatalogAssetDetailModal({
                             aria-label="Tutup detail"
                             className="flex h-9 w-9 items-center justify-center rounded-xl border border-neutral-200 text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900"
                         >
-                            <Icon name="close" size={18} />
+                            <Icon name="x" size={18} />
                         </button>
                     </div>
 
@@ -1651,20 +1832,6 @@ function CatalogAssetDetailModal({
                                         })
                                     }
                                 />
-                                {asset.location?.images.length ? (
-                                    <ModalImageGallery
-                                        images={asset.location.images}
-                                        label="Foto Lokasi"
-                                        altText={asset.location.name}
-                                        onImageClick={(index) =>
-                                            setActiveImage({
-                                                images: asset.location!.images,
-                                                index,
-                                                entityName: asset.location!.name,
-                                            })
-                                        }
-                                    />
-                                ) : null}
                             </div>
 
                             <div className="space-y-6 p-5 sm:p-7">
@@ -1673,7 +1840,6 @@ function CatalogAssetDetailModal({
                                         <span className="rounded-lg bg-neutral-100 px-2.5 py-1 text-[11px] font-semibold text-neutral-700">
                                             {asset.category}
                                         </span>
-                                        <StatusBadge status={asset.status} />
                                     </div>
                                     <h3 className="mt-3 text-xl font-bold leading-snug text-neutral-900">
                                         {asset.name}
@@ -1693,6 +1859,7 @@ function CatalogAssetDetailModal({
                                     </p>
                                 </div>
 
+                                <AssetDetailDisclosure title="Status ketersediaan dan kondisi">
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="rounded-xl border border-neutral-200 p-3">
                                         <p className="text-[11px] text-neutral-400">
@@ -1714,13 +1881,17 @@ function CatalogAssetDetailModal({
                                         />
                                     </div>
                                 </div>
+                                </AssetDetailDisclosure>
 
                                 {asset.status === 'Maintenance' && (
-                                    <MaintenanceDetails
-                                        complaint={maintenanceComplaint}
-                                    />
+                                    <AssetDetailDisclosure title="Detail pemeliharaan">
+                                        <MaintenanceDetails
+                                            complaint={maintenanceComplaint}
+                                        />
+                                    </AssetDetailDisclosure>
                                 )}
 
+                                <AssetDetailDisclosure title="Informasi umum aset">
                                 <section>
                                     <h4 className="mb-3 border-b border-neutral-200 pb-2 text-xs font-bold uppercase tracking-wider text-neutral-800">
                                         Informasi Umum
@@ -1755,8 +1926,10 @@ function CatalogAssetDetailModal({
                                         />
                                     </div>
                                 </section>
+                                </AssetDetailDisclosure>
 
                                 {asset.source && (
+                                    <AssetDetailDisclosure title={`Data ${asset.category}`}>
                                     <section>
                                         <h4 className="mb-3 border-b border-neutral-200 pb-2 text-xs font-bold uppercase tracking-wider text-neutral-800">
                                             Data {asset.category}
@@ -1802,14 +1975,30 @@ function CatalogAssetDetailModal({
                                             />
                                         </div>
                                     </section>
+                                    </AssetDetailDisclosure>
                                 )}
 
+                                <AssetDetailDisclosure title="Data lokasi">
                                 <section>
                                     <h4 className="mb-3 border-b border-neutral-200 pb-2 text-xs font-bold uppercase tracking-wider text-neutral-800">
                                         Lokasi Aset
                                     </h4>
                                     {asset.location ? (
                                         <div className="space-y-3">
+                                            {asset.location.images.length > 0 && (
+                                                <ModalImageGallery
+                                                    images={asset.location.images}
+                                                    label="Foto Lokasi"
+                                                    altText={asset.location.name}
+                                                    onImageClick={(index) =>
+                                                        setActiveImage({
+                                                            images: asset.location!.images,
+                                                            index,
+                                                            entityName: asset.location!.name,
+                                                        })
+                                                    }
+                                                />
+                                            )}
                                             <AssetDetailRow label="Kode lokasi" value={asset.location.code || '-'} />
                                             <AssetDetailRow label="Nama lokasi" value={asset.location.name || '-'} />
                                             <AssetDetailRow label="Jenis lokasi" value={asset.location.type || '-'} />
@@ -1825,7 +2014,9 @@ function CatalogAssetDetailModal({
                                         </p>
                                     )}
                                 </section>
+                                </AssetDetailDisclosure>
 
+                                <AssetDetailDisclosure title="Informasi pengadaan">
                                 <section>
                                     <h4 className="mb-3 border-b border-neutral-200 pb-2 text-xs font-bold uppercase tracking-wider text-neutral-800">
                                         Informasi Pengadaan
@@ -1845,6 +2036,7 @@ function CatalogAssetDetailModal({
                                         />
                                     </div>
                                 </section>
+                                </AssetDetailDisclosure>
                             </div>
                         </div>
                     </div>
@@ -1858,18 +2050,12 @@ function CatalogAssetDetailModal({
                                 <button
                                     type="button"
                                     onClick={onReport}
-                                    className="rounded-xl bg-primary-500 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-600"
+                                    className="inline-flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-600"
                                 >
+                                    <Icon name="wrench" size={15} />
                                     Buat Pengajuan
                                 </button>
                             )}
-                            <button
-                                type="button"
-                                onClick={onClose}
-                                className="rounded-xl bg-neutral-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-neutral-700"
-                            >
-                                Tutup Detail
-                            </button>
                         </div>
                     </div>
                 </div>
@@ -1902,6 +2088,37 @@ function AssetDetailRow({
                 {value}
             </span>
         </div>
+    );
+}
+
+function AssetDetailDisclosure({
+    title,
+    children,
+}: {
+    title: string;
+    children: ReactNode;
+}) {
+    return (
+        <details className="group rounded-xl border border-neutral-200 bg-white">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
+                <span>
+                    <span className="group-open:hidden">
+                        Lihat {title.toLowerCase()}
+                    </span>
+                    <span className="hidden group-open:inline">
+                        Sembunyikan {title.toLowerCase()}
+                    </span>
+                </span>
+                <Icon
+                    name="chevron-down"
+                    size={17}
+                    className="shrink-0 text-neutral-500 transition-transform group-open:rotate-180"
+                />
+            </summary>
+            <div className="space-y-3 border-t border-neutral-100 p-4">
+                {children}
+            </div>
+        </details>
     );
 }
 

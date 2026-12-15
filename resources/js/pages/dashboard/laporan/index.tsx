@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../../../components/layouts/DashboardLayout';
+import DataViewToggle from '../../../components/dashboard/DataViewToggle';
 import AssetManagementBanner from '../../../components/dashboard/AssetManagementBanner';
 import DashboardMetricCard from '../../../components/dashboard/DashboardMetricCard';
 import DashboardMetricVisibility from '../../../components/dashboard/DashboardMetricVisibility';
@@ -794,6 +795,7 @@ export default function ReportDashboard({
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
     const [page, setPage] = useState(1);
+    const [viewMode, setViewMode] = useState<'table' | 'card'>('card');
 
     useEffect(() => {
         setActiveTab(initialTab);
@@ -2236,14 +2238,21 @@ export default function ReportDashboard({
                                 {loading ? (
                                     <EmptyReport loading noRows={false} />
                                 ) : (
-                                    <ReportTable
-                                        section={currentSection}
-                                        rows={visibleRows}
-                                        page={currentPage}
-                                        totalPages={totalPages}
-                                        totalRows={matchingRows.length}
-                                        onPageChange={setPage}
-                                    />
+                                    <>
+                                        <DataViewToggle
+                                            value={viewMode}
+                                            onChange={setViewMode}
+                                        />
+                                        <ReportTable
+                                            section={currentSection}
+                                            rows={visibleRows}
+                                            page={currentPage}
+                                            totalPages={totalPages}
+                                            totalRows={matchingRows.length}
+                                            viewMode={viewMode}
+                                            onPageChange={setPage}
+                                        />
+                                    </>
                                 )}
                             </div>
                         </div>
@@ -2296,14 +2305,21 @@ export default function ReportDashboard({
                             {visibleRows.length === 0 ? (
                                 <EmptyReport loading={false} noRows />
                             ) : (
-                                <ReportTable
-                                    section={currentSection}
-                                    rows={visibleRows}
-                                    page={currentPage}
-                                    totalPages={totalPages}
-                                    totalRows={matchingRows.length}
-                                    onPageChange={setPage}
-                                />
+                                <>
+                                    <DataViewToggle
+                                        value={viewMode}
+                                        onChange={setViewMode}
+                                    />
+                                    <ReportTable
+                                        section={currentSection}
+                                        rows={visibleRows}
+                                        page={currentPage}
+                                        totalPages={totalPages}
+                                        totalRows={matchingRows.length}
+                                        viewMode={viewMode}
+                                        onPageChange={setPage}
+                                    />
+                                </>
                             )}
                         </div>
                     )}
@@ -2319,6 +2335,7 @@ function ReportTable({
     page,
     totalPages,
     totalRows,
+    viewMode,
     onPageChange,
 }: {
     section: ReportSection;
@@ -2326,11 +2343,14 @@ function ReportTable({
     page: number;
     totalPages: number;
     totalRows: number;
+    viewMode: 'table' | 'card';
     onPageChange: (page: number) => void;
 }) {
     return (
-        <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left text-xs">
+        <div className="space-y-4">
+            {viewMode === 'table' ? (
+            <div className="overflow-x-auto">
+                <table className="w-full min-w-[900px] text-left text-xs">
                 <thead className="bg-neutral-50 text-[10px] uppercase tracking-wide text-neutral-500">
                     <tr>
                         {report.columns.map((column) => (
@@ -2369,7 +2389,46 @@ function ReportTable({
                         </tr>
                     ))}
                 </tbody>
-            </table>
+                </table>
+            </div>
+            ) : (
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {rows.map((row) => (
+                        <article
+                            key={row.id}
+                            className="space-y-3 rounded-xl border border-neutral-200 p-4"
+                        >
+                            <h3 className="font-semibold text-neutral-900">
+                                {row.cells[report.columns[0].key] ?? '-'}
+                            </h3>
+                            <dl className="space-y-3 border-t border-neutral-100 pt-3">
+                                {report.columns.slice(1).map((column) => (
+                                    <div
+                                        key={column.key}
+                                        className="flex items-start justify-between gap-3 text-xs"
+                                    >
+                                        <dt className="text-neutral-500">
+                                            {column.label}
+                                        </dt>
+                                        <dd className="max-w-[65%] whitespace-pre-wrap text-right font-medium leading-5 text-neutral-800">
+                                            {column.key === 'condition' &&
+                                            row.cells[column.key] ? (
+                                                <StatusBadge
+                                                    status={String(
+                                                        row.cells[column.key],
+                                                    )}
+                                                />
+                                            ) : (
+                                                row.cells[column.key] ?? '-'
+                                            )}
+                                        </dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        </article>
+                    ))}
+                </div>
+            )}
             <div className="report-print-hide flex flex-col gap-3 border-t border-neutral-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-xs text-neutral-500">
                     Menampilkan {(page - 1) * pageSize + 1}–
